@@ -23,7 +23,7 @@ export const AnalysisResultDisplay: React.FC<AnalysisResultDisplayProps> = ({ an
 
   return (
     <div className="w-full min-h-screen p-4 sm:p-6 lg:p-8 flex items-center justify-center animate-fade-in">
-      <div className="w-full max-w-2xl mx-auto bg-white rounded-2xl shadow-lg p-6 sm:p-8 border">
+      <div className="w-full max-w-2xl mx-auto bg-surface rounded-2xl shadow-lg p-6 sm:p-8 border">
         <div className="text-center mb-6">
           <h2 className="text-3xl font-bold text-slate-800">Profile Ready</h2>
           <p className="text-slate-600 mt-2">Here's what we know about the <span className="font-semibold text-indigo-600">{analysis.breed}</span>.</p>
@@ -51,7 +51,7 @@ export const AnalysisResultDisplay: React.FC<AnalysisResultDisplayProps> = ({ an
               value={petName}
               onChange={e => setPetName(e.target.value)}
               required
-              className="flex-grow block w-full px-4 py-3 bg-white border border-slate-300 rounded-md shadow-sm placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-indigo-500 sm:text-base"
+              className="flex-grow block w-full px-4 py-3 bg-surface border border-slate-300 rounded-md shadow-sm placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-indigo-500 sm:text-base"
               placeholder="e.g., Buddy"
             />
             <button
