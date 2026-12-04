@@ -60,7 +60,7 @@ export const VirtualVetChatbot: React.FC<VirtualVetChatbotProps> = ({ pet, onBac
 
   return (
     <div className="w-full max-w-4xl mx-auto p-4 sm:p-6 lg:p-8 flex flex-col h-screen">
-      <div className="bg-white rounded-2xl shadow-lg flex flex-col h-full w-full animate-fade-in">
+      <div className="bg-surface rounded-2xl shadow-lg flex flex-col h-full w-full animate-fade-in">
         <div className="p-4 border-b border-slate-200 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <ChatBubbleIcon className="h-6 w-6 text-indigo-500" />
@@ -83,14 +83,14 @@ export const VirtualVetChatbot: React.FC<VirtualVetChatbotProps> = ({ pet, onBac
           ))}
           <div ref={messagesEndRef} />
         </div>
-        <div className="p-4 border-t border-slate-200 bg-white rounded-b-2xl">
+        <div className="p-4 border-t border-slate-200 bg-surface rounded-b-2xl">
           <form onSubmit={handleSendMessage} className="flex items-center gap-3">
             <input
               type="text"
               value={input}
               onChange={e => setInput(e.target.value)}
               placeholder={`Ask a question about ${pet.name}...`}
-              className="flex-grow px-4 py-2 bg-slate-100 border border-transparent rounded-full focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition"
+              className="flex-grow px-4 py-2 bg-slate-100 border border-transparent rounded-full focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-surface transition"
               aria-label="Chat input"
             />
             <button type="submit" disabled={!input.trim()} className="bg-indigo-500 text-white rounded-full p-2.5 hover:bg-indigo-600 disabled:bg-indigo-300 disabled:cursor-not-allowed transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500" aria-label="Send message">
