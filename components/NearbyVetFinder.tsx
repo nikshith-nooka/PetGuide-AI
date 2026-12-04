@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
-import { PageHeader } from './ui';
-import { Pet, Vet } from '../types';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { PageHeader, Field, inputCls, Button, useToast } from './ui';
+import { Pet } from '../types';
 import { VetIcon, SearchIcon } from './icons/FeatureIcons';
 import { MapPinIcon, PhoneIcon, LinkIcon, GpsIcon } from './icons/InfoIcons';
-import { load, save } from '../lib/store';
+import { create, db, remove, restore } from '../lib/db';
+import { ValidationError } from '../lib/schema';
 
 interface NearbyVetFinderProps {
   pet: Pet;
@@ -41,8 +43,11 @@ export const NearbyVetFinder: React.FC<NearbyVetFinderProps> = ({ pet, onBack })
   const [links, setLinks] = useState<{ title: string; uri: string }[]>([]);
   const [isLocating, setIsLocating] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
-  const [vets, setVets] = useState<Vet[]>(() => load<Vet[]>('vets', []));
-  const [draft, setDraft] = useState<Vet>({ name: '', address: '', phone: '' });
+  // Vets saved for this pet, plus clinics saved before pets had their own (no petId).
+  const vets = useLiveQuery(() => db.t('vets').filter(v => !v.petId || v.petId === pet.id).toArray(), [pet.id]) ?? [];
+  const [draft, setDraft] = useState({ name: '', address: '', phone: '' });
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const toast = useToast();
 
   const handleManualSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -71,18 +76,21 @@ export const NearbyVetFinder: React.FC<NearbyVetFinderProps> = ({ pet, onBack })
     );
   };
 
-  const addVet = (e: React.FormEvent) => {
+  const addVet = async (e: React.FormEvent) => {
     e.preventDefault();
-    const v: Vet = { name: draft.name.trim(), ...(draft.address?.trim() && { address: draft.address.trim() }), ...(draft.phone?.trim() && { phone: draft.phone.trim() }) };
-    const next = [...vets, v];
-    setVets(next);
-    save('vets', next);
-    setDraft({ name: '', address: '', phone: '' });
+    try {
+      await create('vets', { name: draft.name.trim(), petId: pet.id, ...(draft.address.trim() && { address: draft.address.trim() }), ...(draft.phone.trim() && { phone: draft.phone.trim() }) });
+      setDraft({ name: '', address: '', phone: '' });
+      setErrors({});
+      toast({ title: 'Vet saved', tone: 'success' });
+    } catch (err) {
+      if (err instanceof ValidationError) setErrors(err.fields);
+      else toast({ title: 'Could not save', detail: (err as Error).message, tone: 'warning' });
+    }
   };
-  const removeVet = (i: number) => {
-    const next = vets.filter((_, j) => j !== i);
-    setVets(next);
-    save('vets', next);
+  const removeVet = async (id: string, name: string) => {
+    const snap = await remove('vets', id);
+    toast({ title: `Removed ${name}`, action: { label: 'Undo', onClick: () => { restore(snap); } } });
   };
 
   return (
@@ -136,22 +144,28 @@ export const NearbyVetFinder: React.FC<NearbyVetFinderProps> = ({ pet, onBack })
           <h2 className="font-bold text-slate-800 mb-3">{pet.name}'s saved vets</h2>
           {vets.length === 0 && <p className="text-sm text-slate-500 mb-3">Save your regular vet and nearest 24-hour clinic so they're here when you're offline.</p>}
           <div className="space-y-3 mb-4">
-            {vets.map((vet, i) => (
-              <div key={i} className="rounded-lg p-3 border border-slate-200">
-                <div className="flex justify-between">
+            {vets.map(vet => (
+              <div key={vet.id} className="rounded-2xl p-3 border border-slate-200 animate-rise">
+                <div className="flex justify-between items-start gap-2">
                   <h3 className="font-bold text-slate-800">{vet.name}</h3>
-                  <button onClick={() => removeVet(i)} className="text-xs text-slate-400 hover:text-red-600">Remove</button>
+                  <button onClick={() => removeVet(vet.id, vet.name)} className="h-9 px-3 -mr-1 -mt-1 rounded-lg text-sm text-slate-500 hover:text-red-700 hover:bg-red-50" aria-label={`Remove ${vet.name}`}>Remove</button>
                 </div>
                 {vet.address && <p className="text-sm text-slate-600 flex items-center gap-2 mt-1"><MapPinIcon className="w-4 h-4 shrink-0 text-slate-500" />{vet.address}</p>}
                 {vet.phone && <a href={`tel:${vet.phone.replace(/[^\d+]/g, '')}`} className="text-sm text-indigo-600 flex items-center gap-2 mt-1"><PhoneIcon className="w-4 h-4 shrink-0" />{vet.phone}</a>}
               </div>
             ))}
           </div>
-          <form onSubmit={addVet} className="space-y-2">
-            <input required value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} placeholder="Clinic name" className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm" />
-            <input value={draft.address} onChange={e => setDraft({ ...draft, address: e.target.value })} placeholder="Address (optional)" className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm" />
-            <input value={draft.phone} onChange={e => setDraft({ ...draft, phone: e.target.value })} placeholder="Phone (optional)" className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm" />
-            <button type="submit" className="w-full bg-slate-800 text-white text-sm font-semibold py-2 rounded-lg hover:bg-slate-700">Save vet</button>
+          <form onSubmit={addVet} className="space-y-3" noValidate>
+            <Field id="vet-name" label="Clinic name" error={errors.name}>
+              <input value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} className={inputCls(!!errors.name)} placeholder="e.g. Riverside Animal Hospital" />
+            </Field>
+            <Field id="vet-address" label="Address (optional)">
+              <input value={draft.address} onChange={e => setDraft({ ...draft, address: e.target.value })} className={inputCls()} />
+            </Field>
+            <Field id="vet-phone" label="Phone (optional)" error={errors.phone} hint="Shown on the emergency banner as a call button.">
+              <input type="tel" value={draft.phone} onChange={e => setDraft({ ...draft, phone: e.target.value })} className={inputCls(!!errors.phone)} />
+            </Field>
+            <Button type="submit" className="w-full">Save vet</Button>
           </form>
         </div>
         <div className="bg-red-50 rounded-2xl p-6 border border-red-200">
