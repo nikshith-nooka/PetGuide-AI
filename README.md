@@ -117,7 +117,13 @@ Everything stays in your browser: profiles, photos, records, labels. Nothing is 
 
 ## Media credits
 
-The welcome video and collage photos are from [Pexels](https://www.pexels.com/). Two of them don't match what they're used for: the welcome video (Pexels 3209828) shows children with a VR headset rather than pets, and the "parrot" collage image (Pexels 209149) shows a stone ruin. Replacing them is an open task.
+| File (`public/media/`) | Source | Author | Licence |
+|---|---|---|---|
+| `welcome.mp4`, `welcome-poster.jpg` | [Two poodles playing](https://commons.wikimedia.org/wiki/File:Two_poodles_playing.ogv) (Wikimedia Commons, originally on Flickr as "Theo 'n' Bruno at play!"). Re-encoded to H.264 at 1280 px with light denoising and no audio; the poster is a frame from the clip. | Living in Monrovia (A W) | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0) |
+| `collage-parrot.jpg` | [Ara ararauna portrait Rhodes](https://commons.wikimedia.org/wiki/File:Ara_ararauna_portrait_Rhodes.jpg) (Wikimedia Commons), resized to 1280 px | Jebulon | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `collage-dog.jpg`, `collage-cat.jpg`, `collage-rabbit.jpg` | [Pexels](https://www.pexels.com/) photos 1108099, 45201 and 4001296, resized | Pexels contributors | [Pexels licence](https://www.pexels.com/license/) |
+
+The modified video is shared under the same CC BY-SA 2.0 licence as the original.
 
 ## Contributing
 
