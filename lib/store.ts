@@ -22,7 +22,7 @@ export interface HistoryItem {
   summary: string;
 }
 
-const KEYS = { pet: 'petguide.pet', details: 'petguide.details', history: 'petguide.history', feedback: 'petguide.feedback' } as const;
+const KEYS = { pet: 'petguide.pet', details: 'petguide.details', history: 'petguide.history', feedback: 'petguide.feedback', vets: 'petguide.vets' } as const;
 
 export function load<T>(key: keyof typeof KEYS, fallback: T): T {
   try {
