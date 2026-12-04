@@ -1,5 +1,6 @@
 import React, { useState, useRef, useCallback, useEffect } from 'react';
-import { PetAnalysisDetails, Prediction, Species } from '../types';
+import { PetAnalysisDetails, Prediction } from '../types';
+import { petProfile } from '../lib/offline';
 import { UploadIcon, CameraIcon, CloseIcon, RefreshIcon } from './icons/ActionIcons';
 import { SparklesIcon } from './icons/SparklesIcon';
 import { classifyImage, toDataUrl } from '../lib/imageModel';
@@ -19,19 +20,6 @@ const OPTIONS = [
   ...PET_LIBRARY_DATA.filter(p => !breedNames.has(p.name)).map(p => ({ value: p.name, label: p.name, group: p.category })),
 ].sort((a, b) => a.group.localeCompare(b.group) || a.label.localeCompare(b.label));
 const GROUPS = [...new Set(OPTIONS.map(o => o.group))];
-
-export function profileFor(choice: string): PetAnalysisDetails {
-  const b = breedById(choice);
-  if (b) {
-    return { breed: b.name, species: b.species, estimatedAgeSpan: b.lifespan, commonEatingHabits: b.eating, idealLivingConditions: b.living, possibleDiseases: b.predispositions, suggestedFoodItems: b.foods };
-  }
-  const lib = PET_LIBRARY_DATA.find(p => p.name === choice);
-  const species: Species = lib?.category === 'Dogs' ? 'dog' : lib?.category === 'Cats' ? 'cat' : 'other';
-  return {
-    breed: choice, species, estimatedAgeSpan: 'Varies', commonEatingHabits: '', possibleDiseases: [], suggestedFoodItems: [],
-    idealLivingConditions: lib?.details.careRequirements ?? '', notes: lib?.details.temperament,
-  };
-}
 
 const labelOf = (id: string) => breedById(id)?.name ?? id;
 
@@ -156,7 +144,7 @@ export const PetAnalyzer: React.FC<PetAnalyzerProps> = ({ onAnalysisComplete, on
       const ok = addFeedback({ task: 'breed', label: choice, predicted: result.predictions[0].label, confidence: result.predictions[0].prob, image: await toDataUrl(imageFile) });
       if (!ok) console.warn('Feedback not saved: local storage is full. Export and clear it on the Data & Model screen.');
     }
-    onAnalysisComplete(profileFor(choice));
+    onAnalysisComplete(petProfile(choice));
   };
 
   const handleCapture = () => {
