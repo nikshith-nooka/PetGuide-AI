@@ -4,7 +4,7 @@
     python ml/probe.py select  --task breeds                              # pick C per backbone on val (breeds)
     python ml/probe.py select  --task skin                                # nested group 5-fold CV on train+val (skin)
     python ml/probe.py test    --task breeds                              # ONE pass over test, after selection is frozen
-    python ml/probe.py export  --task breeds --backbone dinov2_vits14 --out breeds [--quantize]
+    python ml/probe.py export  --task breeds --backbone dinov2_vits14 --out breeds [--quantize int8|int4w]
 
 Why: a linear head on DINOv2 / CLIP features is how the papers report their Oxford-IIIT Pet numbers, it needs
 no fine-tuning (so it cannot overfit 200 skin photos the way a fine-tuned CNN does), and the backbone + head
@@ -283,11 +283,34 @@ def export(task, b, out_name, quantize):
               "max_abs_torch_vs_sklearn": float(np.abs(ref - sk).max())}
     assert parity["top1_agree_onnx_vs_torch"] == 1.0 and parity["max_abs_onnx_vs_torch"] < 1e-2, parity
     if quantize:
-        from onnxruntime.quantization import QuantType, quantize_dynamic
-        quantize_dynamic(str(tmp), str(path), weight_type=QuantType.QInt8, op_types_to_quantize=["MatMul", "Gemm"])
-        q = run(path)
-        parity["top1_agree_int8_vs_fp32"] = float((q.argmax(1) == o32.argmax(1)).mean())
+        import onnx
+        g = onnx.load(str(tmp)).graph
+        head = [n.name for n in g.node if "logits" in n.output]  # the linear head (W / sd has a very wide range)
+        parity["fp32_excluded_nodes"] = head
+        if quantize == "int8":  # dynamic int8: int8 weights per channel AND int8 activations per tensor
+            from onnxruntime.quantization import QuantType, quantize_dynamic
+            quantize_dynamic(str(tmp), str(path), weight_type=QuantType.QInt8, op_types_to_quantize=["MatMul", "Gemm"],
+                             per_channel=True, nodes_to_exclude=head)
+        else:  # "int4w": 4-bit weight-only blocks (MatMulNBits), activations stay fp32 - survives DINOv2's
+            # outlier activation channels, which wreck per-tensor int8 activations on ViT-B (measured 31% on val)
+            from onnxruntime.quantization.matmul_4bits_quantizer import MatMul4BitsQuantizer
+            q = MatMul4BitsQuantizer(onnx.load(str(tmp)), block_size=32, is_symmetric=True, nodes_to_exclude=head)
+            q.process()
+            q.model.save_model_to_file(str(path), use_external_data_format=False)
+        # quantisation cost on ALL val images. The head was refit on train+val, so absolute val accuracy is
+        # optimistic; the fp32 -> quantised difference on the same images is what this measures.
+        yv = np.array([classes.index(c) for c in sp["val"].label])
+        acc = {}
+        for tag, f in (("fp32", tmp), ("quant", path)):
+            sess = ort.InferenceSession(str(f), providers=["CPUExecutionProvider"])
+            P = np.concatenate([sess.run(None, {"input": torch.stack([load_image(q, size, mean, std) for q in sp["val"].path[i:i + 32]]).numpy()})[0]
+                                for i in range(0, len(yv), 32)]).argmax(1)
+            acc[tag] = P
+        parity["val_acc_fp32_onnx"] = float((acc["fp32"] == yv).mean())
+        parity["val_acc_quant_onnx"] = float((acc["quant"] == yv).mean())
+        parity["val_top1_agree_quant_vs_fp32"] = float((acc["quant"] == acc["fp32"]).mean())
         tmp.unlink()
+        assert parity["val_acc_fp32_onnx"] - parity["val_acc_quant_onnx"] <= 0.01, f"{quantize} costs more than 1 point on val: {parity}"
     else:
         tmp.replace(path)
     r = sel["backbones"][b]
@@ -308,7 +331,7 @@ if __name__ == "__main__":
     ap.add_argument("--task", choices=["breeds", "skin"], required=True)
     ap.add_argument("--backbone", choices=list(BACKBONES))
     ap.add_argument("--out", help="export: public/models/<out>.{onnx,json}")
-    ap.add_argument("--quantize", action="store_true")
+    ap.add_argument("--quantize", choices=["int8", "int4w"], help="int8 = dynamic int8; int4w = 4-bit weight-only")
     a = ap.parse_args()
     torch.manual_seed(SEED)
     if a.cmd == "extract":
