@@ -2,8 +2,8 @@ import React from 'react';
 
 export const StethoscopeIcon = (props: React.SVGProps<SVGSVGElement>) => (
     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" {...props}>
-        <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 9.75h16.5m-16.5 3.75h16.5M3.75 17.25h16.5M4.5 3.75L9 9m-4.5 0L9 3.75M15 3.75L19.5 9m-4.5 0L19.5 3.75M5.25 21v-4.5m13.5 4.5v-4.5" />
-        <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75a3 3 0 11-6 0 3 3 0 016 0zM15 12.75a3 3 0 11-6 0 3 3 0 016 0zM21 12.75a3 3 0 11-6 0 3 3 0 016 0z" />
+        <path strokeLinecap="round" strokeLinejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z" />
+        <path strokeLinecap="round" strokeLinejoin="round" d="M6.75 11.25h2.25l1.5-2.25 2.25 4.5 1.5-2.25h3" />
     </svg>
 );
 
@@ -16,27 +16,24 @@ export const ChatBubbleIcon = (props: React.SVGProps<SVGSVGElement>) => (
 
 export const NutritionIcon = (props: React.SVGProps<SVGSVGElement>) => (
     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" {...props}>
-        <path strokeLinecap="round" strokeLinejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-        <path strokeLinecap="round" strokeLinejoin="round" d="M9 9.563C9 9.254 9.254 9 9.563 9h4.874c.31 0 .563.254.563.563v4.874c0 .31-.254.563-.563.563H9.563C9.254 15 9 14.746 9 14.437V9.563z" />
-        <path strokeLinecap="round" strokeLinejoin="round" d="M14.25 12l-1.55-1.55a.75.75 0 00-1.06 0L9.75 12.34" />
+        <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 11.25h16.5a8.25 8.25 0 01-16.5 0z" />
+        <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 20.25h7.5" />
+        <path strokeLinecap="round" strokeLinejoin="round" d="M9 3.75c-.75.75-.75 1.5 0 2.25s.75 1.5 0 2.25M12.75 3.75c-.75.75-.75 1.5 0 2.25s.75 1.5 0 2.25" />
     </svg>
 );
 
 export const VetIcon = (props: React.SVGProps<SVGSVGElement>) => (
     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" {...props}>
-        <path strokeLinecap="round" strokeLinejoin="round" d="M12 21v-8.25M15.75 21v-8.25M8.25 21v-8.25M3 9l9-6 9 6m-1.5 12V10.332A48.36 48.36 0 0012 9.75c-2.551 0-5.056.2-7.5.582V21M3 21h18M12 6.75h.008v.008H12V6.75z" />
+        <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" />
+        <path strokeLinecap="round" strokeLinejoin="round" d="M12 7.5v6M9 10.5h6" />
     </svg>
 );
 
 export const GroomingIcon = (props: React.SVGProps<SVGSVGElement>) => (
     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" {...props}>
-        <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 7.5l.415-.415a.375.375 0 01.53 0l.415.415a.375.375 0 010 .53l-.415.415a.375.375 0 01-.53 0l-.415-.415a.375.375 0 010-.53z" />
-        <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 7.5l.415-.415a.375.375 0 01.53 0l.415.415a.375.375 0 010 .53l-.415.415a.375.375 0 01-.53 0l-.415-.415a.375.375 0 010-.53z" />
-        <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 15l.415-.415a.375.375 0 01.53 0l.415.415a.375.375 0 010 .53l-.415.415a.375.375 0 01-.53 0l-.415-.415a.375.375 0 010-.53z" />
-        <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 15l.415-.415a.375.375 0 01.53 0l.415.415a.375.375 0 010 .53l-.415.415a.375.375 0 01-.53 0l-.415-.415a.375.375 0 010-.53z" />
-        <path strokeLinecap="round" strokeLinejoin="round" d="M12 9.75l.383.383a.375.375 0 010 .53l-.766.766a.375.375 0 01-.53 0l-.766-.766a.375.375 0 010-.53l.383-.383a.375.375 0 01.53 0z" />
-        <path strokeLinecap="round" strokeLinejoin="round" d="M12 14.25l.383.383a.375.375 0 010 .53l-.766.766a.375.375 0 01-.53 0l-.766-.766a.375.375 0 010-.53l.383-.383a.375.375 0 01.53 0z" />
-        <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6.75h16.5v10.5h-16.5z" />
+        <circle cx="6" cy="6" r="3" />
+        <circle cx="6" cy="18" r="3" />
+        <path strokeLinecap="round" strokeLinejoin="round" d="M8.12 8.12L20.25 20.25M8.12 15.88L20.25 3.75" />
     </svg>
 );
 
