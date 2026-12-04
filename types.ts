@@ -1,4 +1,3 @@
-import type { ReactElement } from 'react';
 
 export type Species = 'dog' | 'cat' | 'other';
 
@@ -53,14 +52,6 @@ export interface PetAnalysisDetails {
 
 export type FeatureView =
   | 'checker' | 'chatbot' | 'nutrition' | 'vet_finder' | 'grooming' | 'lost_found' | 'wound_scanner' | 'library' | 'data';
-
-export interface Feature {
-  title: string;
-  description: string;
-  icon: ReactElement<{ className?: string }>;
-  view: FeatureView;
-  enabled: boolean;
-}
 
 export interface NutritionPlan {
   dailyCalories: string;
