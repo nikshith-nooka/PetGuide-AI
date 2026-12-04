@@ -1,4 +1,4 @@
-// In-browser image classification with onnxruntime-web (WASM, served locally from /ort/ - no CDN).
+// In-browser image classification with onnxruntime-web (WASM). Vite bundles the WASM binary from node_modules, so it is served by this app - no CDN.
 // Preprocessing mirrors ml/train_image.py:eval_transform exactly: centre square crop of `crop` x short side,
 // resize to 224x224, RGB, /255, ImageNet mean/std, CHW float32.
 import * as ort from 'onnxruntime-web/wasm';
@@ -18,7 +18,6 @@ interface ModelMeta {
 }
 
 const BASE = import.meta.env.BASE_URL;
-ort.env.wasm.wasmPaths = `${BASE}ort/`;
 
 const cache = new Map<ImageTask, Promise<{ session: ort.InferenceSession; meta: ModelMeta }>>();
 
