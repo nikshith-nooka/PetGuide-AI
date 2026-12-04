@@ -106,3 +106,143 @@ export const Chips: React.FC<{ items: string[]; onPick: (s: string) => void }> =
 export const Card: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({ className = '', ...rest }) => (
   <div className={`rounded-3xl border shadow-soft ${/\bbg-/.test(className) ? '' : 'bg-surface'} ${/\bborder-[a-z]/.test(className) ? '' : 'border-slate-200'} ${className}`} {...rest} />
 );
+
+// ---------- forms ----------
+
+export const inputCls = (invalid?: boolean) =>
+  `w-full h-11 px-3.5 rounded-xl bg-surface border text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 transition-colors ${invalid ? 'border-red-400 focus:ring-red-500/20' : 'border-slate-300 focus:border-indigo-500 focus:ring-indigo-500/20'}`;
+
+/** Label + control + inline error. The control gets id, aria-invalid and aria-describedby. */
+export const Field: React.FC<{ id: string; label: string; error?: string; hint?: string; className?: string; children: React.ReactElement<Record<string, unknown>> }> =
+  ({ id, label, error, hint, className = '', children }) => (
+    <div className={className}>
+      <label htmlFor={id} className="block text-sm font-medium text-slate-700 mb-1.5">{label}</label>
+      {React.cloneElement(children, { id, 'aria-invalid': !!error || undefined, 'aria-describedby': error ? `${id}-err` : hint ? `${id}-hint` : undefined })}
+      {error ? <p id={`${id}-err`} className="mt-1.5 text-sm text-red-700 animate-fade-in">{error}</p>
+        : hint ? <p id={`${id}-hint`} className="mt-1.5 text-xs text-slate-500">{hint}</p> : null}
+    </div>
+  );
+
+export const Button: React.FC<React.ButtonHTMLAttributes<HTMLButtonElement> & { tone?: 'primary' | 'secondary' | 'danger' | 'ghost' }> =
+  ({ tone = 'primary', className = '', ...rest }) => {
+    const tones = {
+      primary: 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-soft',
+      secondary: 'bg-slate-100 text-slate-800 hover:bg-slate-200',
+      danger: 'bg-red-600 text-white hover:bg-red-700',
+      ghost: 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
+    };
+    return <button className={`inline-flex items-center justify-center gap-2 h-11 px-5 rounded-xl font-semibold transition active:scale-[.98] disabled:opacity-50 disabled:pointer-events-none ${tones[tone]} ${className}`} {...rest} />;
+  };
+
+export const Skeleton: React.FC<{ className?: string }> = ({ className = 'h-4 w-full' }) => (
+  <div className={`animate-pulse rounded-xl bg-slate-200/80 ${className}`} aria-hidden="true" />
+);
+
+export const EmptyState: React.FC<{ icon: Icon; title: string; children?: React.ReactNode; action?: React.ReactNode }> = ({ icon, title, children, action }) => (
+  <div className="text-center py-10 px-4">
+    <span className="mx-auto w-14 h-14 rounded-2xl bg-slate-100 text-slate-500 grid place-items-center">{React.cloneElement(icon, { className: 'w-7 h-7' })}</span>
+    <p className="mt-4 font-semibold text-slate-900">{title}</p>
+    {children && <p className="mt-1 text-sm text-slate-500 max-w-sm mx-auto">{children}</p>}
+    {action && <div className="mt-5">{action}</div>}
+  </div>
+);
+
+const reducedMotion = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** Counts from the previous value to `value` over ~600 ms (instantly with reduced motion). */
+export function useCountUp(value: number, decimals = 0) {
+  const [shown, setShown] = React.useState(value);
+  const from = React.useRef(0);
+  React.useEffect(() => {
+    if (reducedMotion()) { setShown(value); from.current = value; return; }
+    const start = performance.now(), a = from.current;
+    let raf = 0;
+    const tick = (t: number) => {
+      const k = Math.min(1, (t - start) / 600), e = 1 - Math.pow(1 - k, 3);
+      setShown(a + (value - a) * e);
+      if (k < 1) raf = requestAnimationFrame(tick); else from.current = value;
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [value]);
+  return shown.toFixed(decimals);
+}
+export const CountUp: React.FC<{ value: number; decimals?: number }> = ({ value, decimals }) => <>{useCountUp(value, decimals)}</>;
+
+// ---------- modal / sheet with enter and exit ----------
+
+/** Native <dialog> (focus trap, Escape) with an exit animation. Bottom sheet on phones, centred on larger screens. */
+export const Modal: React.FC<{ open: boolean; onClose: () => void; title: string; children: React.ReactNode; footer?: React.ReactNode }> = ({ open, onClose, title, children, footer }) => {
+  const ref = React.useRef<HTMLDialogElement>(null);
+  const [closing, setClosing] = React.useState(false);
+  React.useEffect(() => {
+    const d = ref.current;
+    if (!d) return;
+    if (open && !d.open) { setClosing(false); d.showModal(); }
+    if (!open && d.open) {
+      setClosing(true);
+      const t = setTimeout(() => { d.close(); setClosing(false); }, reducedMotion() ? 0 : 180);
+      return () => clearTimeout(t);
+    }
+  }, [open]);
+  return (
+    <dialog ref={ref} onCancel={e => { e.preventDefault(); onClose(); }} aria-labelledby="modal-title"
+      onClick={e => { if (e.target === ref.current) onClose(); }}
+      className={`m-0 sm:m-auto mt-auto w-full max-w-none sm:max-w-lg rounded-t-3xl sm:rounded-3xl bg-surface text-slate-800 p-0 shadow-lift backdrop:bg-slate-950/40 backdrop:backdrop-blur-sm ${closing ? 'animate-sink backdrop:animate-fade-out' : 'animate-pop-in backdrop:animate-fade-in'}`}>
+      <div className="p-6 max-h-[85vh] overflow-y-auto">
+        <h2 id="modal-title" className="text-lg font-bold text-slate-900">{title}</h2>
+        <div className="mt-3">{children}</div>
+        {footer && <div className="mt-6 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">{footer}</div>}
+      </div>
+    </dialog>
+  );
+};
+
+export const ConfirmDialog: React.FC<{ open: boolean; title: string; body: React.ReactNode; confirmLabel: string; onConfirm: () => void; onCancel: () => void }> =
+  ({ open, title, body, confirmLabel, onConfirm, onCancel }) => (
+    <Modal open={open} onClose={onCancel} title={title}
+      footer={<><Button tone="secondary" onClick={onCancel} autoFocus>Cancel</Button><Button tone="danger" onClick={onConfirm}>{confirmLabel}</Button></>}>
+      <div className="text-sm text-slate-600">{body}</div>
+    </Modal>
+  );
+
+// ---------- toasts ----------
+
+export interface ToastInput { title: string; detail?: string; tone?: 'default' | 'success' | 'warning' | 'urgent'; action?: { label: string; onClick: () => void }; duration?: number }
+interface ToastItem extends ToastInput { id: number; leaving?: boolean }
+const ToastCtx = React.createContext<(t: ToastInput) => void>(() => {});
+export const useToast = () => React.useContext(ToastCtx);
+
+export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [items, setItems] = React.useState<ToastItem[]>([]);
+  const seq = React.useRef(0);
+  const dismiss = React.useCallback((id: number) => {
+    setItems(xs => xs.map(x => x.id === id ? { ...x, leaving: true } : x));
+    setTimeout(() => setItems(xs => xs.filter(x => x.id !== id)), reducedMotion() ? 0 : 180);
+  }, []);
+  const push = React.useCallback((t: ToastInput) => {
+    const id = ++seq.current;
+    setItems(xs => [...xs.slice(-3), { ...t, id }]);
+    setTimeout(() => dismiss(id), t.duration ?? (t.action ? 8000 : 5000));
+  }, [dismiss]);
+  const tone = { default: 'bg-slate-900 text-white', success: 'bg-slate-900 text-white', warning: 'bg-amber-600 text-white', urgent: 'bg-red-600 text-white' };
+  return (
+    <ToastCtx.Provider value={push}>
+      {children}
+      <div className="fixed z-[60] inset-x-3 bottom-24 lg:bottom-6 lg:left-auto lg:right-6 lg:w-96 flex flex-col gap-2 pointer-events-none" role="status" aria-live="polite">
+        {items.map(t => (
+          <div key={t.id} className={`light-scope pointer-events-auto flex items-start gap-3 rounded-2xl px-4 py-3 shadow-lift ${tone[t.tone ?? 'default']} ${t.leaving ? 'animate-toast-out' : 'animate-toast-in'}`}>
+            <div className="flex-1 min-w-0">
+              <p className="font-semibold text-sm">{t.title}</p>
+              {t.detail && <p className="text-sm opacity-85 mt-0.5">{t.detail}</p>}
+            </div>
+            {t.action && (
+              <button onClick={() => { t.action!.onClick(); dismiss(t.id); }} className="shrink-0 h-9 px-3 rounded-lg font-semibold text-sm bg-white/15 hover:bg-white/25">{t.action.label}</button>
+            )}
+            <button onClick={() => dismiss(t.id)} aria-label="Dismiss" className="shrink-0 w-9 h-9 -mr-2 rounded-lg grid place-items-center hover:bg-white/15">×</button>
+          </div>
+        ))}
+      </div>
+    </ToastCtx.Provider>
+  );
+};
