@@ -1,10 +1,70 @@
+@import '@fontsource-variable/plus-jakarta-sans';
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-body {
-  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+/* Theme tokens (RGB channels). Light is the default; .dark flips them; .light-scope pins the light set
+   inside screens that sit on photos/video (Welcome, analyzer). */
+:root, .light-scope {
+  --canvas: 246 243 238; --surface: 255 255 255; --shadow: 23 38 43;
+  --n-50: 247 245 241; --n-100: 239 236 230; --n-200: 226 222 214; --n-300: 205 201 192; --n-400: 140 147 146;
+  --n-500: 98 109 111; --n-600: 72 84 87; --n-700: 50 64 68; --n-800: 32 45 49; --n-900: 21 33 37; --n-950: 11 20 23;
 }
+.dark {
+  --canvas: 13 22 24; --surface: 22 34 37; --shadow: 0 0 0;
+  --n-50: 27 40 43; --n-100: 33 48 51; --n-200: 47 63 66; --n-300: 68 85 88; --n-400: 128 143 145;
+  --n-500: 158 171 172; --n-600: 182 193 193; --n-700: 205 213 212; --n-800: 224 230 229; --n-900: 237 241 240; --n-950: 246 249 248;
+  color-scheme: dark;
+}
+.dark .light-scope { color-scheme: light; }
+
+body {
+  background-color: rgb(var(--canvas));
+  color: rgb(var(--n-800));
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Dark mode: soften the light status tints used by result cards, and lift dark text on them. */
+.dark .bg-red-50, .dark .bg-red-100 { background-color: theme('colors.red.500 / 14%'); }
+.dark .bg-red-200 { background-color: theme('colors.red.500 / 24%'); }
+.dark .border-red-200, .dark .border-red-300 { border-color: theme('colors.red.400 / 35%'); }
+.dark .text-red-600, .dark .text-red-700, .dark .text-red-800, .dark .text-red-900 { color: theme('colors.red.300'); }
+.dark .bg-amber-50, .dark .bg-amber-100 { background-color: theme('colors.amber.500 / 14%'); }
+.dark .bg-amber-200 { background-color: theme('colors.amber.500 / 24%'); }
+.dark .border-amber-200, .dark .border-amber-300 { border-color: theme('colors.amber.400 / 35%'); }
+.dark .text-amber-600, .dark .text-amber-700, .dark .text-amber-800, .dark .text-amber-900 { color: theme('colors.amber.300'); }
+.dark .bg-yellow-50, .dark .bg-yellow-100 { background-color: theme('colors.yellow.500 / 14%'); }
+.dark .bg-yellow-200 { background-color: theme('colors.yellow.500 / 24%'); }
+.dark .border-yellow-200, .dark .border-yellow-300 { border-color: theme('colors.yellow.400 / 35%'); }
+.dark .text-yellow-600, .dark .text-yellow-700, .dark .text-yellow-800, .dark .text-yellow-900 { color: theme('colors.yellow.300'); }
+.dark .bg-green-50, .dark .bg-green-100 { background-color: theme('colors.green.500 / 14%'); }
+.dark .bg-green-200 { background-color: theme('colors.green.500 / 24%'); }
+.dark .border-green-200, .dark .border-green-300 { border-color: theme('colors.green.400 / 35%'); }
+.dark .text-green-600, .dark .text-green-700, .dark .text-green-800, .dark .text-green-900 { color: theme('colors.green.300'); }
+.dark .bg-orange-50, .dark .bg-orange-100 { background-color: theme('colors.orange.500 / 14%'); }
+.dark .bg-orange-200 { background-color: theme('colors.orange.500 / 24%'); }
+.dark .border-orange-200, .dark .border-orange-300 { border-color: theme('colors.orange.400 / 35%'); }
+.dark .text-orange-600, .dark .text-orange-700, .dark .text-orange-800, .dark .text-orange-900 { color: theme('colors.orange.300'); }
+.dark .bg-sky-50, .dark .bg-sky-100 { background-color: theme('colors.sky.500 / 14%'); }
+.dark .bg-sky-200 { background-color: theme('colors.sky.500 / 24%'); }
+.dark .border-sky-200, .dark .border-sky-300 { border-color: theme('colors.sky.400 / 35%'); }
+.dark .text-sky-600, .dark .text-sky-700, .dark .text-sky-800, .dark .text-sky-900 { color: theme('colors.sky.300'); }
+.dark .bg-blue-50, .dark .bg-blue-100 { background-color: theme('colors.blue.500 / 14%'); }
+.dark .bg-blue-200 { background-color: theme('colors.blue.500 / 24%'); }
+.dark .border-blue-200, .dark .border-blue-300 { border-color: theme('colors.blue.400 / 35%'); }
+.dark .text-blue-600, .dark .text-blue-700, .dark .text-blue-800, .dark .text-blue-900 { color: theme('colors.blue.300'); }
+.dark .bg-emerald-50, .dark .bg-emerald-100 { background-color: theme('colors.emerald.500 / 14%'); }
+.dark .bg-emerald-200 { background-color: theme('colors.emerald.500 / 24%'); }
+.dark .border-emerald-200, .dark .border-emerald-300 { border-color: theme('colors.emerald.400 / 35%'); }
+.dark .text-emerald-600, .dark .text-emerald-700, .dark .text-emerald-800, .dark .text-emerald-900 { color: theme('colors.emerald.300'); }
+.dark .bg-violet-50, .dark .bg-violet-100 { background-color: theme('colors.violet.500 / 16%'); }
+.dark .text-violet-600, .dark .text-violet-700 { color: theme('colors.violet.300'); }
+.dark .bg-coral-50, .dark .bg-coral-100 { background-color: theme('colors.coral.500 / 16%'); }
+.dark .text-coral-600, .dark .text-coral-700 { color: theme('colors.coral.300'); }
+.dark .text-indigo-600, .dark .text-indigo-700, .dark .text-indigo-800 { color: theme('colors.indigo.300'); }
+.dark .bg-indigo-50, .dark .bg-indigo-100 { background-color: theme('colors.indigo.400 / 16%'); }
+.dark .border-indigo-200 { border-color: theme('colors.indigo.400 / 35%'); }
+
 
 @keyframes zoom-in-out {
   0%, 100% { transform: scale(1); }
@@ -12,10 +72,9 @@ body {
 }
 
 .paw-print-background {
-  background-color: #f8fafc;
-  background-image: radial-gradient(#e2e8f0 0.5px, transparent 0.5px), radial-gradient(#e2e8f0 0.5px, #f8fafc 0.5px);
-  background-size: 20px 20px;
-  background-position: 0 0, 10px 10px;
+  background-color: rgb(var(--canvas));
+  background-image: radial-gradient(rgb(var(--n-200)) 0.6px, transparent 0.6px);
+  background-size: 18px 18px;
 }
 
 /* Used by the original markup; never defined there (the Tailwind CDN has no text-shadow), defined here so they work */
@@ -28,4 +87,10 @@ body {
   body * { visibility: hidden; }
   #printable-poster, #printable-poster * { visibility: visible; }
   #printable-poster { position: absolute; inset: 0; border: none; box-shadow: none; }
+}
+
+:focus-visible { outline: 2px solid theme('colors.coral.500'); outline-offset: 2px; border-radius: 6px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
