@@ -1,5 +1,5 @@
 
-import { PetLibraryEntry } from '../types';
+import type { PetLibraryEntry } from '../types';
 
 export const PET_LIBRARY_DATA: PetLibraryEntry[] = [
   // Dogs
