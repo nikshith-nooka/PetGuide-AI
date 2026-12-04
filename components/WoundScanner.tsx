@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Pet, WoundAnalysisResult, FeatureView, Prediction } from '../types';
-import { BackIcon, CameraIcon, UploadIcon, CloseIcon, RefreshIcon } from './icons/ActionIcons';
+import { CameraIcon, UploadIcon, CloseIcon, RefreshIcon } from './icons/ActionIcons';
 import { FirstAidIcon } from './icons/FeatureIcons';
 import { SparklesIcon } from './icons/SparklesIcon';
 import { WoundAnalysisCard } from './WoundAnalysisCard';
@@ -8,6 +8,7 @@ import { classifyImage, toDataUrl } from '../lib/imageModel';
 import { analyzeWound } from '../lib/offline';
 import { addFeedback, addHistory } from '../lib/store';
 import { SKIN_CARE, WOUND_EMERGENCY_SIGNS } from '../data/skinCare';
+import { PageHeader, ModelBadge, Card, ConfidenceRing, ConfidenceBars, UrgencyChip } from './ui';
 
 interface WoundScannerProps {
   pet: Pet;
@@ -26,6 +27,7 @@ export const WoundScanner: React.FC<WoundScannerProps> = ({ pet, onBack, onSelec
   const [isCameraOpen, setIsCameraOpen] = useState(false);
   const [facingMode, setFacingMode] = useState<'environment' | 'user'>('environment');
   const [isDragging, setIsDragging] = useState(false);
+  const [modelAcc, setModelAcc] = useState<number | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -93,6 +95,7 @@ export const WoundScanner: React.FC<WoundScannerProps> = ({ pet, onBack, onSelec
       const out = await classifyImage('skin', imageFile);
       const result = analyzeWound(out.predictions, out.meta.unsure_below);
       setPredictions(out.predictions);
+      setModelAcc(out.meta.test_accuracy ?? null);
       setAnalysis(result);
       addHistory('Skin scan', `${result.urgencyLevel}: ${result.issueType}`);
     } catch (err) {
@@ -153,115 +156,112 @@ export const WoundScanner: React.FC<WoundScannerProps> = ({ pet, onBack, onSelec
     canvas.toBlob(blob => blob && handleFileSelect(new File([blob], 'wound_capture.jpg', { type: 'image/jpeg' })), 'image/jpeg', 0.95);
   };
 
+  const top = predictions[0];
+  const unsure = !!analysis?.issueType.startsWith('Uncertain');
+
   return (
     <div
-      className="w-full max-w-4xl mx-auto p-4 sm:p-6 lg:p-8 flex flex-col min-h-screen"
+      className="max-w-6xl mx-auto px-4 sm:px-8 py-6 lg:py-10"
       onDragEnter={handleDragEnter}
       onDragLeave={handleDragLeave}
       onDragOver={stop}
       onDrop={handleDrop}
     >
-      <header className="flex items-center justify-between gap-3 mb-8">
-        <div className="flex items-center gap-3">
-          <FirstAidIcon className="h-8 w-8 text-indigo-500" />
-          <h1 className="text-2xl font-bold text-slate-800">Skin & Rash Scanner</h1>
-        </div>
-        <button onClick={onBack} className="flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-indigo-600 transition-colors">
-          <BackIcon className="w-4 h-4" />
-          Dashboard
-        </button>
-      </header>
+      <PageHeader icon={<FirstAidIcon />} tile="bg-coral-100 text-coral-700" title="Skin Scanner" onBack={onBack}
+        subtitle={<span className="inline-flex flex-wrap items-center gap-2">A rough first look at a skin problem from one photo. <ModelBadge /></span>} />
 
-      <div className="bg-surface rounded-2xl shadow-lg p-6 border flex-grow flex flex-col">
-        {!analysis && (
-          <div className="flex flex-col items-center justify-center text-center w-full max-w-md mx-auto">
-            <div className="w-full text-left text-xs bg-red-50 border border-red-200 text-red-800 rounded-lg p-3 mb-4">
-              <p className="font-semibold mb-1">Don't wait for a scan - go to a vet now if you see:</p>
-              <ul className="list-disc list-inside space-y-0.5">{WOUND_EMERGENCY_SIGNS.map(s => <li key={s}>{s}</li>)}</ul>
-            </div>
-            <label
-              htmlFor={!imageFile && !isLoading ? 'wound-scanner-upload' : ''}
-              className={`w-full aspect-video rounded-xl border-2 border-dashed flex items-center justify-center mb-4 transition-all duration-300 relative overflow-hidden ${!imageFile && !isLoading ? 'cursor-pointer hover:border-indigo-400 hover:bg-slate-100' : 'cursor-default'} ${isDragging ? 'scale-105 border-indigo-400 bg-indigo-50' : 'border-slate-300 bg-slate-50'}`}
-            >
-              {previewUrl ? (
-                <img src={previewUrl} alt="Preview" className="w-full h-full object-cover" />
-              ) : (
-                <div className="text-slate-500 flex flex-col items-center pointer-events-none">
-                  <UploadIcon className={`w-8 h-8 mb-2 transition-colors ${isDragging ? 'text-indigo-500' : 'text-slate-400'}`} />
-                  <p className={`font-semibold transition-colors ${isDragging ? 'text-indigo-600' : 'text-slate-500'}`}>{isDragging ? 'Drop to upload' : 'Upload Photo'}</p>
-                  <p className="text-xs text-slate-400">{isDragging ? '' : 'Or click here to browse'}</p>
-                </div>
-              )}
+      <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] gap-5 items-start">
+        {/* Photo */}
+        <Card className="p-5 space-y-4">
+          <label
+            htmlFor={!isLoading ? 'wound-scanner-upload' : ''}
+            className={`block w-full aspect-[4/3] rounded-2xl border-2 border-dashed overflow-hidden relative transition ${isDragging ? 'border-indigo-400 bg-indigo-50' : 'border-slate-300 bg-slate-50 hover:border-indigo-300'} ${isLoading ? 'cursor-wait' : 'cursor-pointer'}`}
+          >
+            {previewUrl ? (
+              <>
+                <img src={previewUrl} alt="Photo to scan" className="w-full h-full object-cover" />
+                {isLoading && <div className="absolute inset-0 scan-sweep" aria-hidden="true" />}
+              </>
+            ) : (
+              <span className="absolute inset-0 flex flex-col items-center justify-center text-center p-6 pointer-events-none">
+                <span className="w-14 h-14 rounded-2xl bg-surface shadow-soft grid place-items-center mb-3"><UploadIcon className="w-6 h-6 text-indigo-600" /></span>
+                <span className="font-semibold text-slate-800">{isDragging ? 'Drop the photo here' : 'Add a close-up photo'}</span>
+                <span className="text-sm text-slate-500 mt-1">Drag and drop, or click to browse. Good light, in focus, fur parted.</span>
+              </span>
+            )}
+          </label>
+          <div className="grid grid-cols-2 gap-3">
+            <label htmlFor={isLoading ? '' : 'wound-scanner-upload'} className={`h-12 rounded-xl font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 flex items-center justify-center gap-2 transition ${isLoading ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}>
+              <UploadIcon className="w-5 h-5" /> {imageFile ? 'Change photo' : 'Browse'}
             </label>
-
-            <div className="w-full flex items-center gap-3">
-              <label htmlFor={isLoading ? '' : 'wound-scanner-upload'} className={`w-full py-2 px-4 rounded-lg font-semibold bg-slate-100 hover:bg-slate-200 border border-slate-200 transition-colors flex items-center justify-center gap-2 ${isLoading ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}>
-                <UploadIcon className="w-5 h-5" /> Browse
-              </label>
-              <div className="text-slate-400 text-sm">OR</div>
-              <button onClick={() => setIsCameraOpen(true)} disabled={isLoading} className="w-full py-2 px-4 rounded-lg font-semibold bg-slate-100 hover:bg-slate-200 border border-slate-200 transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
-                <CameraIcon className="w-5 h-5" /> Use Camera
-              </button>
-            </div>
-
-            {imageFile && (
-              <div className="w-full mt-6 flex flex-col items-center gap-3">
-                <button
-                  onClick={handleAnalyze}
-                  disabled={isLoading}
-                  className="w-full bg-indigo-600 text-white font-semibold py-3 px-6 rounded-lg hover:bg-indigo-700 disabled:bg-indigo-400 transition-colors flex items-center justify-center gap-2"
-                >
-                  {isLoading ? <div className="w-5 h-5 border-2 border-white/50 border-t-white rounded-full animate-spin" /> : <SparklesIcon className="w-5 h-5" />}
-                  <span>{isLoading ? 'Analyzing...' : `Analyze Image for ${pet.name}`}</span>
-                </button>
-                <button onClick={handleClear} disabled={isLoading} className="text-sm text-slate-500 hover:text-slate-700 disabled:text-slate-400 disabled:cursor-not-allowed">Use a different image</button>
-              </div>
-            )}
-
-            {!imageFile && !isLoading && (
-              <p className="text-xs text-slate-500 mt-4 max-w-sm">
-                Runs on your device. The model recognises four categories only - bacterial infection, fungal infection, allergic skin disease and healthy skin - and was trained on a small public dataset, so treat it as a rough first look, not a diagnosis.
-              </p>
-            )}
+            <button onClick={() => setIsCameraOpen(true)} disabled={isLoading} className="h-12 rounded-xl font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 flex items-center justify-center gap-2 transition disabled:opacity-50">
+              <CameraIcon className="w-5 h-5" /> Camera
+            </button>
           </div>
-        )}
+          {imageFile && !analysis && (
+            <button onClick={handleAnalyze} disabled={isLoading}
+              className="w-full h-12 rounded-xl bg-indigo-600 text-white font-semibold hover:bg-indigo-700 disabled:opacity-60 transition flex items-center justify-center gap-2">
+              {isLoading ? <span className="w-5 h-5 border-2 border-white/50 border-t-white rounded-full animate-spin" /> : <SparklesIcon className="w-5 h-5" />}
+              {isLoading ? 'Scanning…' : `Scan ${pet.name}'s skin`}
+            </button>
+          )}
+          {analysis && <button onClick={handleClear} className="w-full h-12 rounded-xl border border-slate-300 font-semibold text-slate-700 hover:bg-slate-50 transition">Scan another photo</button>}
+          {error && <p className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl p-3" role="alert">{error}</p>}
+        </Card>
 
-        {error && <p className="text-red-500 text-sm mt-3 text-center">{error}</p>}
-
-        {analysis && (
-          <div className="animate-fade-in">
-            <WoundAnalysisCard analysis={analysis} onSelectFeature={onSelectFeature} />
-            <div className="mt-4 text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-lg p-3">
-              <p className="font-semibold mb-1">Model scores</p>
-              {predictions.map(p => (
-                <div key={p.label} className="flex items-center gap-2">
-                  <span className="w-56 truncate">{SKIN_CARE[p.label].name}</span>
-                  <div className="flex-grow h-1.5 bg-slate-200 rounded-full overflow-hidden"><div className="h-full bg-indigo-500" style={{ width: `${Math.round(p.prob * 100)}%` }} /></div>
-                  <span className="w-10 text-right">{Math.round(p.prob * 100)}%</span>
+        {/* Result or guidance */}
+        {analysis && top ? (
+          <div className="space-y-4 animate-rise">
+            <Card className="p-5">
+              <div className="flex items-center gap-5">
+                <ConfidenceRing value={top.prob} tone={unsure ? 'text-amber-500' : 'text-indigo-500'} label="Top match confidence" />
+                <div className="min-w-0">
+                  <p className="text-sm text-slate-500">{unsure ? 'No clear match. Closest is' : 'Best match'}</p>
+                  <p className="text-xl font-bold text-slate-900">{SKIN_CARE[top.label]?.name ?? top.label}</p>
+                  <div className="mt-2"><UrgencyChip level={analysis.urgencyLevel} /></div>
                 </div>
-              ))}
-              <div className="mt-3 flex flex-wrap items-center gap-2">
+              </div>
+              <div className="mt-5"><ConfidenceBars predictions={predictions.slice(0, 3)} labelOf={l => SKIN_CARE[l]?.name ?? l} muted={unsure} /></div>
+              <p className="mt-4 text-xs text-slate-500 leading-relaxed">
+                {modelAcc != null ? `On photos it never saw in training, this model was right ${Math.round(modelAcc * 100)}% of the time.` : 'This model has limited accuracy.'} Treat it as a hint, and see a vet if you're worried.
+              </p>
+              <div className="mt-4 pt-4 border-t border-slate-200">
                 {feedbackSaved ? (
-                  <span>Thanks - saved as "{SKIN_CARE[feedbackSaved]?.name ?? feedbackSaved}" (stored only on this device).</span>
+                  <p className="text-sm text-slate-600">Saved as "{SKIN_CARE[feedbackSaved]?.name ?? feedbackSaved}". It stays on this device.</p>
                 ) : (
-                  <>
-                    <span>If a vet has confirmed what it is, tell the model:</span>
-                    <select defaultValue="" onChange={e => e.target.value && saveFeedback(e.target.value)} className="px-2 py-1 rounded border border-slate-300 bg-surface">
-                      <option value="" disabled>Vet-confirmed diagnosis…</option>
+                  <label className="flex flex-wrap items-center gap-3 text-sm text-slate-600">
+                    Has a vet confirmed what it is?
+                    <select defaultValue="" onChange={e => e.target.value && saveFeedback(e.target.value)} className="h-11 px-3 rounded-xl border border-slate-300 bg-surface text-slate-800">
+                      <option value="" disabled>Vet's diagnosis…</option>
                       {Object.entries(SKIN_CARE).map(([k, v]) => <option key={k} value={k}>{v.name}</option>)}
                     </select>
-                  </>
+                  </label>
                 )}
               </div>
-            </div>
-            <div className="text-center mt-6">
-              <button onClick={handleClear} className="bg-indigo-600 text-white font-semibold py-2 px-6 rounded-lg hover:bg-indigo-700 transition-colors">
-                Scan Another Image
-              </button>
-            </div>
+            </Card>
+            <WoundAnalysisCard analysis={analysis} onSelectFeature={onSelectFeature} />
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <Card className="p-5 bg-red-50 border-red-200">
+              <p className="font-semibold text-red-800">Skip the scan and go to a vet now if you see:</p>
+              <ul className="mt-2 space-y-1.5 text-sm text-red-800">
+                {WOUND_EMERGENCY_SIGNS.map(s => <li key={s} className="flex gap-2"><span className="mt-2 w-1.5 h-1.5 rounded-full bg-red-500 shrink-0" />{s}</li>)}
+              </ul>
+            </Card>
+            <Card className="p-5">
+              <p className="font-semibold text-slate-900">What it can recognise</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {Object.values(SKIN_CARE).map(v => <span key={v.name} className="px-3 py-1 rounded-full bg-slate-100 text-sm text-slate-700">{v.name}</span>)}
+              </div>
+              <p className="mt-4 text-sm text-slate-500 leading-relaxed">
+                Trained on a small public dataset of a few hundred photos. It is a low-confidence tool and can't recognise anything outside these four groups. Accuracy figures are on the Data & Model page.
+              </p>
+            </Card>
           </div>
         )}
       </div>
+
       {isCameraOpen && (
         <div className="fixed inset-0 bg-black z-50 flex flex-col items-center justify-center animate-fade-in">
           <video ref={videoRef} muted autoPlay playsInline className={`w-full h-full object-cover ${facingMode === 'user' ? '-scale-x-100' : ''}`} />
@@ -275,7 +275,7 @@ export const WoundScanner: React.FC<WoundScannerProps> = ({ pet, onBack, onSelec
               <RefreshIcon className="w-7 h-7 text-white" />
             </button>
             <button onClick={handleCapture} className="p-2 rounded-full bg-white/20" aria-label="Capture photo">
-              <div className="p-4 rounded-full bg-surface">
+              <div className="p-4 rounded-full bg-white">
                 <CameraIcon className="w-8 h-8 text-slate-900" />
               </div>
             </button>
