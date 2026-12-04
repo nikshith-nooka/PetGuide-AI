@@ -1,0 +1,30 @@
+{
+ "task": "skin",
+ "arch": "convnext_tiny",
+ "classes": [
+  "Bacterial_dermatosis",
+  "Fungal_infections",
+  "Healthy",
+  "Hypersensitivity_allergic_dermatosis"
+ ],
+ "input": [
+  1,
+  3,
+  224,
+  224
+ ],
+ "crop": 0.875,
+ "mean": [
+  0.485,
+  0.456,
+  0.406
+ ],
+ "std": [
+  0.229,
+  0.224,
+  0.225
+ ],
+ "unsure_below": 0.55,
+ "quantized": true,
+ "val_acc": 0.4286
+}
