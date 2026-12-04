@@ -23,7 +23,7 @@ const NAILS: GroomingGuide = {
 };
 
 const EARS: GroomingGuide = {
-  topic: 'Ear Care',
+  topic: 'Ear Cleaning',
   guide: '1. Look inside the ears weekly: they should be pale pink and not smelly.\n2. Clean only when dirty: fill the canal with a vet ear cleaner, massage the base for 20-30 seconds, then let your pet shake.\n3. Wipe the visible ear with cotton wool. Never push cotton buds into the canal.\n4. Redness, odour, discharge, head shaking or pain need a vet visit, not more cleaning.',
   tools: ['Veterinary ear-cleaning solution', 'Cotton wool pads'],
 };
@@ -55,7 +55,7 @@ export const GROOMING: Record<GroomingKey, GroomingGuide[]> = {
     { topic: 'Daily Combing', guide: '1. Comb daily right down to the skin - mats start close to the skin behind ears, in armpits and on the belly.\n2. Work in small sections with a wide-tooth comb, then a fine comb.\n3. Tease small tangles apart with your fingers; never pull. Mats close to the skin are safest removed by a groomer or vet.\n4. Keep the area under the tail trimmed for hygiene.', tools: ['Wide- and fine-tooth metal comb', 'Slicker brush', 'Detangling spray', 'Blunt-tip scissors (for hygiene trims only)'] },
     bath('Bathe monthly for long-coated dogs; long-haired cats only when needed. Use conditioner and blow-dry on low heat while brushing.'),
     { topic: 'Face and Eyes', guide: '1. Wipe tear stains daily with a damp soft cloth.\n2. Keep hair around the eyes trimmed short by a groomer.\n3. Persistent tearing, squinting or redness needs a vet check.', tools: ['Soft cloths', 'Saline eye wipes'] },
-    NAILS, TEETH,
+    NAILS, EARS, TEETH,
   ],
   silky: [
     { topic: 'Brushing', guide: '1. Brush daily if the coat is kept long, 2-3 times a week in a short "puppy cut".\n2. Use a pin brush followed by a metal comb to find hidden tangles.\n3. These coats shed little, so loose hair stays in the coat and mats - don\'t skip sessions.\n4. Book a professional trim every 6-8 weeks.', tools: ['Pin brush', 'Metal comb', 'Detangling spray'] },
