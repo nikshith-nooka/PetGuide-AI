@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
 import { Pet, Message } from '../types';
 import { SparklesIcon } from './icons/SparklesIcon';
 import { SendIcon } from './icons/SendIcon';
@@ -6,7 +7,9 @@ import { StethoscopeIcon } from './icons/FeatureIcons';
 import { AnalysisCard } from './AnalysisCard';
 import { triage, SymptomModel } from '../lib/symptomModel';
 import { addFeedback, addHistory } from '../lib/store';
-import { PageHeader, ModelBadge, ConfirmControl, TypingDots, Chips } from './ui';
+import { PageHeader, ModelBadge, ConfirmControl, TypingDots, Chips, Modal, Button, UrgencyChip, EmptyState } from './ui';
+import { create, db } from '../lib/db';
+import { ClockIcon } from './icons/ShellIcons';
 
 interface SymptomCheckerProps {
   pet: Pet;
@@ -40,6 +43,8 @@ const FeedbackRow: React.FC<{ msg: Message; classes: string[] }> = ({ msg, class
 };
 
 export const SymptomChecker: React.FC<SymptomCheckerProps> = ({ pet, onBack }) => {
+  const [showPast, setShowPast] = useState(false);
+  const past = useLiveQuery(() => db.t('symptomChecks').where('petId').equals(pet.id).reverse().sortBy('createdAt'), [pet.id]);
   const [messages, setMessages] = useState<Message[]>([
     {
       id: 'initial',
@@ -77,7 +82,9 @@ export const SymptomChecker: React.FC<SymptomCheckerProps> = ({ pet, onBack }) =
     setTimeout(() => {
       const { result, predictions } = triage(model, text);
       setMessages(prev => [...prev, { id: `${Date.now()}`, role: 'model', text: '', analysis: result, predictions, input: text }]);
-      addHistory('Symptom check', `${result.urgencyLevel}: ${result.possibleIssues[0]}`);
+      addHistory('Symptom check', `${result.urgencyLevel}: ${result.possibleIssues[0]}`, pet.id);
+      create('symptomChecks', { petId: pet.id, input: text.slice(0, 2000), category: predictions[0].label, confidence: predictions[0].prob, urgency: result.urgencyLevel, issues: result.possibleIssues })
+        .catch(e => console.error('Symptom check not saved', e));
       setThinking(false);
     }, 350);
   };
@@ -85,6 +92,7 @@ export const SymptomChecker: React.FC<SymptomCheckerProps> = ({ pet, onBack }) =
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-8 pt-6 flex flex-col h-[calc(100dvh-8rem)] lg:h-[100dvh] lg:pb-6">
       <PageHeader icon={<StethoscopeIcon />} tile="bg-coral-100 text-coral-700" title="Symptom Checker" onBack={onBack}
+        actions={<Button tone="secondary" onClick={() => setShowPast(true)} className="shrink-0 px-3 sm:px-4" aria-label={`Past checks (${past?.length ?? 0})`}><ClockIcon className="w-5 h-5" /><span className="hidden sm:inline">Past checks</span></Button>}
         subtitle={<span className="inline-flex flex-wrap items-center gap-2">Describe it in your own words. <ModelBadge>Offline text model</ModelBadge></span>} />
       <div className="flex-1 min-h-0 rounded-3xl bg-surface border border-slate-200 shadow-soft flex flex-col overflow-hidden">
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5" aria-live="polite">
@@ -133,6 +141,25 @@ export const SymptomChecker: React.FC<SymptomCheckerProps> = ({ pet, onBack }) =
           </button>
         </form>
       </div>
+      <Modal open={showPast} onClose={() => setShowPast(false)} title={`${pet.name}'s past symptom checks`}
+        footer={<Button tone="secondary" onClick={() => setShowPast(false)}>Close</Button>}>
+        {!past?.length ? (
+          <EmptyState icon={<ClockIcon />} title="No checks yet">Each check you run is saved here, so you can show your vet how things changed.</EmptyState>
+        ) : (
+          <ul className="divide-y divide-slate-200">
+            {past.map(c => (
+              <li key={c.id} className="py-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="font-semibold text-slate-900">{c.category}</p>
+                  <UrgencyChip level={c.urgency} />
+                </div>
+                <p className="text-sm text-slate-600 mt-1 line-clamp-2">"{c.input}"</p>
+                <p className="text-xs text-slate-500 mt-1">{new Date(c.createdAt).toLocaleString()}, model confidence {Math.round(c.confidence * 100)}%</p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Modal>
     </div>
   );
 };
