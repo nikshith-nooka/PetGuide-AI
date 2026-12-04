@@ -1,0 +1,88 @@
+{
+  "task": "skin",
+  "arch": "mobilenet_v3_large",
+  "folds": 5,
+  "hparams": [
+    30,
+    0.0001,
+    0.001,
+    3
+  ],
+  "classes": [
+    "Bacterial_dermatosis",
+    "Fungal_infections",
+    "Healthy",
+    "Hypersensitivity_allergic_dermatosis"
+  ],
+  "final_epoch_acc_mean_std": [
+    0.6473462700843811,
+    0.036663611872505046
+  ],
+  "final_epoch_tta_acc_mean_std": [
+    0.6536520600318909,
+    0.03538300421104107
+  ],
+  "best_epoch_acc_mean_std": [
+    0.680998969078064,
+    0.03501372224122751
+  ],
+  "per_fold": [
+    {
+      "last_acc": 0.6349206566810608,
+      "last_acc_tta": 0.6984127163887024,
+      "best_acc": 0.6666666865348816,
+      "best_epoch": 9
+    },
+    {
+      "last_acc": 0.6266666650772095,
+      "last_acc_tta": 0.653333306312561,
+      "best_acc": 0.7333333492279053,
+      "best_epoch": 9
+    },
+    {
+      "last_acc": 0.6969696879386902,
+      "last_acc_tta": 0.6818181872367859,
+      "best_acc": 0.6969696879386902,
+      "best_epoch": 26
+    },
+    {
+      "last_acc": 0.6811594367027283,
+      "last_acc_tta": 0.6376811861991882,
+      "best_acc": 0.6811594367027283,
+      "best_epoch": 25
+    },
+    {
+      "last_acc": 0.5970149040222168,
+      "last_acc_tta": 0.5970149040222168,
+      "best_acc": 0.6268656849861145,
+      "best_epoch": 9
+    }
+  ],
+  "final_epoch_confusion_rows_true_cols_pred": [
+    [
+      41,
+      26,
+      2,
+      21
+    ],
+    [
+      31,
+      47,
+      2,
+      7
+    ],
+    [
+      3,
+      9,
+      72,
+      2
+    ],
+    [
+      11,
+      6,
+      0,
+      60
+    ]
+  ],
+  "note": "group k-fold over train+val; the test split is never used. Final-epoch numbers are the honest ones (fixed schedule); best-epoch numbers peek at the fold's val set and are optimistic."
+}
