@@ -13,6 +13,7 @@ import { LostAndFound } from './components/LostAndFound';
 import { WoundScanner } from './components/WoundScanner';
 import { PetLibrary } from './components/PetLibrary';
 import { DataAndModel } from './components/DataAndModel';
+import { Shell } from './components/Shell';
 import { addHistory, load, save } from './lib/store';
 
 type View = 'welcome' | 'analyzer' | 'analysisResult' | 'dashboard' | FeatureView;
@@ -140,14 +141,17 @@ const App: React.FC = () => {
       case 'wound_scanner':
         return <WoundScanner pet={pet} onBack={toDashboard} onSelectFeature={navigate} />;
       default:
-        return <Dashboard pet={pet} onSelectFeature={navigate} onStartOver={handleStartOver} />;
+        return <Dashboard pet={pet} onSelectFeature={navigate} onBreedScan={() => navigate('analyzer')} />;
     }
   };
 
+  if (view === 'welcome' || view === 'analyzer' || view === 'analysisResult') {
+    return <div className="min-h-screen text-slate-800">{renderContent()}</div>;
+  }
   return (
-    <div className={`min-h-screen ${view !== 'welcome' && view !== 'analyzer' ? 'bg-gray-50' : ''} text-slate-800 font-sans transition-colors duration-500`}>
+    <Shell view={view} pet={pet} navigate={navigate} onNewPet={handleStartOver}>
       {renderContent()}
-    </div>
+    </Shell>
   );
 };
 
