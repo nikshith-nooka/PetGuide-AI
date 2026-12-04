@@ -20,6 +20,8 @@ export interface AlertInput {
 const DAY = 86_400_000;
 const OVERDUE_AFTER = 60 * 60_000; // an hour past due counts as overdue
 const day = (d: Date) => d.toISOString().slice(0, 10);
+// 'YYYY-MM-DD' -> '4 Dec' for alert text shown to people
+const shortDate = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 const parseDay = (s: string) => new Date(s + 'T00:00:00');
 const fmtTime = (d: Date) => d.toTimeString().slice(0, 5);
 
@@ -98,7 +100,7 @@ export function computeAlerts(x: AlertInput, now: Date): Alert[] {
         if (Math.abs(change) > 0.1) {
           out.push({ id: `wchg:${pet.id}:${first.id}:${last.id}`, level: 'warning', petId: pet.id,
             title: `${pet.name}'s weight ${change > 0 ? 'rose' : 'fell'} ${Math.round(Math.abs(change) * 100)}% in a month`,
-            detail: `${first.kg} kg on ${first.date} to ${last.kg} kg on ${last.date}. Unplanned changes over 10% are worth a vet check.`, action: 'pet_profile' });
+            detail: `${first.kg} kg on ${shortDate(first.date)} to ${last.kg} kg on ${shortDate(last.date)}. Unplanned changes over 10% are worth a vet check.`, action: 'pet_profile' });
         }
       }
     }
