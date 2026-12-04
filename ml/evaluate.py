@@ -91,6 +91,11 @@ if __name__ == "__main__":
         res["accuracy_by_record_type"] = {k: round(float((pred[m] == y[m]).mean()), 4)
                                           for k, m in ((k, (test.record_type == k).values) for k in test.record_type.unique())}
 
+    if name == args.task:  # the shipped model: record its test score next to it so the app can show it
+        meta_path = MODELS / (f"{args.task}.json")
+        shipped = json.loads(meta_path.read_text())
+        shipped["test_accuracy"] = res["accuracy"]
+        meta_path.write_text(json.dumps(shipped, indent=1) if args.task != "symptoms" else json.dumps(shipped, separators=(",", ":")))
     REPORTS.mkdir(exist_ok=True)
     (REPORTS / f"{name}.json").write_text(json.dumps(res, indent=1))
     md = [f"# {name}\n\nModel: `{res['model']}`{' (int8)' if res['quantized'] else ''}; test examples: {res['n_test']}\n\n",
