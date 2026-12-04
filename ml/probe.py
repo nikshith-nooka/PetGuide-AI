@@ -49,6 +49,8 @@ BACKBONES = {  # name: (timm id, input size, (mean, std), kind)
     "dinov2_vitb14": ("vit_base_patch14_dinov2.lvd142m", 224, IMAGENET, "dinov2"),
     "dinov2_vitl14": ("vit_large_patch14_dinov2.lvd142m", 224, IMAGENET, "dinov2"),
     "dinov2_vitg14": ("vit_giant_patch14_dinov2.lvd142m", 224, IMAGENET, "dinov2"),
+    "dinov2_vitb14_448": ("vit_base_patch14_dinov2.lvd142m", 448, IMAGENET, "dinov2"),
+    "dinov2_vitl14_448": ("vit_large_patch14_dinov2.lvd142m", 448, IMAGENET, "dinov2"),
     "clip_vitl14_336": ("vit_large_patch14_clip_336.openai", 336, OPENAI, "clip"),
 }
 # numpy 2.0 + macOS Accelerate emits spurious "divide by zero/overflow encountered in matmul" warnings; proba()
