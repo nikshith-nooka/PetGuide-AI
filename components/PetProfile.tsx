@@ -340,8 +340,8 @@ const DataCard: React.FC<{ pet: Pet | null; navigate: (v: View) => void }> = ({ 
       navigate('pet_profile');
     }
   };
-  const counts = preview?.result.counts ?? {};
-  const total = Object.values(counts).reduce((n, c) => n + (c?.add ?? 0) + (c?.replace ?? 0), 0);
+  const counts = Object.entries(preview?.result.counts ?? {}) as [string, { add: number; replace: number } | undefined][];
+  const total = counts.reduce((n, [, c]) => n + (c?.add ?? 0) + (c?.replace ?? 0), 0);
 
   return (
     <Card className="p-5 sm:p-6">
@@ -365,7 +365,7 @@ const DataCard: React.FC<{ pet: Pet | null; navigate: (v: View) => void }> = ({ 
             <table className="w-full">
               <thead className="text-left text-slate-500"><tr><th className="font-medium py-1">Records</th><th className="font-medium text-right">New</th><th className="font-medium text-right">Replaces</th></tr></thead>
               <tbody>
-                {Object.entries(counts).filter(([, c]) => c && c.add + c.replace > 0).map(([t, c]) => (
+                {counts.filter(([, c]) => c && c.add + c.replace > 0).map(([t, c]) => (
                   <tr key={t} className="border-t border-slate-200"><td className="py-1.5 capitalize">{t.replace(/([A-Z])/g, ' $1').toLowerCase()}</td><td className="text-right tabular-nums">{c!.add}</td><td className="text-right tabular-nums">{c!.replace}</td></tr>
                 ))}
               </tbody>
