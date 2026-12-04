@@ -30,3 +30,4 @@ dist-ssr
 ml/data/
 ml/.venv/
 __pycache__/
+ml/checkpoints/
