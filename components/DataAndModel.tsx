@@ -64,7 +64,7 @@ export const DataAndModel: React.FC<DataAndModelProps> = ({ onBack }) => {
           const correct = mine.filter(i => i.correct).length;
           const m = models[model];
           return (
-            <div key={task} className="bg-white rounded-2xl shadow p-5 border">
+            <div key={task} className="bg-surface rounded-2xl shadow p-5 border">
               <h2 className="font-bold text-slate-800">{title}</h2>
               <p className="text-xs text-slate-500 mb-3">
                 {m ? `${m.arch ?? m.type}${m.quantized ? ' (int8)' : ''} · ${m.classes.length} classes` : 'loading…'}
@@ -91,7 +91,7 @@ export const DataAndModel: React.FC<DataAndModelProps> = ({ onBack }) => {
       </div>
 
       {items.length > 0 && (
-        <div className="bg-white rounded-2xl shadow p-5 border mb-6 overflow-x-auto">
+        <div className="bg-surface rounded-2xl shadow p-5 border mb-6 overflow-x-auto">
           <h2 className="font-bold text-slate-800 mb-3">Latest feedback</h2>
           <table className="w-full text-sm">
             <thead className="text-left text-slate-500"><tr><th className="py-1">When</th><th>Task</th><th>Model said</th><th>Correct label</th><th>Input</th></tr></thead>
@@ -111,7 +111,7 @@ export const DataAndModel: React.FC<DataAndModelProps> = ({ onBack }) => {
       )}
 
       {history.length > 0 && (
-        <div className="bg-white rounded-2xl shadow p-5 border">
+        <div className="bg-surface rounded-2xl shadow p-5 border">
           <h2 className="font-bold text-slate-800 mb-3">Recent activity</h2>
           <ul className="text-sm text-slate-600 space-y-1">
             {history.slice(0, 15).map((h, i) => <li key={i}><span className="text-slate-400">{new Date(h.ts).toLocaleString()}</span> · {h.kind}: {h.summary}</li>)}
