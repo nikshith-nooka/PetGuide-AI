@@ -172,7 +172,7 @@ export const WoundScanner: React.FC<WoundScannerProps> = ({ pet, onBack, onSelec
         </button>
       </header>
 
-      <div className="bg-white rounded-2xl shadow-lg p-6 border flex-grow flex flex-col">
+      <div className="bg-surface rounded-2xl shadow-lg p-6 border flex-grow flex flex-col">
         {!analysis && (
           <div className="flex flex-col items-center justify-center text-center w-full max-w-md mx-auto">
             <div className="w-full text-left text-xs bg-red-50 border border-red-200 text-red-800 rounded-lg p-3 mb-4">
@@ -246,7 +246,7 @@ export const WoundScanner: React.FC<WoundScannerProps> = ({ pet, onBack, onSelec
                 ) : (
                   <>
                     <span>If a vet has confirmed what it is, tell the model:</span>
-                    <select defaultValue="" onChange={e => e.target.value && saveFeedback(e.target.value)} className="px-2 py-1 rounded border border-slate-300 bg-white">
+                    <select defaultValue="" onChange={e => e.target.value && saveFeedback(e.target.value)} className="px-2 py-1 rounded border border-slate-300 bg-surface">
                       <option value="" disabled>Vet-confirmed diagnosis…</option>
                       {Object.entries(SKIN_CARE).map(([k, v]) => <option key={k} value={k}>{v.name}</option>)}
                     </select>
@@ -275,7 +275,7 @@ export const WoundScanner: React.FC<WoundScannerProps> = ({ pet, onBack, onSelec
               <RefreshIcon className="w-7 h-7 text-white" />
             </button>
             <button onClick={handleCapture} className="p-2 rounded-full bg-white/20" aria-label="Capture photo">
-              <div className="p-4 rounded-full bg-white">
+              <div className="p-4 rounded-full bg-surface">
                 <CameraIcon className="w-8 h-8 text-slate-900" />
               </div>
             </button>
