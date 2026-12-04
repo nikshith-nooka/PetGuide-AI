@@ -7,6 +7,7 @@ import { classifyImage, toDataUrl } from '../lib/imageModel';
 import { addFeedback } from '../lib/store';
 import { BREEDS, breedById } from '../data/breeds';
 import { PET_LIBRARY_DATA } from './pet-library-data';
+import { BreedModelToggle, useBreedModel } from './BreedModelToggle';
 
 interface PetAnalyzerProps {
   onAnalysisComplete: (details: PetAnalysisDetails) => void;
@@ -36,6 +37,8 @@ export const PetAnalyzer: React.FC<PetAnalyzerProps> = ({ onAnalysisComplete, on
   const [result, setResult] = useState<{ predictions: Prediction[]; unsure: boolean; ms: number } | null>(null);
   const [manual, setManual] = useState(false);
   const [manualChoice, setManualChoice] = useState('');
+  const breedModel = useBreedModel();
+  const [progress, setProgress] = useState<number | null>(null); // model download, 0..1
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -131,12 +134,13 @@ export const PetAnalyzer: React.FC<PetAnalyzerProps> = ({ onAnalysisComplete, on
     setIsLoading(true);
     setError(null);
     try {
-      setResult(await classifyImage('breeds', imageFile));
+      setResult(await classifyImage(breedModel.task, imageFile, setProgress));
     } catch (err) {
       console.error('Breed model failed:', err);
       setError('The on-device breed model could not run on this image. Try another photo, or pick the breed manually.');
     } finally {
       setIsLoading(false);
+      setProgress(null);
     }
   };
 
@@ -289,8 +293,14 @@ export const PetAnalyzer: React.FC<PetAnalyzerProps> = ({ onAnalysisComplete, on
                         className="w-full py-4 px-6 rounded-xl text-lg font-bold text-white bg-indigo-600 hover:bg-indigo-500 disabled:bg-indigo-400/50 disabled:cursor-not-allowed transition-all duration-300 flex items-center justify-center gap-3 shadow-lg hover:shadow-indigo-500/50"
                       >
                         {isLoading ? <div className="w-6 h-6 border-2 border-white/50 border-t-white rounded-full animate-spin" /> : <SparklesIcon className="w-6 h-6" />}
-                        <span>{isLoading ? 'Analyzing...' : 'Analyze Pet'}</span>
+                        <span>{!isLoading ? 'Analyze Pet' : progress !== null && progress < 1 ? `Downloading model ${Math.round(progress * 100)}%` : 'Analyzing...'}</span>
                       </button>
+                      {isLoading && progress !== null && progress < 1 && (
+                        <div className="h-1.5 rounded-full bg-white/20 overflow-hidden" role="progressbar" aria-label="Model download" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>
+                          <div className="h-full bg-indigo-400 transition-[width] duration-200" style={{ width: `${progress * 100}%` }} />
+                        </div>
+                      )}
+                      <BreedModelToggle model={breedModel} dark disabled={isLoading} />
                       <button onClick={handleClear} disabled={isLoading} className="w-full text-sm font-medium text-slate-300 hover:text-white transition-colors py-2">
                         Use a different photo
                       </button>
