@@ -3,6 +3,8 @@
     python ml/evaluate.py --task breeds            # runs public/models/breeds.onnx with onnxruntime
     python ml/evaluate.py --task skin
     python ml/evaluate.py --task symptoms          # runs public/models/symptoms.json re-implemented in numpy
+    python ml/evaluate.py --task symptoms --model symptoms_v2   # word + char n-gram SVM
+    python ml/evaluate.py --task breeds --model breeds_hq   # the optional high-accuracy file
     python ml/evaluate.py --task breeds --name breeds_mobilenet_v3_large   # label a candidate's report
 
 Evaluating the exported artifacts (not the PyTorch/sklearn objects) means the numbers describe what the
@@ -29,44 +31,80 @@ def softmax(z):
     return e / e.sum(1, keepdims=True)
 
 
-def image_probs(task, test):
+def image_probs(model, test):
+    """Preprocessing comes from the model's JSON (input size, crop, mean, std), exactly as lib/imageModel.ts reads it."""
     import onnxruntime as ort
-    from train_image import eval_transform
-    meta = json.loads((MODELS / f"{task}.json").read_text())
-    sess = ort.InferenceSession(str(MODELS / f"{task}.onnx"), providers=["CPUExecutionProvider"])
+    from probe import load_image
+    meta = json.loads((MODELS / f"{model}.json").read_text())
+    sess = ort.InferenceSession(str(MODELS / f"{model}.onnx"), providers=["CPUExecutionProvider"])
+    size = meta["input"][2]
+    assert meta["crop"] == 0.875, "load_image assumes the 0.875 centre crop"
     logits = []
     for i in range(0, len(test), 32):
-        x = np.stack([eval_transform(Image.open(ML / p)).numpy() for p in test.path[i:i + 32]])
+        x = np.stack([load_image(p, size, meta["mean"], meta["std"]).numpy() for p in test.path[i:i + 32]])
         logits.append(sess.run(None, {"input": x})[0])
     return meta, softmax(np.concatenate(logits))
 
 
-def text_probs(test):
-    """Same maths as services/symptomModel.ts."""
-    m = json.loads((MODELS / "symptoms.json").read_text())
-    coef, b, idf = np.array(m["coef"]), np.array(m["intercept"]), np.array(m["idf"])
-    rows = []
-    for text in test.text:
-        toks = re.findall(r"(?u)\b\w\w+\b", text.lower())
-        grams = toks + [f"{a} {c}" for a, c in zip(toks, toks[1:])]
-        x = np.zeros(len(idf))
-        for g in grams:
-            if g in m["vocab"]:
-                x[m["vocab"][g]] += 1
-        x = np.where(x > 0, 1 + np.log(np.maximum(x, 1)), 0) * idf
-        n = np.linalg.norm(x)
-        rows.append(x / n if n else x)
-    return m, softmax(np.array(rows) @ coef.T + b)
+def word_grams(text):
+    """lib/symptomModel.ts tokenize(): scikit-learn's (?u)\\b\\w\\w+\\b on lower-cased text, plus bigrams."""
+    toks = re.findall(r"(?u)\b\w\w+\b", text.lower())
+    return toks + [f"{a} {c}" for a, c in zip(toks, toks[1:])]
+
+
+def char_wb_ngrams(text, lo=2, hi=5):
+    """scikit-learn analyzer='char_wb': collapse runs of whitespace, split on whitespace, pad each word with one
+    space each side, emit its n-grams for n in [lo, hi]; a word shorter than n yields itself once."""
+    out = []
+    for w in re.sub(r"\s\s+", " ", text.lower()).split():
+        w = f" {w} "
+        for n in range(lo, hi + 1):
+            if len(w) <= n:
+                out.append(w)
+                break
+            out.extend(w[i:i + n] for i in range(len(w) - n + 1))
+    return out
+
+
+def tfidf(grams, vocab, idf):
+    x = np.zeros(len(idf))
+    for g in grams:
+        j = vocab.get(g)
+        if j is not None:
+            x[j] += 1
+    x = np.where(x > 0, 1 + np.log(np.maximum(x, 1)), 0) * idf
+    n = np.linalg.norm(x)
+    return x / n if n else x
+
+
+def text_scores(m, texts):
+    """Raw class scores, the same maths as lib/symptomModel.ts (v1) / what the app needs for v2."""
+    if m["type"] == "tfidf-logreg":
+        idf, coef = np.array(m["idf"]), np.array(m["coef"])
+        X = np.array([tfidf(word_grams(t), m["vocab"], idf) for t in texts])
+        return X @ coef.T + np.array(m["intercept"])
+    wi, ci = np.array(m["word"]["idf"]), np.array(m["char"]["idf"])
+    lo, hi = m["char"]["ngram_range"]
+    Xw = np.array([tfidf(word_grams(t), m["word"]["vocab"], wi) for t in texts])
+    Xc = np.array([tfidf(char_wb_ngrams(t, lo, hi), m["char"]["vocab"], ci) for t in texts])
+    return Xw @ np.array(m["coef_word"]).T + Xc @ np.array(m["coef_char"]).T + np.array(m["intercept"])
+
+
+def text_probs(model, test):
+    m = json.loads((MODELS / f"{model}.json").read_text())
+    return m, softmax(text_scores(m, test.text) / m.get("temperature", 1.0))
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--task", choices=["breeds", "skin", "symptoms"], required=True)
-    ap.add_argument("--name", help="report name (default: the task)")
+    ap.add_argument("--model", help="model file stem in public/models (default: the task), e.g. breeds_hq")
+    ap.add_argument("--name", help="report name (default: the model)")
     args = ap.parse_args()
-    name = args.name or args.task
+    model = args.model or args.task
+    name = args.name or model
     test = pd.read_csv(ML / "data" / "processed" / args.task / "test.csv")
-    meta, P = text_probs(test) if args.task == "symptoms" else image_probs(args.task, test)
+    meta, P = text_probs(model, test) if args.task == "symptoms" else image_probs(model, test)
     classes = meta["classes"]
     y = np.array([classes.index(c) for c in test.label])
     pred = P.argmax(1)
@@ -91,8 +129,8 @@ if __name__ == "__main__":
         res["accuracy_by_record_type"] = {k: round(float((pred[m] == y[m]).mean()), 4)
                                           for k, m in ((k, (test.record_type == k).values) for k in test.record_type.unique())}
 
-    if name == args.task:  # the shipped model: record its test score next to it so the app can show it
-        meta_path = MODELS / (f"{args.task}.json")
+    if name == model:  # a shipped model: record its test score next to it so the app can show it
+        meta_path = MODELS / f"{model}.json"
         shipped = json.loads(meta_path.read_text())
         shipped["test_accuracy"] = res["accuracy"]
         meta_path.write_text(json.dumps(shipped, indent=1) if args.task != "symptoms" else json.dumps(shipped, separators=(",", ":")))
