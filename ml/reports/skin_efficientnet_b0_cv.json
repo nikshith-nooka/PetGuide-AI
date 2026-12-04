@@ -15,73 +15,73 @@
     "Hypersensitivity_allergic_dermatosis"
   ],
   "final_epoch_acc_mean_std": [
-    0.6157730340957641,
-    0.039397661018817705
+    0.5848664045333862,
+    0.04617205716664069
   ],
   "final_epoch_tta_acc_mean_std": [
-    0.6344128489494324,
-    0.06604964974131906
+    0.5757708072662353,
+    0.07571550854116378
   ],
   "best_epoch_acc_mean_std": [
-    0.6445561528205872,
-    0.04671707229713007
+    0.6350418448448181,
+    0.05205226225729404
   ],
   "per_fold": [
     {
-      "last_acc": 0.682539701461792,
-      "last_acc_tta": 0.761904776096344,
-      "best_acc": 0.7142857313156128,
-      "best_epoch": 25
+      "last_acc": 0.5333333611488342,
+      "last_acc_tta": 0.5111111402511597,
+      "best_acc": 0.6000000238418579,
+      "best_epoch": 5
     },
     {
-      "last_acc": 0.6133333444595337,
-      "last_acc_tta": 0.6133333444595337,
-      "best_acc": 0.6666666865348816,
-      "best_epoch": 25
+      "last_acc": 0.6486486196517944,
+      "last_acc_tta": 0.6486486196517944,
+      "best_acc": 0.6486486196517944,
+      "best_epoch": 30
     },
     {
-      "last_acc": 0.5909090638160706,
-      "last_acc_tta": 0.5757575631141663,
-      "best_acc": 0.5909090638160706,
-      "best_epoch": 16
+      "last_acc": 0.5526315569877625,
+      "last_acc_tta": 0.5,
+      "best_acc": 0.6578947305679321,
+      "best_epoch": 12
     },
     {
-      "last_acc": 0.5652173757553101,
-      "last_acc_tta": 0.5942028760910034,
-      "best_acc": 0.5942028760910034,
-      "best_epoch": 22
+      "last_acc": 0.6315789222717285,
+      "last_acc_tta": 0.6842105388641357,
+      "best_acc": 0.7105262875556946,
+      "best_epoch": 9
     },
     {
-      "last_acc": 0.6268656849861145,
-      "last_acc_tta": 0.6268656849861145,
-      "best_acc": 0.6567164063453674,
-      "best_epoch": 24
+      "last_acc": 0.5581395626068115,
+      "last_acc_tta": 0.5348837375640869,
+      "best_acc": 0.5581395626068115,
+      "best_epoch": 26
     }
   ],
   "final_epoch_confusion_rows_true_cols_pred": [
     [
-      41,
-      20,
-      2,
-      27
-    ],
-    [
-      21,
-      50,
-      3,
-      13
-    ],
-    [
-      5,
       19,
-      61,
-      1
+      19,
+      1,
+      20
     ],
     [
-      8,
+      14,
+      20,
+      0,
+      7
+    ],
+    [
+      0,
+      0,
+      39,
+      0
+    ],
+    [
+      11,
       7,
       5,
-      57
+      39
     ]
   ],
   "note": "group k-fold over train+val; the test split is never used. Final-epoch numbers are the honest ones (fixed schedule); best-epoch numbers peek at the fold's val set and are optimistic."
