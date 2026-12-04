@@ -2,7 +2,8 @@ import React from 'react';
 import { Pet, Feature, FeatureView } from '../types';
 import { DogIcon } from './icons/DogIcon';
 import { FeatureCard } from './FeatureCard';
-import { StethoscopeIcon, ChatBubbleIcon, NutritionIcon, VetIcon, GroomingIcon, SearchIcon, FirstAidIcon } from './icons/FeatureIcons';
+import { StethoscopeIcon, ChatBubbleIcon, NutritionIcon, VetIcon, GroomingIcon, SearchIcon, FirstAidIcon, BookOpenIcon } from './icons/FeatureIcons';
+import { DocumentTextIcon } from './icons/InfoIcons';
 
 interface DashboardProps {
   pet: Pet;
@@ -15,51 +16,65 @@ export const Dashboard: React.FC<DashboardProps> = ({ pet, onSelectFeature, onSt
     const features: Feature[] = [
         {
             title: 'Symptom Checker',
-            description: 'Get an AI-powered analysis of your pet\'s symptoms.',
+            description: 'Describe symptoms for an offline triage with emergency checks.',
             icon: <StethoscopeIcon />,
             view: 'checker',
             enabled: true,
         },
         {
-            title: 'AI Wound & Rash Scanner',
-            description: 'Upload a photo of a skin issue for an AI analysis.',
+            title: 'Skin & Rash Scanner',
+            description: 'Photo check for common skin conditions, on your device.',
             icon: <FirstAidIcon />,
             view: 'wound_scanner',
             enabled: true,
         },
         {
-            title: 'Virtual Vet Chatbot',
-            description: 'Ask general questions about pet care, diet, and training.',
+            title: 'Vet Info Assistant',
+            description: 'Search built-in pet-care notes on diet, grooming and training.',
             icon: <ChatBubbleIcon />,
             view: 'chatbot',
             enabled: true,
         },
         {
             title: 'Nutrition Planner',
-            description: 'Generate a custom diet plan for your pet\'s needs.',
+            description: 'Calculate daily calories and portions for dogs and cats.',
             icon: <NutritionIcon />,
             view: 'nutrition',
             enabled: true,
         },
         {
             title: 'Nearby Vet Finder',
-            description: 'Locate emergency clinics and vets in your area.',
+            description: 'Open a map search for vets (needs internet) and save your vet.',
             icon: <VetIcon />,
             view: 'vet_finder',
             enabled: true,
         },
          {
             title: 'Grooming Guides',
-            description: 'Access tutorials for home grooming and care.',
+            description: 'Step-by-step guides matched to your pet\'s coat type.',
             icon: <GroomingIcon />,
             view: 'grooming',
             enabled: true,
         },
         {
             title: 'Lost & Found',
-            description: 'Report or search for lost and adoptable pets.',
+            description: 'Make a printable lost-pet poster or follow the found-pet checklist.',
             icon: <SearchIcon />,
             view: 'lost_found',
+            enabled: true,
+        },
+        {
+            title: 'Pet Library',
+            description: 'Browse care profiles for 66 species and breeds.',
+            icon: <BookOpenIcon />,
+            view: 'library',
+            enabled: true,
+        },
+        {
+            title: 'Data & Model',
+            description: 'See model accuracy, your collected labels, and export them.',
+            icon: <DocumentTextIcon />,
+            view: 'data',
             enabled: true,
         },
     ];
@@ -77,7 +92,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ pet, onSelectFeature, onSt
                 <div className="flex items-center gap-2 text-sm text-slate-600 bg-white py-2 px-3 rounded-lg shadow-sm border border-slate-200">
                     <span className="font-semibold">{pet.name}</span>
                     <span className="text-slate-300">|</span>
-                    <span className="hidden sm:inline text-slate-400 text-xs uppercase tracking-wider">Age</span> 
+                    <span className="hidden sm:inline text-slate-400 text-xs uppercase tracking-wider">Lifespan</span> 
                     <span className="hidden sm:inline">{pet.age}</span>
                     <span className="text-slate-300 hidden sm:inline">|</span>
                     <span>{pet.breed}</span>
@@ -99,7 +114,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ pet, onSelectFeature, onSt
         </main>
 
        <footer className="w-full max-w-5xl mt-8 text-center text-xs text-slate-500">
-            <p>PetGuide AI is for informational purposes only and is not a substitute for professional veterinary advice. Always consult a licensed veterinarian for any health concerns.</p>
+            <p>Runs offline on your device. PetGuide AI is for informational purposes only and is not a substitute for professional veterinary advice. Always consult a licensed veterinarian for any health concerns.</p>
         </footer>
     </div>
   );
