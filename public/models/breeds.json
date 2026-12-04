@@ -1,6 +1,6 @@
 {
  "task": "breeds",
- "arch": "efficientnet_b0",
+ "arch": "dinov2_vits14+linear",
  "classes": [
   "abyssinian",
   "american_bulldog",
@@ -58,6 +58,7 @@
   0.225
  ],
  "unsure_below": 0.45,
- "quantized": false,
- "val_acc": 0.9402
+ "quantized": true,
+ "val_acc": 0.9583,
+ "test_accuracy": 0.9458
 }
