@@ -1,8 +1,8 @@
 // `npm run check`: one runnable check for the non-trivial offline logic (plain node; fake-indexeddb stands in for the browser DB).
 import 'fake-indexeddb/auto';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { classify, findRedFlags, tokenize, triage, type SymptomModel } from '../lib/symptomModel.ts';
+import { existsSync, readFileSync } from 'node:fs';
+import { charWbNgrams, classify, findRedFlags, tokenize, triage, type SymptomModel } from '../lib/symptomModel.ts';
 import { cupsText, nutritionPlan, rer } from '../lib/nutrition.ts';
 import { search } from '../lib/retrieval.ts';
 import { UrgencyLevel } from '../types.ts';
@@ -22,6 +22,29 @@ assert.equal(top('I found fleas and he is scratching constantly; also saw worms 
 assert.equal(top('He is limping on his back leg and is stiff getting up'), 'Mobility Problems');
 const probs = classify(model, 'red itchy rash on belly');
 assert.ok(Math.abs(probs.reduce((s, p) => s + p.prob, 0) - 1) < 1e-9, 'probabilities sum to 1');
+
+// --- v2 model: char_wb n-grams and probabilities match ml/evaluate.py (fixtures computed with ml/.venv/bin/python)
+assert.deepEqual(charWbNgrams('a  bc\td'), [' a', 'a ', ' a ', ' b', 'bc', 'c ', ' bc', 'bc ', ' bc ', ' d', 'd ', ' d ']);
+assert.deepEqual(charWbNgrams('Ear!'), [' e', 'ea', 'ar', 'r!', '! ', ' ea', 'ear', 'ar!', 'r! ', ' ear', 'ear!', 'ar! ', ' ear!', 'ear! ']);
+assert.deepEqual(charWbNgrams('café 🐶'), [' c', 'ca', 'af', 'fé', 'é ', ' ca', 'caf', 'afé', 'fé ', ' caf', 'café', 'afé ', ' café', 'café ', ' 🐶', '🐶 ', ' 🐶 ']);
+const V2 = new URL('../public/models/symptoms_v2.json', import.meta.url);
+if (existsSync(V2)) {
+  const v2: SymptomModel = JSON.parse(readFileSync(V2, 'utf8'));
+  // ponytail: fixtures belong to the v2 file they were computed from (cv_acc 0.7982); recompute them when it's retrained.
+  const expected: [string, Record<string, number>][] = [
+    ['He keeps shaking his head and scratching his ear, and it smells bad', { 'Digestive Issues': 0.022971, 'Ear Infections': 0.749726, 'Mobility Problems': 0.004706, Parasites: 0.139365, 'Skin Irritations': 0.083232 }],
+    ['She has had diarrhea and vomited twice since yesterday', { 'Digestive Issues': 0.999044, 'Ear Infections': 0.000114, 'Mobility Problems': 0.000131, Parasites: 0.000425, 'Skin Irritations': 0.000285 }],
+    ['limping   on his back leg\tafter the walk', { 'Digestive Issues': 0.000079, 'Ear Infections': 0.000378, 'Mobility Problems': 0.998859, Parasites: 0.000243, 'Skin Irritations': 0.00044 }],
+    ['red itchy rash on belly, licking a lot', { 'Digestive Issues': 0.005825, 'Ear Infections': 0.00014, 'Mobility Problems': 0.000302, Parasites: 0.021226, 'Skin Irritations': 0.972507 }],
+    ['café crème? 🐶 a', { 'Digestive Issues': 0.092651, 'Ear Infections': 0.207341, 'Mobility Problems': 0.204749, Parasites: 0.226475, 'Skin Irritations': 0.268783 }],
+  ];
+  if ((v2 as { cv_acc?: number }).cv_acc === 0.7982) {
+    for (const [text, want] of expected) {
+      for (const p of classify(v2, text)) assert.ok(Math.abs(p.prob - want[p.label]) < 1e-4, `${text}: ${p.label} ${p.prob} vs ${want[p.label]}`);
+    }
+  } else console.log('check: symptoms_v2.json changed since the parity fixtures were computed; parity skipped');
+  assert.equal(classify(v2, 'He keeps shaking his head and scratching his ear').at(0)?.label, 'Ear Infections');
+} else console.log('check: no symptoms_v2.json, v2 parity skipped');
 
 // --- red flags force Emergency regardless of the classifier
 for (const t of [
