@@ -84,6 +84,7 @@ export function lostPetPoster(pet: Pet, lastSeen: string, contact: string, descr
     `${pet.name} is a ${kind}.`,
     description ? `Description: ${description}` : '',
     `Last seen: ${lastSeen}`,
+    pet.microchip ? `Microchipped: ${pet.microchip}. Any vet or shelter can scan for free.` : '',
     '',
     `${pet.name} may be scared - please don't chase. Note where you saw them and call right away.`,
     '',
