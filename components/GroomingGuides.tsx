@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
 import { Pet, GroomingGuide } from '../types';
-import { BackIcon } from './icons/ActionIcons';
 import { GroomingIcon } from './icons/FeatureIcons';
-import { ChevronDownIcon } from './icons/InfoIcons';
+import { PageHeader, Card } from './ui';
 import { groomingGuides } from '../lib/offline';
 import { BREEDS } from '../data/breeds';
 import { COAT_LABELS, groomingKeyFor, type GroomingKey } from '../data/grooming';
@@ -21,67 +20,72 @@ function defaultKey(pet: Pet): GroomingKey | undefined {
   return lib ? groomingKeyFor(lib.category) : undefined;
 }
 
-const AccordionItem: React.FC<{ guide: GroomingGuide; isOpen: boolean; onClick: () => void }> = ({ guide, isOpen, onClick }) => (
-  <div className="border-b border-slate-200">
-    <h2>
-      <button type="button" className="flex items-center justify-between w-full p-5 font-medium text-left text-slate-700 hover:bg-slate-50" onClick={onClick} aria-expanded={isOpen}>
-        <span>{guide.topic}</span>
-        <ChevronDownIcon className={`w-5 h-5 shrink-0 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
-      </button>
-    </h2>
-    <div className={`p-5 border-t border-slate-200 bg-surface ${isOpen ? '' : 'hidden'}`}>
-      <div className="text-sm text-slate-600 space-y-4">
-        <p className="whitespace-pre-wrap">{guide.guide}</p>
-        {guide.tools.length > 0 && (
-          <div>
-            <h4 className="font-semibold text-slate-700 mb-2">Recommended Tools:</h4>
-            <ul className="list-disc list-inside space-y-1">{guide.tools.map((tool, i) => <li key={i}>{tool}</li>)}</ul>
-          </div>
-        )}
-      </div>
+const Steps: React.FC<{ guide: GroomingGuide }> = ({ guide }) => {
+  const lines = guide.guide.split('\n').map(l => l.trim()).filter(Boolean);
+  const numbered = lines.every(l => /^\d+\./.test(l));
+  return (
+    <div className="space-y-5 animate-rise" key={guide.topic}>
+      {numbered ? (
+        <ol className="space-y-3">
+          {lines.map((l, i) => (
+            <li key={i} className="flex gap-3">
+              <span className="w-7 h-7 shrink-0 rounded-full bg-indigo-100 text-indigo-700 text-sm font-bold grid place-items-center">{i + 1}</span>
+              <p className="text-slate-700 leading-relaxed pt-0.5">{l.replace(/^\d+\.\s*/, '')}</p>
+            </li>
+          ))}
+        </ol>
+      ) : <p className="text-slate-700 leading-relaxed whitespace-pre-wrap">{guide.guide}</p>}
+      {guide.tools.length > 0 && (
+        <div className="pt-4 border-t border-slate-200">
+          <p className="text-sm font-semibold text-slate-900 mb-2">You'll need</p>
+          <div className="flex flex-wrap gap-2">{guide.tools.map(t => <span key={t} className="px-3 py-1 rounded-full bg-slate-100 text-sm text-slate-700">{t}</span>)}</div>
+        </div>
+      )}
     </div>
-  </div>
-);
+  );
+};
 
 export const GroomingGuides: React.FC<GroomingGuidesProps> = ({ pet, onBack }) => {
   const [key, setKey] = useState<GroomingKey | undefined>(() => defaultKey(pet));
   const [openIndex, setOpenIndex] = useState<number | null>(0);
   const guides = key ? groomingGuides(key) : [];
 
+  const active = guides[Math.min(openIndex ?? 0, Math.max(guides.length - 1, 0))];
   return (
-    <div className="w-full max-w-4xl mx-auto p-4 sm:p-6 lg:p-8 flex flex-col min-h-screen">
-      <header className="flex items-center justify-between gap-3 mb-8">
-        <div className="flex items-center gap-3">
-          <GroomingIcon className="h-8 w-8 text-indigo-500" />
-          <h1 className="text-2xl font-bold text-slate-800">Grooming Guides</h1>
-        </div>
-        <button onClick={onBack} className="flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-indigo-600 transition-colors">
-          <BackIcon className="w-4 h-4" />
-          Dashboard
-        </button>
-      </header>
+    <div className="max-w-5xl mx-auto px-4 sm:px-8 py-6 lg:py-10">
+      <PageHeader icon={<GroomingIcon />} title="Grooming" onBack={onBack}
+        subtitle={`Step-by-step care for ${pet.name}, matched to coat type.`} />
 
-      <div className="animate-fade-in bg-surface shadow-lg rounded-2xl overflow-hidden border border-slate-200">
-        <div className="p-5 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-bold text-slate-800">Grooming for {pet.name} the {pet.breed}</h2>
-            <p className="text-sm text-slate-500">Guides are matched to coat type. Change it if {pet.name}'s coat is different.</p>
-          </div>
-          <select value={key ?? ''} onChange={e => { setKey((e.target.value || undefined) as GroomingKey | undefined); setOpenIndex(0); }} className="px-3 py-2 border border-slate-300 rounded-md bg-surface text-sm" aria-label="Coat type">
-            <option value="">Choose coat / pet type…</option>
-            {(Object.keys(COAT_LABELS) as GroomingKey[]).map(k => <option key={k} value={k}>{COAT_LABELS[k]}</option>)}
-          </select>
+      <Card className="p-5 sm:p-6">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
+          <label className="text-sm text-slate-600 flex flex-wrap items-center gap-2">
+            Coat type
+            <select value={key ?? ''} onChange={e => { setKey((e.target.value || undefined) as GroomingKey | undefined); setOpenIndex(0); }}
+              className="h-11 px-3 rounded-xl border border-slate-300 bg-surface text-slate-800 font-medium" aria-label="Coat type">
+              <option value="">Choose coat or pet type…</option>
+              {(Object.keys(COAT_LABELS) as GroomingKey[]).map(k => <option key={k} value={k}>{COAT_LABELS[k]}</option>)}
+            </select>
+          </label>
         </div>
         {guides.length ? (
-          guides.map((guide, index) => (
-            <AccordionItem key={guide.topic} guide={guide} isOpen={openIndex === index} onClick={() => setOpenIndex(openIndex === index ? null : index)} />
-          ))
+          <>
+            <div className="flex gap-1 p-1 rounded-2xl bg-slate-100 overflow-x-auto mb-6" role="tablist" aria-label="Grooming topics">
+              {guides.map((g, i) => (
+                <button key={g.topic} role="tab" aria-selected={active === g} onClick={() => setOpenIndex(i)}
+                  className={`flex-1 whitespace-nowrap h-11 px-4 rounded-xl text-sm font-semibold transition ${active === g ? 'bg-surface shadow-soft text-indigo-700' : 'text-slate-600 hover:text-slate-900'}`}>
+                  {g.topic}
+                </button>
+              ))}
+            </div>
+            {active && <Steps guide={active} />}
+          </>
         ) : (
-          <p className="p-5 text-sm text-slate-600">
-            There's no grooming routine for this kind of pet - see its care requirements in the Pet Library, or pick a coat type above.
-          </p>
+          <div className="rounded-2xl border-2 border-dashed border-slate-300 p-8 text-center">
+            <p className="font-semibold text-slate-800">No routine for this kind of pet yet</p>
+            <p className="text-sm text-slate-500 mt-1">Pick a coat type above, or see the care notes in the Pet Library.</p>
+          </div>
         )}
-      </div>
+      </Card>
     </div>
   );
 };
