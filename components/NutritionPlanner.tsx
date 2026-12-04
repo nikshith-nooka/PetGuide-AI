@@ -18,7 +18,7 @@ const InfoCard: React.FC<{ title: string; children: React.ReactNode; className?:
   </div>
 );
 
-const field = 'mt-1 block w-full px-3 py-2 bg-white border border-slate-300 rounded-md shadow-sm focus:outline-none focus:ring-1 focus:ring-indigo-500';
+const field = 'mt-1 block w-full px-3 py-2 bg-surface border border-slate-300 rounded-md shadow-sm focus:outline-none focus:ring-1 focus:ring-indigo-500';
 
 export const NutritionPlanner: React.FC<NutritionPlannerProps> = ({ pet, onBack }) => {
   const [species, setSpecies] = useState<'dog' | 'cat'>(pet.species === 'cat' ? 'cat' : 'dog');
@@ -102,7 +102,7 @@ ${plan.disclaimer}
         </div>
       )}
 
-      <form onSubmit={generatePlan} className="bg-white rounded-2xl shadow-lg p-6 mb-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <form onSubmit={generatePlan} className="bg-surface rounded-2xl shadow-lg p-6 mb-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
         <label className="text-sm font-medium text-gray-700">Species
           <select value={species} onChange={e => setSpecies(e.target.value as 'dog' | 'cat')} className={field}>
             <option value="dog">Dog</option>
