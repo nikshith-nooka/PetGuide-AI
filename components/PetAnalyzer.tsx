@@ -143,8 +143,8 @@ export const PetAnalyzer: React.FC<PetAnalyzerProps> = ({ onAnalysisComplete, on
   // The user's choice completes the profile and, when it follows a photo prediction, is stored as a label.
   const choose = async (choice: string) => {
     if (result && imageFile) {
-      const ok = addFeedback({ task: 'breed', label: choice, predicted: result.predictions[0].label, confidence: result.predictions[0].prob, image: await toDataUrl(imageFile) });
-      if (!ok) console.warn('Feedback not saved: local storage is full. Export and clear it on the Data & Model screen.');
+      const ok = await addFeedback({ task: 'breed', label: choice, predicted: result.predictions[0].label, confidence: result.predictions[0].prob, image: await toDataUrl(imageFile) });
+      if (!ok) console.warn('Feedback not saved; see the error above.');
     }
     onAnalysisComplete(petProfile(choice));
   };
