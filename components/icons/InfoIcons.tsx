@@ -24,7 +24,7 @@ export const ShieldAlertIcon = (props: React.SVGProps<SVGSVGElement>) => (
 // For Recommendations
 export const LightBulbIcon = (props: React.SVGProps<SVGSVGElement>) => (
   <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" {...props}>
-    <path strokeLinecap="round" strokeLinejoin="round" d="M12 18v-5.25m0 0a6.01 6.01 0 001.5-3.75c0-1.764-.784-3.385-2.09-4.522M9.75 12.75A6.01 6.01 0 018.25 9c0-1.764.784-3.385 2.09-4.522m0 0A7.49 7.49 0 0012 3c-1.657 0-3.18.528-4.41 1.478m10.818 0c1.307.937 2.09 2.558 2.09 4.272 0 1.295-.395 2.502-1.125 3.518m-9.043-4.522c-.313-.225-.604-.468-.888-.722M15 12.75a6.01 6.01 0 00-1.5-3.75" />
+    <path strokeLinecap="round" strokeLinejoin="round" d="M12 18v-5.25m0 0a6.01 6.01 0 0 0 1.5-.189m-1.5.189a6.01 6.01 0 0 1-1.5-.189m3.75 7.478a12.06 12.06 0 0 1-4.5 0m3.75 2.383a14.406 14.406 0 0 1-3 0M14.25 18v-.192c0-.983.658-1.823 1.508-2.316a7.5 7.5 0 1 0-7.517 0c.85.493 1.509 1.333 1.509 2.316V18" />
   </svg>
 );
 
