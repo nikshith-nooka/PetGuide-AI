@@ -32,5 +32,3 @@ ml/.venv/
 __pycache__/
 ml/checkpoints/
 
-# onnxruntime-web runtime, copied from node_modules by `npm run copy-ort`
-public/ort/
