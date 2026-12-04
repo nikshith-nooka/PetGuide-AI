@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
 import { Pet, WoundAnalysisResult, FeatureView, Prediction } from '../types';
 import { CameraIcon, UploadIcon, CloseIcon, RefreshIcon } from './icons/ActionIcons';
 import { FirstAidIcon } from './icons/FeatureIcons';
@@ -8,7 +9,9 @@ import { classifyImage, toDataUrl } from '../lib/imageModel';
 import { analyzeWound } from '../lib/offline';
 import { addFeedback, addHistory } from '../lib/store';
 import { SKIN_CARE, WOUND_EMERGENCY_SIGNS } from '../data/skinCare';
-import { PageHeader, ModelBadge, Card, ConfidenceRing, ConfidenceBars, UrgencyChip } from './ui';
+import { PageHeader, ModelBadge, Card, ConfidenceRing, ConfidenceBars, UrgencyChip, Modal, Button, EmptyState } from './ui';
+import { create, db } from '../lib/db';
+import { ClockIcon } from './icons/ShellIcons';
 
 interface WoundScannerProps {
   pet: Pet;
@@ -17,6 +20,8 @@ interface WoundScannerProps {
 }
 
 export const WoundScanner: React.FC<WoundScannerProps> = ({ pet, onBack, onSelectFeature }) => {
+  const [showPast, setShowPast] = useState(false);
+  const past = useLiveQuery(() => db.t('skinScans').where('petId').equals(pet.id).reverse().sortBy('createdAt'), [pet.id]);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [analysis, setAnalysis] = useState<WoundAnalysisResult | null>(null);
@@ -97,7 +102,9 @@ export const WoundScanner: React.FC<WoundScannerProps> = ({ pet, onBack, onSelec
       setPredictions(out.predictions);
       setModelAcc(out.meta.test_accuracy ?? null);
       setAnalysis(result);
-      addHistory('Skin scan', `${result.urgencyLevel}: ${result.issueType}`);
+      addHistory('Skin scan', `${result.urgencyLevel}: ${result.issueType}`, pet.id);
+      create('skinScans', { petId: pet.id, label: out.predictions[0].label, confidence: out.predictions[0].prob, urgency: result.urgencyLevel, image: await toDataUrl(imageFile) })
+        .catch(e => console.error('Skin scan not saved', e));
     } catch (err) {
       console.error('Skin model failed:', err);
       setError('The on-device skin model could not run on this image. Please try another photo.');
@@ -168,6 +175,7 @@ export const WoundScanner: React.FC<WoundScannerProps> = ({ pet, onBack, onSelec
       onDrop={handleDrop}
     >
       <PageHeader icon={<FirstAidIcon />} tile="bg-coral-100 text-coral-700" title="Skin Scanner" onBack={onBack}
+        actions={<Button tone="secondary" onClick={() => setShowPast(true)} className="shrink-0 px-3 sm:px-4" aria-label={`Past scans (${past?.length ?? 0})`}><ClockIcon className="w-5 h-5" /><span className="hidden sm:inline">Past scans</span></Button>}
         subtitle={<span className="inline-flex flex-wrap items-center gap-2">A rough first look at a skin problem from one photo. <ModelBadge /></span>} />
 
       <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] gap-5 items-start">
@@ -285,6 +293,25 @@ export const WoundScanner: React.FC<WoundScannerProps> = ({ pet, onBack, onSelec
       )}
       <input id="wound-scanner-upload" type="file" ref={fileInputRef} onChange={e => handleFileSelect(e.target.files?.[0])} accept="image/*" className="hidden" />
       <canvas ref={canvasRef} className="hidden" />
+      <Modal open={showPast} onClose={() => setShowPast(false)} title={`${pet.name}'s past skin scans`}
+        footer={<Button tone="secondary" onClick={() => setShowPast(false)}>Close</Button>}>
+        {!past?.length ? (
+          <EmptyState icon={<ClockIcon />} title="No scans yet">Each scan is saved here with a small photo, so you can compare how a spot changes.</EmptyState>
+        ) : (
+          <ul className="divide-y divide-slate-200">
+            {past.map(c => (
+              <li key={c.id} className="py-3 flex items-center gap-3">
+                {c.image ? <img src={c.image} alt="" className="w-14 h-14 rounded-xl object-cover shrink-0" /> : <span className="w-14 h-14 rounded-xl bg-slate-100 shrink-0" />}
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold text-slate-900">{SKIN_CARE[c.label]?.name ?? c.label}</p>
+                  <p className="text-xs text-slate-500 mt-0.5">{new Date(c.createdAt).toLocaleString()}, model confidence {Math.round(c.confidence * 100)}%</p>
+                </div>
+                {c.urgency && <UrgencyChip level={c.urgency} />}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Modal>
     </div>
   );
 };
