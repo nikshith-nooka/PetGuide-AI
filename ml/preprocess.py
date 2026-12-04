@@ -11,7 +11,7 @@ Writes ml/data/processed/<task>/{images/, train.csv, val.csv, test.csv} and ml/r
 
   breeds    official Oxford-IIIT trainval -> 85/15 stratified train/val; official test split kept as test.
   skin      exact duplicates dropped (md5). Roboflow augmentations (`X_png.rf.<hash>.jpg`) are grouped by
-            their source name, and images with the same perceptual hash join the same group, so copies of
+            their source name, and images within pHash distance 4 join the same group, so copies of
             one photo never straddle train and test. Then a stratified *group* split 70/15/15.
   symptoms  exact duplicate sentences dropped, stratified 70/15/15 by condition.
 
@@ -26,6 +26,7 @@ import json
 from collections import Counter
 from pathlib import Path
 
+import imagehash
 import numpy as np
 import pandas as pd
 from PIL import Image
@@ -76,10 +77,12 @@ def save_image(img, path):
     img.save(path, quality=92)
 
 
-def ahash(img):
-    """8x8 average hash: catches re-encoded / resized copies of the same photo."""
-    g = np.asarray(img.convert("L").resize((8, 8), Image.BILINEAR), dtype=np.float32)
-    return "".join("1" if v else "0" for v in (g > g.mean()).flatten())
+PHASH_MAX = 4  # Hamming distance at or below which two images count as copies of one photo
+
+
+def phash(img):
+    """64-bit perceptual hash (DCT of the grey image): survives re-encoding, resizing and colour/hue shifts."""
+    return int(str(imagehash.phash(img.convert("RGB"))), 16)
 
 
 def write_splits(task, df, report):
@@ -131,9 +134,9 @@ def skin(report):
             seen.add(md5)
             img = Image.open(f)
             source = f.name.split(".rf.")[0] if ".rf." in f.name else f.stem
-            rows.append({"src": f, "label": cls_dir.name, "group": f"{cls_dir.name}/{source}", "ah": ahash(img)})
+            rows.append({"src": f, "label": cls_dir.name, "group": f"{cls_dir.name}/{source}", "ph": phash(img)})
     df = pd.DataFrame(rows)
-    # union groups that share a perceptual hash (same photo saved twice under different names)
+    # union groups with near-identical pHash (same photo re-saved, resized or hue-shifted under another name)
     parent = {g: g for g in df.group}
 
     def find(g):
@@ -141,12 +144,14 @@ def skin(report):
             g = parent[g]
         return g
 
-    for _, grp in df.groupby("ah"):
-        gs = grp.group.unique()
-        for g in gs[1:]:
-            parent[find(g)] = find(gs[0])
+    ph = df.ph.tolist()
+    near_dupes = 0
+    for i in range(len(ph)):
+        for j in range(i + 1, len(ph)):
+            if bin(ph[i] ^ ph[j]).count("1") <= PHASH_MAX:
+                near_dupes += 1
+                parent[find(df.group[j])] = find(df.group[i])
     df["group"] = df.group.map(find)
-    near_dupes = len(df) - df.ah.nunique()
 
     # 70/15/15 stratified group split: 7 folds of ~14%, hold out fold 0 as test, fold 1 as val
     sgkf = StratifiedGroupKFold(n_splits=7, shuffle=True, random_state=SEED)
@@ -167,7 +172,7 @@ def skin(report):
     write_splits("skin", out, report)
     report.append(
         f"Skin cleaning: {dupes} exact duplicate files dropped; {df.group.nunique()} source groups "
-        f"(Roboflow copies + {near_dupes} perceptual-hash matches merged); no group appears in more than one split.\n\n"
+        f"(Roboflow copies + {near_dupes} pHash <= {PHASH_MAX} pairs merged, labels may differ); no group appears in more than one split.\n\n"
     )
     return out
 
