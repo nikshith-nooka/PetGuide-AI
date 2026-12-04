@@ -45,7 +45,7 @@ const newId = () => crypto.randomUUID();
 const audit = (table: string, recordId: string, op: AuditRec['op'], summary?: string) =>
   db.audit.add({ at: nowIso(), table, recordId, op, summary });
 
-type Input<T extends TableName> = Omit<Tables[T], 'id' | 'createdAt' | 'updatedAt'>;
+export type Input<T extends TableName> = Omit<Tables[T], 'id' | 'createdAt' | 'updatedAt'>;
 
 export async function create<T extends TableName>(table: T, data: Input<T>): Promise<Tables[T]> {
   const ts = nowIso();
@@ -135,8 +135,10 @@ export async function migrateFromLocalStorage(storage: Pick<Storage, 'getItem' |
   const history = read<{ ts: string; kind: string; summary: string }[]>(OLD_KEYS.history) ?? [];
   const feedback = read<(Omit<FeedbackRec, 'createdAt' | 'updatedAt'> & { ts: string })[]>(OLD_KEYS.feedback) ?? [];
   const vets = read<{ name: string; address?: string; phone?: string }[]>(OLD_KEYS.vets) ?? [];
-  let n = 0;
+  let n = 0, already = false;
   await db.transaction('rw', [db.pets, db.t('activity'), db.t('feedback'), db.t('vets'), db.settings, db.audit], async () => {
+    // Checked again inside the transaction so two tabs (or React StrictMode's double effect) can't both migrate.
+    if (await db.settings.get('migratedFromLocalStorage')) { already = true; return; }
     let petId: string | undefined;
     if (oldPet?.name && oldPet.breed) {
       const ts = nowIso();
@@ -160,6 +162,7 @@ export async function migrateFromLocalStorage(storage: Pick<Storage, 'getItem' |
     }
     await db.settings.put({ key: 'migratedFromLocalStorage', value: nowIso() });
   });
+  if (already) return { migrated: 0 };
   for (const k of Object.values(OLD_KEYS)) storage.removeItem(k);
   return { migrated: n };
 }
