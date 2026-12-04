@@ -21,6 +21,8 @@ const OPTIONS = [
 ].sort((a, b) => a.group.localeCompare(b.group) || a.label.localeCompare(b.label));
 const GROUPS = [...new Set(OPTIONS.map(o => o.group))];
 
+const petImages = ['/media/collage-dog.jpg', '/media/collage-cat.jpg', '/media/collage-parrot.jpg', '/media/collage-rabbit.jpg'];
+
 const labelOf = (id: string) => breedById(id)?.name ?? id;
 
 export const PetAnalyzer: React.FC<PetAnalyzerProps> = ({ onAnalysisComplete, onBack }) => {
@@ -194,24 +196,31 @@ export const PetAnalyzer: React.FC<PetAnalyzerProps> = ({ onAnalysisComplete, on
 
   return (
     <div
-      className="w-full min-h-screen flex flex-col text-white overflow-hidden relative"
+      className="w-full h-screen flex flex-col text-white overflow-hidden"
       onDragEnter={handleDragEnter}
       onDragLeave={handleDragLeave}
       onDragOver={stop}
       onDrop={handleDrop}
     >
-      <div className="absolute inset-0 hero-background -z-10" />
-      <div className="absolute inset-0 bg-black/40 -z-10" />
+      {/* Collage Background */}
+      <div className="absolute inset-0 grid grid-cols-2 grid-rows-2 -z-10">
+        {petImages.map((src, i) => (
+          <div key={i} className="overflow-hidden">
+            <img src={src} alt={`Pet background ${i + 1}`} className="w-full h-full object-cover" style={{ animation: `zoom-in-out 20s infinite alternate`, animationDelay: `${i * -5}s` }} />
+          </div>
+        ))}
+      </div>
+      <div className="absolute inset-0 bg-black/70 -z-10"></div>
 
       <header className="w-full p-4 z-20 flex justify-between items-center shrink-0">
-        <h1 className="text-xl font-bold">Create Your Pet's Profile</h1>
+        <h1 className="text-xl font-bold text-shadow-lg">Create Your Pet's Profile</h1>
         <button onClick={onBack} className="p-2 rounded-full bg-black/30 hover:bg-black/50 transition-colors" aria-label="Back to Welcome">
           <CloseIcon className="w-6 h-6" />
         </button>
       </header>
 
-      <main className="flex-1 flex flex-col items-center justify-center p-4 z-10">
-        <div className="w-full max-w-md mx-auto flex flex-col items-center justify-center gap-6 bg-white/10 backdrop-blur-lg rounded-3xl p-6 border border-white/20 shadow-2xl">
+      <main className="flex-1 min-h-0 overflow-y-auto flex flex-col items-center p-4 z-10">
+        <div className="w-full max-w-md mx-auto my-auto flex flex-col items-center justify-center gap-6 bg-white/10 backdrop-blur-lg rounded-3xl p-6 border border-white/20 shadow-2xl">
           {manual ? (
             <>
               {manualPicker}
@@ -221,15 +230,15 @@ export const PetAnalyzer: React.FC<PetAnalyzerProps> = ({ onAnalysisComplete, on
             <>
               <label
                 htmlFor={!imageFile && !isLoading ? 'pet-analyzer-upload' : ''}
-                className={`w-full aspect-square rounded-2xl bg-white/5 border-2 border-dashed overflow-hidden flex items-center justify-center shadow-lg relative transition-all duration-300 ${!imageFile && !isLoading ? 'cursor-pointer' : 'cursor-default'} ${isDragging ? 'bg-white/20 scale-105 border-indigo-400' : 'border-white/20'}`}
+                className={`w-full ${result ? 'aspect-video' : 'aspect-square'} rounded-2xl bg-white/5 border-2 border-dashed overflow-hidden flex items-center justify-center shadow-lg relative transition-all duration-300 ${!imageFile && !isLoading ? 'cursor-pointer' : 'cursor-default'} ${isDragging ? 'bg-white/20 scale-105 border-indigo-400' : 'border-white/20'}`}
               >
                 {previewUrl ? (
                   <img src={previewUrl} alt="Pet preview" className="object-cover w-full h-full animate-fade-in" />
                 ) : (
                   <div className="relative z-10 flex flex-col items-center p-6 text-center pointer-events-none">
                     <UploadIcon className={`w-10 h-10 mb-4 transition-transform duration-300 ${isDragging ? 'scale-110 text-indigo-300' : 'text-white'}`} />
-                    <p className="text-xl font-bold text-white">Drag & Drop a Photo</p>
-                    <p className="text-slate-300">or <span className="text-indigo-300 font-semibold">click to browse</span></p>
+                    <p className="text-xl font-bold text-white text-shadow">Drag & Drop a Photo</p>
+                    <p className="text-slate-300 text-shadow-sm">or <span className="text-indigo-300 font-semibold">click to browse</span></p>
                     <p className="text-xs text-slate-400 mt-3">Runs on your device. Recognises 37 cat and dog breeds.</p>
                   </div>
                 )}
