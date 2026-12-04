@@ -1,37 +1,106 @@
 import React, { useEffect, useState } from 'react';
-import { BackIcon, DownloadIcon } from './icons/ActionIcons';
-import { clearFeedback, exportFeedbackCsv, exportFeedbackJson, getFeedback, load, type HistoryItem } from '../lib/store';
+import { DownloadIcon } from './icons/ActionIcons';
+import { ChartIcon } from './icons/ShellIcons';
+import { clearFeedback, exportFeedbackCsv, exportFeedbackJson, getFeedback } from '../lib/store';
+import { breedById } from '../data/breeds';
+import { SKIN_CARE } from '../data/skinCare';
+import { PageHeader, Card, ConfidenceRing } from './ui';
 
 interface DataAndModelProps {
   onBack: () => void;
 }
 
+interface TestReport {
+  n_test: number;
+  accuracy: number;
+  top3_accuracy: number;
+  macro_f1: number;
+  confusion_matrix: { labels: string[]; rows_true_cols_pred: number[][] };
+  recall: Record<string, number>;
+}
+
 interface ModelInfo {
-  name: string;
   arch?: string;
   type?: string;
   classes: string[];
   quantized?: boolean;
-  val_acc?: number;
   test_accuracy?: number;
+  test?: TestReport;
 }
 
 const TASKS = [
-  { task: 'breed', model: 'breeds', title: 'Breed classifier' },
-  { task: 'skin', model: 'skin', title: 'Skin condition classifier' },
-  { task: 'symptom', model: 'symptoms', title: 'Symptom text classifier' },
+  { task: 'breed', model: 'breeds', title: 'Breed', what: 'Photo of a cat or dog → one of 37 breeds' },
+  { task: 'skin', model: 'skin', title: 'Skin', what: 'Close-up photo → one of 4 skin conditions' },
+  { task: 'symptom', model: 'symptoms', title: 'Symptoms', what: 'Written description → one of 5 problem areas' },
 ] as const;
+
+const pretty = (label: string) => breedById(label)?.name ?? SKIN_CARE[label]?.name.replace(/^Possible /, '') ?? label;
+const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
+
+const Stat: React.FC<{ label: string; value: string; hint?: string }> = ({ label, value, hint }) => (
+  <div>
+    <p className="text-sm text-slate-500">{label}</p>
+    <p className="text-2xl font-extrabold text-slate-900 tabular-nums">{value}</p>
+    {hint && <p className="text-xs text-slate-500">{hint}</p>}
+  </div>
+);
+
+/** Row-normalised confusion heatmap. Small matrices get labels and counts; large ones are a compact grid. */
+const Confusion: React.FC<{ cm: TestReport['confusion_matrix'] }> = ({ cm }) => {
+  const rows = cm.rows_true_cols_pred;
+  const small = rows.length <= 6;
+  const cell = (v: number, total: number, diag: boolean) => {
+    const f = total ? v / total : 0;
+    return { background: f === 0 ? undefined : diag ? `rgba(26, 125, 121, ${0.15 + 0.85 * f})` : `rgba(240, 98, 63, ${0.15 + 0.85 * f})`, color: f > 0.5 ? 'white' : undefined };
+  };
+  if (small) {
+    return (
+      <div className="overflow-x-auto">
+        <table className="text-sm border-separate border-spacing-1">
+          <thead>
+            <tr><th className="text-left text-xs font-medium text-slate-500 pr-2">True ↓ / Predicted →</th>
+              {cm.labels.map(l => <th key={l} className="text-xs font-medium text-slate-500 px-1 max-w-[6rem] align-bottom">{pretty(l)}</th>)}</tr>
+          </thead>
+          <tbody>
+            {rows.map((r, i) => {
+              const total = r.reduce((a, b) => a + b, 0);
+              return (
+                <tr key={i}>
+                  <th className="text-left text-xs font-medium text-slate-600 pr-2 whitespace-nowrap">{pretty(cm.labels[i])}</th>
+                  {r.map((v, j) => (
+                    <td key={j} className="w-16 h-12 text-center rounded-lg bg-slate-50 tabular-nums font-semibold text-slate-700" style={cell(v, total, i === j)} title={`${v} of ${total}`}>{v}</td>
+                  ))}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    );
+  }
+  return (
+    <div className="grid gap-px w-full max-w-md" style={{ gridTemplateColumns: `repeat(${rows.length}, minmax(0, 1fr))` }} role="img" aria-label="Confusion matrix heatmap">
+      {rows.flatMap((r, i) => {
+        const total = r.reduce((a, b) => a + b, 0);
+        return r.map((v, j) => <div key={`${i}-${j}`} className="aspect-square rounded-[2px] bg-slate-100" style={cell(v, total, i === j)} title={`${pretty(cm.labels[i])} → ${pretty(cm.labels[j])}: ${v}`} />);
+      })}
+    </div>
+  );
+};
+
+const topConfusions = (cm: TestReport['confusion_matrix'], n = 5) =>
+  cm.rows_true_cols_pred.flatMap((r, i) => r.map((v, j) => ({ from: cm.labels[i], to: cm.labels[j], v, of: r.reduce((a, b) => a + b, 0) })))
+    .filter(x => x.from !== x.to && x.v > 0).sort((a, b) => b.v - a.v).slice(0, n);
 
 export const DataAndModel: React.FC<DataAndModelProps> = ({ onBack }) => {
   const [items, setItems] = useState(getFeedback);
   const [models, setModels] = useState<Record<string, ModelInfo>>({});
-  const history = load<HistoryItem[]>('history', []);
 
   useEffect(() => {
     for (const { model } of TASKS) {
       fetch(`${import.meta.env.BASE_URL}models/${model}.json`)
         .then(r => r.json())
-        .then((m: ModelInfo) => setModels(prev => ({ ...prev, [model]: { ...m, name: model } })))
+        .then((m: ModelInfo) => setModels(prev => ({ ...prev, [model]: m })))
         .catch(() => {});
     }
   }, []);
@@ -43,81 +112,127 @@ export const DataAndModel: React.FC<DataAndModelProps> = ({ onBack }) => {
     }
   };
 
+  const [tab, setTab] = useState<(typeof TASKS)[number]['model']>('breeds');
+  const sel = TASKS.find(t => t.model === tab)!;
+  const m = models[tab];
+  const t = m?.test;
+  const weakest = t ? Object.entries(t.recall).sort((a, b) => a[1] - b[1]).slice(0, t.confusion_matrix.labels.length <= 6 ? 6 : 5) : [];
+
   return (
-    <div className="w-full max-w-4xl mx-auto p-4 sm:p-6 lg:p-8 flex flex-col min-h-screen">
-      <header className="flex items-center justify-between gap-3 mb-8">
-        <h1 className="text-2xl font-bold text-slate-800">Data & Model</h1>
-        <button onClick={onBack} className="flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-indigo-600 transition-colors">
-          <BackIcon className="w-4 h-4" />
-          Dashboard
-        </button>
-      </header>
+    <div className="max-w-6xl mx-auto px-4 sm:px-8 py-6 lg:py-10 space-y-6">
+      <PageHeader icon={<ChartIcon />} tile="bg-sky-100 text-sky-700" title="Data & Model" onBack={onBack}
+        subtitle="How well each on-device model scored on test data it never saw, and the labels you've collected." />
 
-      <p className="text-sm text-slate-600 mb-6">
-        Every model runs in your browser. When you confirm or correct a prediction, the example is saved <strong>only on this device</strong>.
-        Export it and run <code className="bg-slate-100 px-1 rounded">python ml/preprocess.py --feedback petguide-feedback.json</code> followed by the training scripts to retrain with your corrections.
-      </p>
+      <div className="inline-flex rounded-2xl bg-slate-100 p-1" role="tablist" aria-label="Model">
+        {TASKS.map(x => (
+          <button key={x.model} role="tab" aria-selected={tab === x.model} onClick={() => setTab(x.model)}
+            className={`h-11 px-5 rounded-xl text-sm font-semibold transition ${tab === x.model ? 'bg-surface shadow-soft text-indigo-700' : 'text-slate-600 hover:text-slate-900'}`}>{x.title}</button>
+        ))}
+      </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-        {TASKS.map(({ task, model, title }) => {
-          const mine = items.filter(i => i.task === task);
-          const correct = mine.filter(i => i.correct).length;
-          const m = models[model];
-          return (
-            <div key={task} className="bg-surface rounded-2xl shadow p-5 border">
-              <h2 className="font-bold text-slate-800">{title}</h2>
-              <p className="text-xs text-slate-500 mb-3">
-                {m ? `${m.arch ?? m.type}${m.quantized ? ' (int8)' : ''} · ${m.classes.length} classes` : 'loading…'}
-                {m?.test_accuracy !== undefined && ` · test accuracy ${(m.test_accuracy * 100).toFixed(1)}%`}
-              </p>
-              <p className="text-3xl font-bold text-indigo-600">{mine.length}</p>
-              <p className="text-sm text-slate-500">labelled examples collected</p>
-              {mine.length > 0 && <p className="text-sm text-slate-500 mt-1">Model was right on {correct} of {mine.length} ({Math.round((correct / mine.length) * 100)}%)</p>}
+      <Card className="p-5 sm:p-6">
+        <div className="flex flex-col md:flex-row md:items-center gap-6">
+          {(t?.accuracy ?? m?.test_accuracy) != null
+            ? <ConfidenceRing value={(t?.accuracy ?? m?.test_accuracy)!} size={112} label="Test accuracy" />
+            : <div className="w-28 h-28 rounded-full border-8 border-slate-100 grid place-items-center text-xs text-slate-500 text-center p-2">Not evaluated yet</div>}
+          <div className="flex-1 min-w-0">
+            <p className="text-sm text-slate-500">{sel.what}</p>
+            <p className="font-semibold text-slate-900 mt-0.5">{m ? `${m.arch ?? m.type ?? 'model'}${m.quantized ? ', int8 quantised' : ''}` : 'Loading…'}</p>
+            {!t && m?.test_accuracy != null && <p className="mt-2 text-sm text-slate-500">Test accuracy only; a per-class breakdown isn't bundled with this model.</p>}
+            {t && (
+              <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-4">
+                <Stat label="Accuracy" value={pct(t.accuracy)} hint="top answer right" />
+                <Stat label="Top-3" value={pct(t.top3_accuracy)} hint="right answer in top 3" />
+                <Stat label="Macro F1" value={t.macro_f1.toFixed(3)} hint="balanced across classes" />
+                <Stat label="Test examples" value={t.n_test.toLocaleString()} />
+              </div>
+            )}
+          </div>
+        </div>
+      </Card>
+
+      {t && (
+        <div className="grid lg:grid-cols-2 gap-5">
+          <Card className="p-5 sm:p-6">
+            <h2 className="font-bold text-slate-900">Confusion matrix</h2>
+            <p className="text-sm text-slate-500 mb-4">Rows are the true class, columns the prediction. Teal on the diagonal is correct; coral is a mix-up.</p>
+            <Confusion cm={t.confusion_matrix} />
+          </Card>
+          <Card className="p-5 sm:p-6 space-y-6">
+            <div>
+              <h2 className="font-bold text-slate-900">{weakest.length < t.confusion_matrix.labels.length ? 'Hardest classes' : 'Recall by class'}</h2>
+              <p className="text-sm text-slate-500 mb-3">Share of each class the model got right.</p>
+              <ul className="space-y-2.5">
+                {weakest.map(([c, r]) => (
+                  <li key={c}>
+                    <div className="flex justify-between text-sm mb-1"><span className="text-slate-700">{pretty(c)}</span><span className="tabular-nums text-slate-500">{pct(r)}</span></div>
+                    <div className="h-2 rounded-full bg-slate-100 overflow-hidden"><div className="h-full rounded-full bg-indigo-500 origin-left animate-grow" style={{ width: `${r * 100}%` }} /></div>
+                  </li>
+                ))}
+              </ul>
             </div>
-          );
-        })}
-      </div>
-
-      <div className="flex flex-wrap gap-3 mb-8">
-        <button onClick={exportFeedbackJson} disabled={!items.length} className="bg-indigo-600 text-white font-semibold py-2 px-4 rounded-lg hover:bg-indigo-700 disabled:bg-indigo-300 inline-flex items-center gap-2">
-          <DownloadIcon className="w-5 h-5" /> Export JSON (for retraining)
-        </button>
-        <button onClick={exportFeedbackCsv} disabled={!items.length} className="bg-slate-100 text-slate-700 font-semibold py-2 px-4 rounded-lg hover:bg-slate-200 disabled:text-slate-400 inline-flex items-center gap-2">
-          <DownloadIcon className="w-5 h-5" /> Export CSV
-        </button>
-        <button onClick={handleClear} disabled={!items.length} className="bg-red-50 text-red-700 font-semibold py-2 px-4 rounded-lg hover:bg-red-100 disabled:text-red-300">
-          Clear collected data
-        </button>
-      </div>
-
-      {items.length > 0 && (
-        <div className="bg-surface rounded-2xl shadow p-5 border mb-6 overflow-x-auto">
-          <h2 className="font-bold text-slate-800 mb-3">Latest feedback</h2>
-          <table className="w-full text-sm">
-            <thead className="text-left text-slate-500"><tr><th className="py-1">When</th><th>Task</th><th>Model said</th><th>Correct label</th><th>Input</th></tr></thead>
-            <tbody>
-              {items.slice(-10).reverse().map(i => (
-                <tr key={i.id} className="border-t border-slate-100">
-                  <td className="py-2 pr-2 whitespace-nowrap">{new Date(i.ts).toLocaleString()}</td>
-                  <td className="pr-2">{i.task}</td>
-                  <td className="pr-2">{i.predicted} ({Math.round(i.confidence * 100)}%)</td>
-                  <td className={`pr-2 ${i.correct ? 'text-green-700' : 'text-amber-700'}`}>{i.label}</td>
-                  <td>{i.image ? <img src={i.image} alt="" className="h-10 w-10 object-cover rounded" /> : <span className="line-clamp-2">{i.text}</span>}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+            <div>
+              <h2 className="font-bold text-slate-900 mb-2">Most common mix-ups</h2>
+              <ul className="space-y-1.5 text-sm">
+                {topConfusions(t.confusion_matrix).map(x => (
+                  <li key={x.from + x.to} className="flex justify-between gap-3">
+                    <span className="text-slate-700">{pretty(x.from)} <span className="text-slate-400">read as</span> {pretty(x.to)}</span>
+                    <span className="tabular-nums text-slate-500 shrink-0">{x.v} of {x.of}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </Card>
         </div>
       )}
 
-      {history.length > 0 && (
-        <div className="bg-surface rounded-2xl shadow p-5 border">
-          <h2 className="font-bold text-slate-800 mb-3">Recent activity</h2>
-          <ul className="text-sm text-slate-600 space-y-1">
-            {history.slice(0, 15).map((h, i) => <li key={i}><span className="text-slate-400">{new Date(h.ts).toLocaleString()}</span> · {h.kind}: {h.summary}</li>)}
-          </ul>
+      <Card className="p-5 sm:p-6">
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+          <div>
+            <h2 className="font-bold text-slate-900">Your labels</h2>
+            <p className="text-sm text-slate-500 max-w-xl mt-1">
+              When you confirm or correct a prediction, the example is saved only on this device. Export it and run
+              <code className="mx-1 px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-xs">python ml/preprocess.py --feedback petguide-feedback.json</code>
+              then the training scripts to retrain with your corrections.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2 shrink-0">
+            <button onClick={exportFeedbackJson} disabled={!items.length} className="h-11 px-4 rounded-xl bg-indigo-600 text-white font-semibold hover:bg-indigo-700 disabled:opacity-40 inline-flex items-center gap-2"><DownloadIcon className="w-5 h-5" /> JSON</button>
+            <button onClick={exportFeedbackCsv} disabled={!items.length} className="h-11 px-4 rounded-xl bg-slate-100 text-slate-800 font-semibold hover:bg-slate-200 disabled:opacity-40 inline-flex items-center gap-2"><DownloadIcon className="w-5 h-5" /> CSV</button>
+            <button onClick={handleClear} disabled={!items.length} className="h-11 px-4 rounded-xl bg-red-50 text-red-700 font-semibold hover:bg-red-100 disabled:opacity-40">Clear</button>
+          </div>
         </div>
-      )}
+        <div className="mt-5 grid grid-cols-3 gap-3">
+          {TASKS.map(({ task, title }) => {
+            const mine = items.filter(i => i.task === task);
+            const correct = mine.filter(i => i.correct).length;
+            return (
+              <div key={task} className="rounded-2xl bg-slate-50 border border-slate-200 p-4">
+                <p className="text-sm text-slate-500">{title}</p>
+                <p className="text-2xl font-extrabold text-slate-900 tabular-nums">{mine.length}</p>
+                <p className="text-xs text-slate-500">{mine.length ? `model right on ${correct}` : 'none yet'}</p>
+              </div>
+            );
+          })}
+        </div>
+        {items.length > 0 && (
+          <div className="mt-5 overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="text-left text-slate-500"><tr><th className="py-2 font-medium">When</th><th className="font-medium">Model said</th><th className="font-medium">Your label</th><th className="font-medium">Input</th></tr></thead>
+              <tbody>
+                {items.slice(-8).reverse().map(i => (
+                  <tr key={i.id} className="border-t border-slate-200">
+                    <td className="py-2 pr-3 whitespace-nowrap text-slate-500">{new Date(i.ts).toLocaleString()}</td>
+                    <td className="pr-3 text-slate-700">{pretty(i.predicted)} <span className="text-slate-400">{Math.round(i.confidence * 100)}%</span></td>
+                    <td className={`pr-3 font-medium ${i.correct ? 'text-green-700' : 'text-amber-700'}`}>{pretty(i.label)}</td>
+                    <td className="py-1">{i.image ? <img src={i.image} alt="" className="h-10 w-10 object-cover rounded-lg" /> : <span className="line-clamp-1 text-slate-600">{i.text}</span>}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
     </div>
   );
 };
