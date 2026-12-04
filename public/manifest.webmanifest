@@ -1,0 +1,13 @@
+{
+  "name": "PetGuide AI",
+  "short_name": "PetGuide",
+  "description": "Offline pet wellness companion with on-device models.",
+  "start_url": "/dashboard",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F7F4EF",
+  "theme_color": "#0E6A67",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
