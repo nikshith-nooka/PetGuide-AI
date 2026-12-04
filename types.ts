@@ -1,12 +1,8 @@
 
 export type Species = 'dog' | 'cat' | 'other';
 
-export interface Pet {
-  name: string;
-  age: string; // typical lifespan of the breed/species, as shown on the dashboard
-  breed: string;
-  species: Species;
-}
+// The pet profile is the database record (lib/schema.ts).
+export type { PetRec as Pet } from './lib/schema.ts';
 
 // A const object instead of an enum so lib/*.ts also runs under plain `node` (type stripping) for `npm run check`.
 export const UrgencyLevel = {
@@ -51,7 +47,8 @@ export interface PetAnalysisDetails {
 }
 
 export type FeatureView =
-  | 'checker' | 'chatbot' | 'nutrition' | 'vet_finder' | 'grooming' | 'lost_found' | 'wound_scanner' | 'library' | 'data';
+  | 'checker' | 'chatbot' | 'nutrition' | 'vet_finder' | 'grooming' | 'lost_found' | 'wound_scanner' | 'library' | 'data'
+  | 'pet_profile' | 'health_log' | 'reminders';
 
 export interface NutritionPlan {
   dailyCalories: string;
