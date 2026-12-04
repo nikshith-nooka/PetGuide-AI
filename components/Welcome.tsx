@@ -8,7 +8,7 @@ interface WelcomeProps {
 
 export const Welcome: React.FC<WelcomeProps> = ({ onGetStarted }) => {
   return (
-    <div className="w-screen h-screen overflow-hidden relative flex items-center justify-center bg-slate-900">
+    <div className="light-scope w-screen h-screen overflow-hidden relative flex items-center justify-center bg-slate-900">
       <video 
         autoPlay 
         loop 
