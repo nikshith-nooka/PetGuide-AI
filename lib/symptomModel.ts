@@ -3,13 +3,29 @@
 import { UrgencyLevel } from '../types.ts';
 import type { AnalysisResult, Prediction } from '../types.ts';
 
-export interface SymptomModel {
+// Two model formats, both exported by ml/train_symptoms.py; the JSON's `type` says which.
+// v1 (symptoms.json): word TF-IDF + logistic regression.
+// v2 (symptoms_v2.json): word TF-IDF and char_wb TF-IDF, each L2-normalised separately, + a linear SVM,
+// probabilities from softmax(score / temperature). Reference maths: text_scores() in ml/evaluate.py.
+interface Tfidf { vocab: Record<string, number>; idf: number[] }
+export interface SymptomModelV1 extends Tfidf {
+  type?: 'tfidf-logreg';
   classes: string[];
-  vocab: Record<string, number>;
-  idf: number[];
   coef: number[][];
   intercept: number[];
+  temperature?: number;
 }
+export interface SymptomModelV2 {
+  type: 'tfidf-wordchar-svm';
+  classes: string[];
+  word: Tfidf;
+  char: Tfidf & { ngram_range: [number, number] };
+  coef_word: number[][];
+  coef_char: number[][];
+  intercept: number[];
+  temperature?: number;
+}
+export type SymptomModel = SymptomModelV1 | SymptomModelV2;
 
 export const UNSURE_BELOW = 0.4;
 export const DISCLAIMER =
@@ -23,29 +39,63 @@ export function tokenize(text: string): string[] {
   return grams;
 }
 
-export function classify(model: SymptomModel, text: string): Prediction[] {
+/** scikit-learn analyzer='char_wb': collapse whitespace, split into words, pad each with one space either side,
+ *  emit its n-grams for n in [lo, hi]; a padded word no longer than n is emitted once (and stops). */
+export function charWbNgrams(text: string, lo = 2, hi = 5): string[] {
+  const out: string[] = [];
+  for (const word of text.toLowerCase().replace(/\s\s+/g, ' ').split(/\s+/).filter(Boolean)) {
+    const w = [...` ${word} `]; // code points, like Python's len()
+    for (let n = lo; n <= hi; n++) {
+      if (w.length <= n) { out.push(w.join('')); break; }
+      for (let i = 0; i + n <= w.length; i++) out.push(w.slice(i, i + n).join(''));
+    }
+  }
+  return out;
+}
+
+/** Sparse sublinear-tf * idf vector, L2-normalised. */
+function tfidf(grams: string[], { vocab, idf }: Tfidf): Map<number, number> {
   const tf = new Map<number, number>();
-  for (const g of tokenize(text)) {
-    const j = model.vocab[g];
+  for (const g of grams) {
+    const j = vocab[g];
     if (j !== undefined) tf.set(j, (tf.get(j) ?? 0) + 1);
   }
-  const x = new Map<number, number>();
   let norm = 0;
-  for (const [j, c] of tf) {
-    const v = (1 + Math.log(c)) * model.idf[j]; // sublinear tf * idf
-    x.set(j, v);
-    norm += v * v;
-  }
+  for (const [j, c] of tf) { const v = (1 + Math.log(c)) * idf[j]; tf.set(j, v); norm += v * v; }
   norm = Math.sqrt(norm) || 1;
-  const logits = model.coef.map((row, k) => {
-    let z = model.intercept[k];
-    for (const [j, v] of x) z += row[j] * (v / norm);
-    return z;
-  });
-  const m = Math.max(...logits);
-  const e = logits.map(z => Math.exp(z - m));
+  for (const [j, v] of tf) tf.set(j, v / norm);
+  return tf;
+}
+const dot = (row: number[], x: Map<number, number>) => { let z = 0; for (const [j, v] of x) z += row[j] * v; return z; };
+
+/** Raw class scores (before temperature and softmax). */
+export function scores(model: SymptomModel, text: string): number[] {
+  if (model.type === 'tfidf-wordchar-svm') {
+    const xw = tfidf(tokenize(text), model.word);
+    const xc = tfidf(charWbNgrams(text, ...model.char.ngram_range), model.char);
+    return model.intercept.map((b, k) => b + dot(model.coef_word[k], xw) + dot(model.coef_char[k], xc));
+  }
+  const x = tfidf(tokenize(text), model);
+  return model.intercept.map((b, k) => b + dot(model.coef[k], x));
+}
+
+export function classify(model: SymptomModel, text: string): Prediction[] {
+  const t = model.temperature ?? 1;
+  const z = scores(model, text).map(v => v / t);
+  const m = Math.max(...z);
+  const e = z.map(v => Math.exp(v - m));
   const s = e.reduce((a, b) => a + b, 0);
   return model.classes.map((label, k) => ({ label, prob: e[k] / s })).sort((a, b) => b.prob - a.prob);
+}
+
+/** Fetches symptoms_v2.json when it's deployed, else the v1 model. */
+export async function loadSymptomModel(base = '/'): Promise<SymptomModel> {
+  for (const name of ['symptoms_v2', 'symptoms']) {
+    const r = await fetch(`${base}models/${name}.json`).catch(() => null);
+    // Vite's dev server answers unknown paths with index.html, so check it's JSON.
+    if (r?.ok && r.headers.get('content-type')?.includes('json')) return r.json();
+  }
+  throw new Error('No symptom model found');
 }
 
 // ponytail: keyword rules, no negation handling ("not bleeding" still matches "bleeding" rules).
@@ -143,7 +193,7 @@ export function triage(model: SymptomModel, text: string): { result: AnalysisRes
 
   const explanation = [
     confident ? CARE[top.label].why : '',
-    `How this was decided: a text classifier trained on 2,000 example descriptions (skin irritations, digestive issues, parasites, ear infections, mobility problems) scored your description; top match ${top.label} at ${pct(top.prob)}.`,
+    `How this was decided: an on-device text classifier trained on example descriptions of ${model.classes.length} problem areas (${model.classes.join(', ').toLowerCase()}) scored your description; top match ${top.label} at ${pct(top.prob)}.`,
     yellow.length ? `Warning signs noticed: ${yellow.join(', ')}.` : '',
     red.length ? `Emergency rules triggered by: ${red.join(', ')}.` : '',
   ].filter(Boolean).join('\n\n');
