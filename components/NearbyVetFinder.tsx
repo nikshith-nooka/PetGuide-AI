@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
+import { PageHeader } from './ui';
 import { Pet, Vet } from '../types';
-import { BackIcon } from './icons/ActionIcons';
 import { VetIcon, SearchIcon } from './icons/FeatureIcons';
 import { MapPinIcon, PhoneIcon, LinkIcon, GpsIcon } from './icons/InfoIcons';
 import { load, save } from '../lib/store';
@@ -86,23 +86,14 @@ export const NearbyVetFinder: React.FC<NearbyVetFinderProps> = ({ pet, onBack })
   };
 
   return (
-    <div className="w-full max-w-4xl mx-auto p-4 sm:p-6 lg:p-8 flex flex-col min-h-screen">
-      <header className="flex items-center justify-between gap-3 mb-8">
-        <div className="flex items-center gap-3">
-          <VetIcon className="h-8 w-8 text-indigo-500" />
-          <h1 className="text-2xl font-bold text-slate-800">Nearby Vet Finder</h1>
-        </div>
-        <button onClick={onBack} className="flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-indigo-600 transition-colors">
-          <BackIcon className="w-4 h-4" />
-          Dashboard
-        </button>
-      </header>
+    <div className="max-w-5xl mx-auto px-4 sm:px-8 py-6 lg:py-10">
+      <PageHeader icon={<VetIcon />} tile="bg-amber-100 text-amber-700" title="Vet Finder" onBack={onBack} subtitle="Find clinics near you and keep your vet's details handy." />
 
       <p className="mb-4 text-sm bg-sky-50 border border-sky-200 text-sky-800 rounded-lg p-3">
         This is the one feature that needs internet: the app has no offline clinic directory, so it opens a map search for you. Your saved vets below work offline.
       </p>
 
-      <div className="bg-surface rounded-2xl shadow-lg p-6 mb-6 border">
+      <div className="bg-surface rounded-3xl shadow-soft p-6 mb-6 border">
         <form onSubmit={handleManualSearch} className="flex flex-col sm:flex-row items-center gap-3">
           <label htmlFor="location-input" className="sr-only">Your Location</label>
           <input
@@ -113,7 +104,7 @@ export const NearbyVetFinder: React.FC<NearbyVetFinderProps> = ({ pet, onBack })
             placeholder="Enter your City or Zip Code"
             className="flex-grow w-full px-4 py-2 bg-slate-100 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-surface transition"
           />
-          <button type="submit" disabled={!location.trim()} className="w-full sm:w-auto bg-indigo-600 text-white font-semibold py-2 px-6 rounded-lg hover:bg-indigo-700 disabled:bg-indigo-400 transition-colors flex items-center justify-center gap-2">
+          <button type="submit" disabled={!location.trim()} className="w-full sm:w-auto bg-indigo-600 text-white font-semibold h-12 px-6 rounded-xl hover:bg-indigo-700 disabled:bg-indigo-400 transition-colors flex items-center justify-center gap-2">
             <SearchIcon className="w-5 h-5" />
             <span>Search</span>
           </button>
@@ -123,7 +114,7 @@ export const NearbyVetFinder: React.FC<NearbyVetFinderProps> = ({ pet, onBack })
           <span className="flex-shrink mx-4 text-gray-400 text-xs uppercase">Or</span>
           <div className="flex-grow border-t border-gray-200" />
         </div>
-        <button onClick={handleFindNearMe} disabled={isLocating} className="w-full bg-slate-100 text-slate-700 font-semibold py-2 px-6 rounded-lg hover:bg-slate-200 border border-slate-200 disabled:text-slate-400 transition-colors flex items-center justify-center gap-2">
+        <button onClick={handleFindNearMe} disabled={isLocating} className="w-full bg-slate-100 text-slate-700 font-semibold h-12 px-6 rounded-xl hover:bg-slate-200 border border-slate-200 disabled:text-slate-400 transition-colors flex items-center justify-center gap-2">
           {isLocating ? <div className="w-5 h-5 border-2 border-slate-400/50 border-t-slate-500 rounded-full animate-spin" /> : <GpsIcon className="w-5 h-5" />}
           <span>{isLocating ? 'Getting Location...' : 'Find Vets Near Me'}</span>
         </button>
@@ -141,7 +132,7 @@ export const NearbyVetFinder: React.FC<NearbyVetFinderProps> = ({ pet, onBack })
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="bg-surface rounded-2xl shadow-lg p-6 border">
+        <div className="bg-surface rounded-3xl shadow-soft p-6 border">
           <h2 className="font-bold text-slate-800 mb-3">{pet.name}'s saved vets</h2>
           {vets.length === 0 && <p className="text-sm text-slate-500 mb-3">Save your regular vet and nearest 24-hour clinic so they're here when you're offline.</p>}
           <div className="space-y-3 mb-4">
