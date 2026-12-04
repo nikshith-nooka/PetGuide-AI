@@ -242,49 +242,43 @@
   }
  },
  "skin": {
-  "n": 386,
+  "n": 249,
   "corrupt": [],
   "exact_duplicate_pairs": {},
   "phash_le4_pairs": {
-   "train-train": 10,
-   "test-val": 1,
+   "train-train": 1,
+   "val-val": 1,
    "test-test": 1
   },
-  "cross_split_near_examples": [
-   [
-    "data/processed/skin/images/Healthy/ec20498f209b.jpg",
-    "data/processed/skin/images/Healthy/d3e0ddf9489b.jpg",
-    4
-   ]
-  ],
-  "groups": 287,
+  "cross_split_near_examples": [],
+  "groups": 162,
   "groups_in_two_splits": 0,
   "classes": 4,
   "missing_labels": 0,
   "unknown_labels": [],
   "classes_absent_from_split": {},
   "balance_max_over_min": {
-   "train": 1.13,
-   "val": 1.45,
-   "test": 1.14
+   "train": 1.64,
+   "val": 1.55,
+   "test": 1.67
   },
   "counts": {
    "train": {
-    "Bacterial_dermatosis": 71,
-    "Fungal_infections": 68,
-    "Healthy": 71,
-    "Hypersensitivity_allergic_dermatosis": 63
+    "Bacterial_dermatosis": 46,
+    "Fungal_infections": 30,
+    "Healthy": 28,
+    "Hypersensitivity_allergic_dermatosis": 45
    },
    "val": {
-    "Bacterial_dermatosis": 12,
-    "Fungal_infections": 16,
-    "Healthy": 15,
-    "Hypersensitivity_allergic_dermatosis": 11
+    "Bacterial_dermatosis": 13,
+    "Fungal_infections": 11,
+    "Healthy": 11,
+    "Hypersensitivity_allergic_dermatosis": 17
    },
    "test": {
-    "Bacterial_dermatosis": 14,
-    "Fungal_infections": 16,
-    "Healthy": 14,
+    "Bacterial_dermatosis": 9,
+    "Fungal_infections": 15,
+    "Healthy": 9,
     "Hypersensitivity_allergic_dermatosis": 15
    }
   },
