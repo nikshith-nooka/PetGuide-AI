@@ -1,6 +1,6 @@
 // In-browser image classification with onnxruntime-web (WASM). Vite bundles the WASM binary from node_modules, so it is served by this app - no CDN.
 // Preprocessing mirrors ml/train_image.py:eval_transform exactly: centre square crop of `crop` x short side,
-// resize to 224x224, RGB, /255, ImageNet mean/std, CHW float32.
+// resize to the size in the model metadata (`input`, NCHW), RGB, /255, mean/std from the metadata, CHW float32.
 import * as ort from 'onnxruntime-web/wasm';
 import type { Prediction } from '../types';
 
@@ -35,31 +35,35 @@ export function loadModel(task: ImageTask) {
 }
 
 function toTensor(img: ImageBitmap, meta: ModelMeta): ort.Tensor {
-  const size = meta.input[2];
+  const [, , h, w] = meta.input; // NCHW; any size the exported model declares (224, 384, ...)
   const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = size;
+  canvas.width = w;
+  canvas.height = h;
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
-  const s = Math.min(img.width, img.height) * meta.crop;
-  ctx.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, size, size);
-  const { data } = ctx.getImageData(0, 0, size, size); // RGBA
-  const n = size * size;
+  // centre crop with the model's aspect ratio, sized by `crop` of the limiting side
+  const k = Math.min(img.width / w, img.height / h) * meta.crop;
+  const sw = w * k, sh = h * k;
+  ctx.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, 0, 0, w, h);
+  const { data } = ctx.getImageData(0, 0, w, h); // RGBA
+  const n = w * h;
   const out = new Float32Array(3 * n);
   for (let i = 0; i < n; i++) {
     for (let c = 0; c < 3; c++) out[c * n + i] = (data[i * 4 + c] / 255 - meta.mean[c]) / meta.std[c];
   }
-  return new ort.Tensor('float32', out, [1, 3, size, size]);
+  return new ort.Tensor('float32', out, [1, 3, h, w]);
 }
 
 export async function classifyImage(task: ImageTask, file: Blob) {
   const { session, meta } = await loadModel(task);
   const bmp = await createImageBitmap(file);
   const t0 = performance.now();
-  const out = await session.run({ input: toTensor(bmp, meta) });
+  // use the graph's own tensor names so re-exported models work unchanged
+  const out = await session.run({ [session.inputNames[0]]: toTensor(bmp, meta) });
   const ms = performance.now() - t0;
   bmp.close();
-  const logits = Array.from(out.logits.data as Float32Array);
+  const logits = Array.from(out[session.outputNames[0]].data as Float32Array);
   const m = Math.max(...logits);
   const e = logits.map(z => Math.exp(z - m));
   const sum = e.reduce((a, b) => a + b, 0);
