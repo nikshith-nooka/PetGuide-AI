@@ -1,0 +1,10 @@
+# Training-time only. The app itself needs none of this at runtime.
+torch>=2.2
+torchvision>=0.17
+scikit-learn>=1.4
+pandas>=2.0
+pyarrow>=14
+pillow>=10
+huggingface_hub>=0.23
+onnx>=1.15
+onnxruntime>=1.17
