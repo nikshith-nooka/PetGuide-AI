@@ -56,7 +56,7 @@ BACKBONES = {  # name: (timm id, input size, (mean, std), kind)
 # numpy 2.0 + macOS Accelerate emits spurious "divide by zero/overflow encountered in matmul" warnings; proba()
 # asserts the outputs are finite, so a real numerical problem still stops the run.
 warnings.filterwarnings("ignore", r".*encountered in matmul")
-C_GRID = (0.01, 0.03, 0.1, 0.3, 1.0, 3.0)
+C_GRID = (0.001, 0.003, 0.01, 0.03, 0.1, 0.3, 1.0, 3.0)
 UNSURE_BELOW = {"breeds": 0.45, "skin": 0.55}
 
 
