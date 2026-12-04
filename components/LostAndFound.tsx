@@ -12,7 +12,7 @@ interface LostAndFoundProps {
 
 type ActiveTab = 'lost' | 'found';
 
-const input = 'mt-1 block w-full px-3 py-2 bg-white border border-slate-300 rounded-md shadow-sm placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-indigo-500';
+const input = 'mt-1 block w-full px-3 py-2 bg-surface border border-slate-300 rounded-md shadow-sm placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-indigo-500';
 
 export const LostAndFound: React.FC<LostAndFoundProps> = ({ pet, onBack }) => {
   const [activeTab, setActiveTab] = useState<ActiveTab>('lost');
@@ -56,7 +56,7 @@ export const LostAndFound: React.FC<LostAndFoundProps> = ({ pet, onBack }) => {
         </ul>
       </div>
 
-      <div className="bg-white rounded-2xl shadow-lg p-6 flex-grow animate-fade-in">
+      <div className="bg-surface rounded-2xl shadow-lg p-6 flex-grow animate-fade-in">
         {activeTab === 'lost' && (
           <div>
             <h2 className="text-xl font-bold text-slate-800">Lost Pet Poster</h2>
@@ -81,7 +81,7 @@ export const LostAndFound: React.FC<LostAndFoundProps> = ({ pet, onBack }) => {
             </form>
             {posterText && (
               <div className="mt-6 space-y-3">
-                <div id="printable-poster" className="mx-auto max-w-md border-4 border-red-600 rounded-lg p-6 text-center bg-white">
+                <div id="printable-poster" className="light-scope mx-auto max-w-md border-4 border-red-600 rounded-lg p-6 text-center bg-white text-slate-800">
                   <p className="text-5xl font-black text-red-600 tracking-wide">{title}</p>
                   {photo && <img src={photo} alt={pet.name} className="mt-4 mx-auto max-h-72 object-contain rounded" />}
                   <pre className="mt-4 text-lg text-slate-800 whitespace-pre-wrap font-sans font-semibold">{body.join('\n')}</pre>
