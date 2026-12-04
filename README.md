@@ -1,298 +1,128 @@
-# PetGuide AI 🐾
+# PetGuide AI
 
-<div align="center">
+A pet care app that runs entirely in your browser. Breed recognition, skin-photo checks and symptom triage use small models that run on your device; your pet's profile, health log and reminders are stored only in your browser. No account, no API key, no server.
 
-[![React](https://img.shields.io/badge/React-19.1.0-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.8.2-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Vite](https://img.shields.io/badge/Vite-6.2.0-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vitejs.dev/)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
-[![Google Gemini](https://img.shields.io/badge/Google_Gemini-2.5_Flash-4285F4?style=for-the-badge&logo=google&logoColor=white)](https://ai.google.dev/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg?style=for-the-badge)](https://opensource.org/licenses/MIT)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=for-the-badge)](CONTRIBUTING.md)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![CI](https://github.com/nikshith-nooka/PetGuide-AI/actions/workflows/ci.yml/badge.svg?branch=dev)](https://github.com/nikshith-nooka/PetGuide-AI/actions/workflows/ci.yml)
 
-**An intelligent, multimodal pet wellness and veterinary triage platform powered by Google Gemini.**  
-*Instant breed identification, AI-assisted health triage, wound scanning, tailored nutrition, and live local clinic discovery.*
+> PetGuide is for information only. It is not a substitute for a licensed veterinarian. The models make mistakes, and the app says how confident they are. If your pet has trouble breathing, collapses, has a seizure, may have eaten something toxic or is bleeding heavily, go to an emergency vet now.
 
-[Explore Features](#-key-features) • [System Architecture](#-system-architecture) • [Getting Started](#-getting-started) • [Contributing](#-contributing)
+## What it does
 
-</div>
-
----
-
-## 📖 Table of Contents
-
-- [Overview](#-overview)
-- [Key Features](#-key-features)
-  - [1. Multimodal Pet Analyzer & Profile Builder](#1-multimodal-pet-analyzer--profile-builder)
-  - [2. AI Wound & Rash Scanner](#2-ai-wound--rash-scanner)
-  - [3. Intelligent Symptom Checker](#3-intelligent-symptom-checker)
-  - [4. Personalized Nutrition & Diet Planner](#4-personalized-nutrition--diet-planner)
-  - [5. Grounded Nearby Vet & Emergency Clinic Finder](#5-grounded-nearby-vet--emergency-clinic-finder)
-  - [6. Virtual Vet Assistant Chatbot](#6-virtual-vet-assistant-chatbot)
-  - [7. Home Grooming Guides](#7-home-grooming-guides)
-  - [8. Lost & Found Emergency Toolkit](#8-lost--found-emergency-toolkit)
-  - [9. Pet Encyclopedia & Breed Library](#9-pet-encyclopedia--breed-library)
-- [System Architecture](#-system-architecture)
-- [Tech Stack](#-tech-stack)
-- [Project Structure](#-project-structure)
-- [Getting Started](#-getting-started)
-  - [Prerequisites](#prerequisites)
-  - [Installation](#installation)
-  - [Environment Configuration](#environment-configuration)
-  - [Running the Application](#running-the-application)
-- [Available Scripts](#-available-scripts)
-- [Veterinary & Medical Disclaimer](#-veterinary--medical-disclaimer)
-- [Contributing](#-contributing)
-- [License](#-license)
-- [Acknowledgments](#-acknowledgments)
-
----
-
-## 🌟 Overview
-
-Caring for pets brings immeasurable joy, but unexpected symptoms, sudden skin lesions, or dietary uncertainties can leave owners feeling overwhelmed. Access to licensed veterinary clinics can sometimes take hours or days, making it critical to have trustworthy, immediate preliminary triage.
-
-**PetGuide AI** bridges this gap as a modern, high-performance web application designed for pet parents. Combining computer vision, structured clinical prompting, and Google Search grounding via the `@google/genai` SDK, PetGuide AI helps owners understand their companion's needs, assess symptom urgency, prepare tailored nutrition plans, and find veterinary care in real time.
-
----
-
-## ✨ Key Features
-
-### 1. Multimodal Pet Analyzer & Profile Builder
-- **Visual Breed Classification**: Upload an existing photo or capture one directly using your device's webcam (with environment/user camera toggle).
-- **Comprehensive Life Insights**: Generates an instant profile including breed determination, estimated age span, dietary habits, optimal living environments, and predisposed hereditary conditions.
-- **Custom Companion Profile**: Saves your pet's context so all downstream tools (symptom checker, chatbot, meal planner) are personalized to their exact breed and age.
-
-### 2. AI Wound & Rash Scanner
-- **Topical Skin & Lesion Analysis**: Inspect cuts, hot spots, tick bites, allergic rashes, or abrasions using high-resolution image analysis.
-- **Color-Coded Urgency Triage**:
-  - 🟢 **Home Care**: Safe at-home cleansing, antiseptics, and monitoring steps.
-  - 🟡 **Vet Visit Soon**: Non-critical conditions needing appointment scheduling within 24–48 hours.
-  - 🔴 **Emergency**: Red-flag indicators (deep lacerations, severe purulent discharge, necrosis) directing owners to immediately seek emergency veterinary attention.
-- **Warning Checklist**: Highlights specific red flags to watch for (fever, spreading redness, foul odor).
-
-### 3. Intelligent Symptom Checker
-- **Interactive Clinical Q&A**: Chat-based symptom intake tailored to your pet's age, species, and breed history.
-- **Structured Assessment**: Provides possible underlying causes, actionable home-care recommendations, and clear guidance on whether an in-person exam is urgent.
-- **Safety Safeguards**: Built-in disclaimers reminding owners when immediate clinical intervention is required.
-
-### 4. Personalized Nutrition & Diet Planner
-- **Caloric & Portion Calculations**: Computes recommended daily caloric intake calibrated to breed size, weight distribution, and life stage.
-- **Balanced Feeding Schedules**: Generates breakfast, dinner, and snack portion recommendations.
-- **Toxicity Warning List**: Curates breed-specific safe treats alongside an exhaustive list of toxic human foods (chocolate, xylitol, grapes, alliums).
-- **Downloadable Plan**: Export your pet's meal plan directly as a clean Markdown file for offline reference.
-
-### 5. Grounded Nearby Vet & Emergency Clinic Finder
-- **Live Search Grounding**: Employs Gemini's Google Search Grounding (`googleSearch` tool) to pull up-to-date, real-world veterinary practices and 24/7 emergency hospitals.
-- **One-Click Geolocation**: Detects coordinates with browser GPS or accepts city/ZIP code inputs.
-- **Actionable Contacts**: Displays hospital name, verified physical address, telephone number with direct click-to-call, and live citation links back to Google Search source results.
-
-### 6. Virtual Vet Assistant Chatbot
-- **Conversational Caretaker**: 24/7 assistant ready to answer questions about puppy crate training, cat litter preferences, dental care, travel stress, and routine wellness.
-- **Friendly & Responsible**: Programmed to provide helpful educational guidance without issuing unauthorized prescription medical advice.
-
-### 7. Home Grooming Guides
-- **Species & Coat Specifics**: Specialized hygiene guides for double-coated breeds, short-hair varieties, curly coats, and sensitive skin.
-- **Essential Toolkit**: Recommends the exact grooming tools (slicker brushes, de-shedding rakes, ear cleansers, styptic powder).
-
-### 8. Lost & Found Emergency Toolkit
-- **High-Visibility Poster Generator**: Formats an urgent, printable missing-pet notice featuring your pet’s identifiable markers, last known location, and emergency contact numbers.
-- **Found Animal Protocol**: Quick guide on safely approaching, checking for microchips, and notifying local shelters when finding a lost animal.
-
-### 9. Pet Encyclopedia & Breed Library
-- **Filterable Knowledge Base**: Search by species or alphabetize across dogs, cats, exotic birds, and small mammals.
-- **In-Depth Profiles**: Historical origins, temperament ratings, exercise thresholds, and grooming difficulty metrics.
-
----
-
-## 🏗️ System Architecture
-
-```
-                    ┌──────────────────────────────────────────┐
-                    │               User Device                │
-                    │   (Desktop / Tablet / Mobile Browser)    │
-                    └─────────────────────┬────────────────────┘
-                                          │
-                                          ▼
-                    ┌──────────────────────────────────────────┐
-                    │       PetGuide AI React 19 Frontend      │
-                    │       (Vite 6 + Tailwind CSS)            │
-                    │                                          │
-                    │  • Welcome Hero & Camera/Media Capture   │
-                    │  • Dashboard & Dynamic Module Views      │
-                    │  • Local State Management (Pet Profile)  │
-                    └─────────────────────┬────────────────────┘
-                                          │
-                  ┌───────────────────────┴───────────────────────┐
-                  ▼                                               ▼
-     ┌─────────────────────────┐                     ┌─────────────────────────┐
-     │  Google Gemini Vision   │                     │  Google Gemini 2.5 +   │
-     │  (@google/genai SDK)    │                     │  Google Search Grounding│
-     │                         │                     │                         │
-     │  • Pet Breed Analyzer   │                     │  • Nearby Vet Finder    │
-     │  • Wound & Rash Scanner │                     │  • Symptom Checker      │
-     │  • Structured JSON Schema                     │  • Nutrition Generator  │
-     └─────────────────────────┘                     └─────────────────────────┘
-```
-
----
-
-## 💻 Tech Stack
-
-| Domain | Technology | Description |
+| Screen | Path | What happens |
 |---|---|---|
-| **Frontend Framework** | [React 19](https://react.dev/) | Modern concurrent UI architecture with modular component hierarchy |
-| **Language** | [TypeScript 5.8](https://www.typescriptlang.org/) | Strict type-safety across schemas, diagnostics, and domain models |
-| **Build Tooling** | [Vite 6](https://vitejs.dev/) | Ultra-fast development server with ES modules and production bundler |
-| **Styling** | [Tailwind CSS](https://tailwindcss.com/) | Responsive, accessible utility-first styling with custom paw print patterns |
-| **AI / Multimodal** | [@google/genai](https://www.npmjs.com/package/@google/genai) | Official Google GenAI TypeScript SDK |
-| **AI Models** | `gemini-2.5-flash` | Ultra-fast multimodal reasoning, structured JSON schemas, and live web search tools |
-| **Hardware APIs** | `MediaDevices.getUserMedia` | Native device camera access with multi-camera environment switching |
-| **Location API** | `Navigator.geolocation` | Browser geolocation for instant emergency clinic radius calculation |
+| Create profile | `/create-profile` | Take or upload a photo; an on-device image model suggests the breed (or pick it by hand) |
+| Dashboard | `/dashboard` | Pet card with age, weight and profile completeness, today's alerts, quick actions, recent activity |
+| Pet profile | `/pet-profile` | Details, photo, birthday and age, weight log with a chart, health timeline, backup / restore / delete |
+| Health log | `/health-log` | Medications (with dose times), vaccinations, vet visits and meals |
+| Reminders | `/reminders` | One-off or repeating reminders, plus everything currently due |
+| Symptom checker | `/symptom-checker` | Describe symptoms in your own words; a text classifier plus emergency keyword rules give a triage level |
+| Skin scanner | `/skin-scanner` | Photo check for common skin conditions with top-3 confidence; low-confidence results are labelled unsure |
+| Vet assistant | `/vet-assistant` | Searches a built-in set of care notes (diet, grooming, toxic foods, training) |
+| Nutrition | `/nutrition-planner` | Daily calories (RER x life-stage factor) and portions; prefilled from the profile, plans can be saved |
+| Grooming | `/grooming-guides` | Step-by-step guides for the pet's coat type |
+| Vet finder | `/vet-finder` | Saved clinics (offline) and map-search links (the one feature that needs internet) |
+| Lost & found | `/lost-and-found` | Printable poster prefilled with the pet's name, breed, photo and microchip |
+| Pet library | `/pet-library` | Care profiles for 66 species and breeds |
+| Data & model | `/data-and-model` | Test accuracy of each model and the labels you've corrected, exportable for retraining |
 
----
+### Alerts
 
-## 📁 Project Structure
+Alert rules are pure functions in `lib/alerts.ts`, tested with fixed dates. They run when the app opens and every minute while it is open:
 
-```
-.
-├── .env.example                  # Template for required environment variables
-├── .gitignore                    # Git ignore file (excludes secrets, build artifacts)
-├── App.tsx                       # Main application state machine and view router
-├── components/
-│   ├── AnalysisCard.tsx          # Symptom assessment diagnostic card
-│   ├── AnalysisResultDisplay.tsx # Onboarding breed analysis review & confirmation
-│   ├── Dashboard.tsx             # Central navigation hub for all wellness modules
-│   ├── FeatureCard.tsx           # Interactive module card component
-│   ├── GroomingGuides.tsx        # Step-by-step grooming instructions & tool lists
-│   ├── LostAndFound.tsx          # Lost pet poster generator & found pet guide
-│   ├── NearbyVetFinder.tsx       # Geolocation-powered vet finder with web search grounding
-│   ├── NutritionPlanner.tsx      # Custom meal schedule & calorie planner
-│   ├── PetAnalyzer.tsx           # Webcam/file photo upload with breed detection
-│   ├── PetLibrary.tsx            # A-Z filterable breed encyclopedia
-│   ├── PetProfile.tsx            # Active pet summary badge
-│   ├── SymptomChecker.tsx        # Conversational triage with structured urgency output
-│   ├── VirtualVetChatbot.tsx     # 24/7 general wellness consultation chat
-│   ├── Welcome.tsx               # Fullscreen video hero welcome screen
-│   ├── WoundAnalysisCard.tsx     # Urgency-colored wound assessment card
-│   ├── WoundScanner.tsx          # Camera/photo wound scanner with AI analysis
-│   ├── icons/                    # Modular SVG iconography (Action, Feature, Info, Paw)
-│   └── pet-library-data.ts       # Offline pet breed directory dataset
-├── index.html                    # HTML entry point with metadata & web fonts
-├── index.tsx                     # React DOM root render
-├── metadata.json                 # AI Studio capability and permission configuration
-├── package.json                  # Dependencies and project run scripts
-├── tsconfig.json                 # TypeScript compiler options
-├── types.ts                      # Core domain types, enums (UrgencyLevel), and interfaces
-└── vite.config.ts                # Vite build config with path aliases and environment mapping
+- a medication dose or reminder is due (overdue after an hour)
+- a vaccination is due within 14 days or overdue
+- weight changed by more than 10% within 30 days
+- no weight logged for 30 days
+- the same symptom category came up 3 or more times in 7 days
+- an Emergency result in the last 24 hours shows a red banner with the saved vet's phone number
+
+Alerts appear in the bell, as a toast, on the dashboard's Today card and, if you allow it, as a browser notification when the tab is in the background. **Notifications only fire while PetGuide is open in a tab.** There is no server, so nothing can wake the app when it's closed.
+
+## Getting started
+
+Requirements: Node.js 22.18 or newer (the test script runs TypeScript directly with Node's type stripping).
+
+```bash
+git clone https://github.com/nikshith-nooka/PetGuide-AI.git
+cd PetGuide-AI
+npm ci
+npm run dev          # http://localhost:3000
 ```
 
----
+No environment variables are needed to run the app. The trained models are committed under `public/models/`.
 
-## 🚀 Getting Started
-
-Follow these steps to run PetGuide AI on your local machine.
-
-### Prerequisites
-
-- **Node.js**: `v18.0.0` or higher (Node 20+ recommended)
-- **Package Manager**: `npm`, `pnpm`, or `bun`
-- **Google Gemini API Key**: Obtain a free API key from [Google AI Studio](https://aistudio.google.com/)
-
-### Installation
-
-1. **Clone the repository**:
-   ```bash
-   git clone https://github.com/your-username/petguide-ai.git
-   cd petguide-ai
-   ```
-
-2. **Install project dependencies**:
-   ```bash
-   npm install
-   ```
-
-### Environment Configuration
-
-1. Create a local environment file by copying the example:
-   ```bash
-   cp .env.example .env.local
-   ```
-
-2. Open `.env.local` and insert your Gemini API key:
-   ```env
-   GEMINI_API_KEY=AIzaSyYourActualKeyHere
-   ```
-
-> **Note**: Vite automatically injects `GEMINI_API_KEY` into `process.env.API_KEY` via `vite.config.ts`. Never commit your real API key to public source control.
-
-### Running the Application
-
-1. **Start the local development server**:
-   ```bash
-   npm run dev
-   ```
-
-2. Open your browser and navigate to:
-   ```
-   http://localhost:3000
-   ```
-
-3. Allow camera and location permissions when prompted to enable real-time camera photo analysis and nearby clinic discovery.
-
----
-
-## 🛠️ Available Scripts
-
-| Command | Purpose |
+| Command | What it does |
 |---|---|
-| `npm run dev` | Starts the Vite development server on `http://localhost:3000` |
-| `npm run build` | Compiles TypeScript and creates optimized production assets in `/dist` |
-| `npm run preview` | Serves the production build locally to test performance |
+| `npm run dev` | Development server with hot reload |
+| `npm run lint` | Type-check (`tsc --noEmit`) |
+| `npm run check` | Unit checks: symptom model, nutrition maths, retrieval, validation, alert rules, database CRUD, cascade delete and undo, migration, backup checksum |
+| `npm run build` | Production build in `dist/` |
+| `npm run preview` | Serve the production build (the service worker only registers here, not in dev) |
 
----
+The build is a static site. Any static host works as long as unknown paths fall back to `index.html` (the app uses real URLs like `/health-log`).
 
-## ⚕️ Veterinary & Medical Disclaimer
+## Architecture
 
-> **IMPORTANT NOTICE**:  
-> **PetGuide AI is an educational guidance and preliminary triage tool; it is NOT a substitute for licensed veterinary medical advice, diagnosis, or treatment.**  
->
-> If your pet is experiencing severe trauma, difficulty breathing, ingestion of poisons, collapse, persistent seizures, or unresponsiveness, **do not rely on an AI assessment**. Contact your nearest 24-hour veterinary emergency hospital immediately.
+```
+Browser
+├── React 19 UI (Vite, Tailwind)          components/
+│   ├── Shell: sidebar / bottom tabs, pet switcher, alert bell, emergency banner
+│   └── one component per screen; routing is the History API in App.tsx (no router library)
+├── On-device models                      lib/imageModel.ts, lib/symptomModel.ts
+│   ├── image models: ONNX, run with onnxruntime-web (WASM)
+│   └── symptom model: logistic regression exported to JSON, run in plain TypeScript
+├── Local database (IndexedDB via Dexie)  lib/db.ts, lib/schema.ts
+└── Alerts engine (pure functions)        lib/alerts.ts
+Service worker (production)               public/sw.js
+```
 
----
+### Models are configured by their metadata
 
-## 🤝 Contributing
+The app reads `public/models/breeds.json` and `public/models/skin.json` and uses whatever they describe: class list, input size (`input: [1, 3, H, W]`, so 224 or 384 both work), normalisation `mean`/`std`, centre `crop` fraction and the `unsure_below` threshold. Tensor names come from the ONNX file. A retrained model can be dropped in without code changes.
 
-Contributions, feature suggestions, and improvements are welcome! Here is how you can help:
+How the models were trained and evaluated (datasets, splits, accuracy, confusion matrices, comparison with a hosted model) is in `ml/` and the reports in `ml/reports/`.
 
-1. **Fork the Project**
-2. **Create a Feature Branch**:
-   ```bash
-   git checkout -b feature/amazing-feature
-   ```
-3. **Commit your changes**:
-   ```bash
-   git commit -m "feat: add vaccination tracking reminder module"
-   ```
-4. **Push to your Branch**:
-   ```bash
-   git push origin feature/amazing-feature
-   ```
-5. **Open a Pull Request**
+### Data integrity
 
-Please ensure that your code complies with TypeScript strict mode and passes the build before opening a PR (`npm run build`).
+All records live in one IndexedDB database. Everything goes through `lib/db.ts`, and it enforces these rules:
 
----
+- **Validation on every write.** `lib/schema.ts` checks every create, update, import and migration. Form errors come from the same rules, so the UI and the database never disagree.
+- **Timestamps.** Every record has an `id`, `createdAt` and `updatedAt`.
+- **Transactions.** Multi-table writes run in one transaction: a create plus its audit entry, a cascade delete, a migration, an import.
+- **Referential integrity.** A record can't point at a pet that doesn't exist. Deleting a pet also deletes everything that belongs to it, and the delete can be undone.
+- **Audit log.** An append-only `audit` table records every create, update, delete, import and migration.
+- **Versioned schema.** The schema is versioned with Dexie (`version(1)`). Changes add a new version with an upgrade function; old versions are never edited.
+- **Backups.** A backup is a JSON file with the schema version and a SHA-256 checksum over canonical (sorted-key) JSON. On restore the app checks the format, version and checksum, then every row and every pet reference. It shows a dry-run preview of what would be added or replaced before writing anything.
+- **Migration.** On first run, data from the earlier localStorage version is copied into the database once, then the old keys are removed.
+- **No made-up data.** The only exception is an optional, clearly labelled sample pet you can load from the empty profile screen.
 
-## 📄 License
+### Project layout
 
-Distributed under the **MIT License**. See `LICENSE` for details.
+```
+App.tsx                 routes, database bootstrap, alerts loop
+components/             screens and shared UI (ui.tsx, Shell.tsx, RecordSection.tsx)
+lib/                    db, schema, alerts, models, nutrition, retrieval, offline content builders
+data/                   breed facts, care notes, grooming guides, skin-condition care text
+public/models/          trained models and their metadata
+public/media/           welcome video and images
+public/sw.js            offline cache
+scripts/check.ts        unit checks (npm run check)
+ml/                     training, evaluation and export scripts (Python)
+```
 
----
+## Privacy
 
-## 🙏 Acknowledgments
+Everything stays in your browser: profiles, photos, records, labels. Nothing is uploaded. **Download backup** on the profile page saves a copy, and **Delete all my data** wipes it all. The vet finder's map links open Google Maps or OpenStreetMap in a new tab, which sends your search (or location, if you choose "near me") to that site.
 
-- [Google AI Studio & Gemini API](https://aistudio.google.com/) for cutting-edge multimodal vision and structured output models.
-- [React](https://react.dev/) & [Vite](https://vitejs.dev/) for an ultra-responsive frontend development experience.
-- [Tailwind CSS](https://tailwindcss.com/) for accessible utility-driven UI components.
-- [Pexels](https://www.pexels.com/) for royalty-free preview imagery and hero video media.
+## Media credits
+
+The welcome video and collage photos are from [Pexels](https://www.pexels.com/). Two of them don't match what they're used for: the welcome video (Pexels 3209828) shows children with a VR headset rather than pets, and the "parrot" collage image (Pexels 209149) shows a stone ruin. Replacing them is an open task.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Please also read the [Code of Conduct](CODE_OF_CONDUCT.md), and report security issues as described in [SECURITY.md](SECURITY.md).
+
+## License
+
+[MIT](LICENSE)
