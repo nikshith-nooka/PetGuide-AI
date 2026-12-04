@@ -60,7 +60,10 @@ export const PET_CHILDREN: TableName[] = ['weights', 'meals', 'medications', 'va
 
 export class ValidationError extends Error {
   problems: string[];
-  constructor(problems: string[]) { super(problems.join('; ')); this.name = 'ValidationError'; this.problems = problems; }
+  fields: Record<string, string>;
+  constructor(problems: string[], fields: Record<string, string> = {}) {
+    super(problems.join('; ')); this.name = 'ValidationError'; this.problems = problems; this.fields = fields;
+  }
 }
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -72,113 +75,118 @@ const dayOf = (d: Date) => d.toISOString().slice(0, 10);
 
 /** Returns a list of problems (empty = valid). `now` is injectable for tests. */
 export function problems<T extends TableName>(table: T, r: Partial<Tables[T]>, now = new Date()): string[] {
-  const p: string[] = [];
-  const req = (ok: boolean, msg: string) => { if (!ok) p.push(msg); };
-  const notFuture = (v: unknown, what: string) => req(!isDate(v) || v <= dayOf(now), `${what} can't be in the future`);
+  return Object.values(fieldProblems(table, r, now));
+}
+
+/** Problems keyed by field name (first problem per field), for inline form errors. */
+export function fieldProblems<T extends TableName>(table: T, r: Partial<Tables[T]>, now = new Date()): Record<string, string> {
+  const p: Record<string, string> = {};
+  const req = (ok: boolean, msg: string, field: string) => { if (!ok && !p[field]) p[field] = msg; };
+  const notFuture = (v: unknown, what: string, field: string) => req(!isDate(v) || v <= dayOf(now), `${what} can't be in the future`, field);
   const rec = r as Record<string, unknown>;
-  req(nonEmpty(rec.id, 64), 'id is required');
-  req(isIso(rec.createdAt) && isIso(rec.updatedAt), 'createdAt and updatedAt are required');
-  if (PET_CHILDREN.includes(table) && table !== 'activity') req(nonEmpty(rec.petId, 64), 'petId is required');
+  req(nonEmpty(rec.id, 64), 'id is required', 'id');
+  req(isIso(rec.createdAt) && isIso(rec.updatedAt), 'createdAt and updatedAt are required', 'createdAt');
+  if (PET_CHILDREN.includes(table) && table !== 'activity') req(nonEmpty(rec.petId, 64), 'petId is required', 'petId');
 
   switch (table) {
     case 'pets': {
       const x = r as Partial<PetRec>;
-      req(nonEmpty(x.name, 40), 'Name is required (up to 40 characters)');
-      req(x.species === 'dog' || x.species === 'cat' || x.species === 'other', 'Species must be dog, cat or other');
-      req(nonEmpty(x.breed, 80), 'Breed is required');
-      req(x.birthDate === undefined || isDate(x.birthDate), 'Birth date must be a valid date');
-      notFuture(x.birthDate, 'Birth date');
-      req(Array.isArray(x.allergies) && Array.isArray(x.conditions), 'allergies and conditions must be lists');
-      req(x.sex === undefined || ['male', 'female', 'unknown'].includes(x.sex), 'Sex must be male, female or unknown');
-      req(x.microchip === undefined || /^[0-9A-Za-z-]{0,23}$/.test(x.microchip), 'Microchip must be up to 23 letters or digits');
-      req(x.photo === undefined || (typeof x.photo === 'string' && x.photo.startsWith('data:image/') && x.photo.length < 400_000), 'Photo must be a small image');
+      req(nonEmpty(x.name, 40), 'Name is required (up to 40 characters)', 'name');
+      req(x.species === 'dog' || x.species === 'cat' || x.species === 'other', 'Species must be dog, cat or other', 'species');
+      req(nonEmpty(x.breed, 80), 'Breed is required', 'breed');
+      req(x.birthDate === undefined || isDate(x.birthDate), 'Birth date must be a valid date', 'birthDate');
+      notFuture(x.birthDate, 'Birth date', 'birthDate');
+      req(Array.isArray(x.allergies) && Array.isArray(x.conditions), 'allergies and conditions must be lists', 'allergies');
+      req(x.sex === undefined || ['male', 'female', 'unknown'].includes(x.sex), 'Sex must be male, female or unknown', 'sex');
+      req(x.microchip === undefined || /^[0-9A-Za-z-]{0,23}$/.test(x.microchip), 'Microchip must be up to 23 letters or digits', 'microchip');
+      req(x.photo === undefined || (typeof x.photo === 'string' && x.photo.startsWith('data:image/') && x.photo.length < 400_000), 'Photo must be a small image', 'photo');
       break;
     }
     case 'weights': {
       const x = r as Partial<WeightRec>;
-      req(typeof x.kg === 'number' && Number.isFinite(x.kg) && x.kg > 0 && x.kg < 200, 'Weight must be more than 0 and under 200 kg');
-      req(isDate(x.date), 'Date is required'); notFuture(x.date, 'Weight date');
+      req(typeof x.kg === 'number' && Number.isFinite(x.kg) && x.kg > 0 && x.kg < 200, 'Weight must be more than 0 and under 200 kg', 'kg');
+      req(isDate(x.date), 'Date is required', 'date'); notFuture(x.date, 'Weight date', 'date');
       break;
     }
     case 'meals': {
       const x = r as Partial<MealRec>;
-      req(isDate(x.date), 'Date is required'); notFuture(x.date, 'Meal date');
-      req(nonEmpty(x.food, 120), 'Food is required');
-      req(x.grams === undefined || (x.grams > 0 && x.grams < 5000), 'Grams must be positive');
-      req(x.kcal === undefined || (x.kcal > 0 && x.kcal < 20000), 'Calories must be positive');
+      req(isDate(x.date), 'Date is required', 'date'); notFuture(x.date, 'Meal date', 'date');
+      req(nonEmpty(x.food, 120), 'Food is required', 'food');
+      req(x.grams === undefined || (x.grams > 0 && x.grams < 5000), 'Grams must be positive', 'grams');
+      req(x.kcal === undefined || (x.kcal > 0 && x.kcal < 20000), 'Calories must be positive', 'kcal');
       break;
     }
     case 'medications': {
       const x = r as Partial<MedicationRec>;
-      req(nonEmpty(x.name, 80), 'Medication name is required');
-      req(nonEmpty(x.dose, 80), 'Dose is required');
-      req(Array.isArray(x.times) && x.times.length > 0 && x.times.every(t => TIME.test(t)), 'Add at least one dose time (HH:MM)');
-      req(Number.isInteger(x.everyNDays) && (x.everyNDays as number) >= 1 && (x.everyNDays as number) <= 365, 'Repeat every 1 to 365 days');
-      req(isDate(x.start), 'Start date is required');
-      req(x.end === undefined || (isDate(x.end) && isDate(x.start) && x.end >= x.start), 'End date must be on or after the start date');
-      req(x.lastGivenAt === undefined || isIso(x.lastGivenAt), 'Last given must be a time');
+      req(nonEmpty(x.name, 80), 'Medication name is required', 'name');
+      req(nonEmpty(x.dose, 80), 'Dose is required', 'dose');
+      req(Array.isArray(x.times) && x.times.length > 0 && x.times.every(t => TIME.test(t)), 'Add at least one dose time (HH:MM)', 'times');
+      req(Number.isInteger(x.everyNDays) && (x.everyNDays as number) >= 1 && (x.everyNDays as number) <= 365, 'Repeat every 1 to 365 days', 'everyNDays');
+      req(isDate(x.start), 'Start date is required', 'start');
+      req(x.end === undefined || (isDate(x.end) && isDate(x.start) && x.end >= x.start), 'End date must be on or after the start date', 'end');
+      req(x.lastGivenAt === undefined || isIso(x.lastGivenAt), 'Last given must be a time', 'lastGivenAt');
       break;
     }
     case 'vaccinations': {
       const x = r as Partial<VaccinationRec>;
-      req(nonEmpty(x.name, 80), 'Vaccine name is required');
-      req(isDate(x.date), 'Date given is required'); notFuture(x.date, 'Date given');
-      req(x.nextDue === undefined || (isDate(x.nextDue) && isDate(x.date) && x.nextDue > x.date), 'Next due must be after the date given');
+      req(nonEmpty(x.name, 80), 'Vaccine name is required', 'name');
+      req(isDate(x.date), 'Date given is required', 'date'); notFuture(x.date, 'Date given', 'date');
+      req(x.nextDue === undefined || (isDate(x.nextDue) && isDate(x.date) && x.nextDue > x.date), 'Next due must be after the date given', 'nextDue');
       break;
     }
     case 'vetVisits': {
       const x = r as Partial<VetVisitRec>;
-      req(isDate(x.date), 'Date is required'); notFuture(x.date, 'Visit date');
-      req(nonEmpty(x.clinic, 120), 'Clinic is required');
-      req(nonEmpty(x.reason, 200), 'Reason is required');
+      req(isDate(x.date), 'Date is required', 'date'); notFuture(x.date, 'Visit date', 'date');
+      req(nonEmpty(x.clinic, 120), 'Clinic is required', 'clinic');
+      req(nonEmpty(x.reason, 200), 'Reason is required', 'reason');
       break;
     }
     case 'reminders': {
       const x = r as Partial<ReminderRec>;
-      req(nonEmpty(x.title, 120), 'Title is required');
-      req(['medication', 'vaccination', 'grooming', 'vet', 'other'].includes(x.type as string), 'Pick a reminder type');
-      req(isIso(x.dueAt), 'Due time is required');
-      req(['none', 'daily', 'weekly', 'monthly'].includes(x.repeat as string), 'Pick how often it repeats');
-      req(typeof x.done === 'boolean', 'done must be true or false');
+      req(nonEmpty(x.title, 120), 'Title is required', 'title');
+      req(['medication', 'vaccination', 'grooming', 'vet', 'other'].includes(x.type as string), 'Pick a reminder type', 'type');
+      req(isIso(x.dueAt), 'Due time is required', 'dueAt');
+      req(['none', 'daily', 'weekly', 'monthly'].includes(x.repeat as string), 'Pick how often it repeats', 'repeat');
+      req(typeof x.done === 'boolean', 'done must be true or false', 'done');
       break;
     }
     case 'symptomChecks': {
       const x = r as Partial<SymptomCheckRec>;
-      req(nonEmpty(x.input, 2000), 'Description is required');
-      req(nonEmpty(x.category), 'Category is required');
-      req(typeof x.confidence === 'number' && x.confidence >= 0 && x.confidence <= 1, 'Confidence must be 0-1');
-      req(['Home Care', 'Vet Visit Soon', 'Emergency'].includes(x.urgency as string), 'Urgency is invalid');
+      req(nonEmpty(x.input, 2000), 'Description is required', 'input');
+      req(nonEmpty(x.category), 'Category is required', 'category');
+      req(typeof x.confidence === 'number' && x.confidence >= 0 && x.confidence <= 1, 'Confidence must be 0-1', 'confidence');
+      req(['Home Care', 'Vet Visit Soon', 'Emergency'].includes(x.urgency as string), 'Urgency is invalid', 'urgency');
       break;
     }
     case 'skinScans': case 'breedScans': {
       const x = r as Partial<ScanRec>;
-      req(nonEmpty(x.label), 'Label is required');
-      req(typeof x.confidence === 'number' && x.confidence >= 0 && x.confidence <= 1, 'Confidence must be 0-1');
+      req(nonEmpty(x.label), 'Label is required', 'label');
+      req(typeof x.confidence === 'number' && x.confidence >= 0 && x.confidence <= 1, 'Confidence must be 0-1', 'confidence');
       break;
     }
     case 'feedback': {
       const x = r as Partial<FeedbackRec>;
-      req(['breed', 'skin', 'symptom'].includes(x.task as string), 'Task is invalid');
-      req(nonEmpty(x.label) && nonEmpty(x.predicted), 'Label and prediction are required');
-      req(typeof x.confidence === 'number' && x.confidence >= 0 && x.confidence <= 1, 'Confidence must be 0-1');
-      req(typeof x.correct === 'boolean', 'correct must be true or false');
+      req(['breed', 'skin', 'symptom'].includes(x.task as string), 'Task is invalid', 'task');
+      req(nonEmpty(x.label) && nonEmpty(x.predicted), 'Label and prediction are required', 'label');
+      req(typeof x.confidence === 'number' && x.confidence >= 0 && x.confidence <= 1, 'Confidence must be 0-1', 'confidence');
+      req(typeof x.correct === 'boolean', 'correct must be true or false', 'correct');
       break;
     }
     case 'vets': {
       const x = r as Partial<VetRec>;
-      req(nonEmpty(x.name, 120), 'Clinic name is required');
-      req(x.phone === undefined || /^[0-9+()\-\s.]{3,30}$/.test(x.phone), 'Phone can only contain digits, spaces and + ( ) - .');
+      req(nonEmpty(x.name, 120), 'Clinic name is required', 'name');
+      req(x.phone === undefined || /^[0-9+()\-\s.]{3,30}$/.test(x.phone), 'Phone can only contain digits, spaces and + ( ) - .', 'phone');
       break;
     }
     case 'plans': {
       const x = r as Partial<PlanRec>;
-      req(typeof x.kcalPerDay === 'number' && x.kcalPerDay > 0, 'Calories must be positive');
-      req(nonEmpty(x.summary, 500), 'Summary is required');
+      req(typeof x.kcalPerDay === 'number' && x.kcalPerDay > 0, 'Calories must be positive', 'kcalPerDay');
+      req(nonEmpty(x.summary, 500), 'Summary is required', 'summary');
       break;
     }
     case 'activity': {
       const x = r as Partial<ActivityRec>;
-      req(nonEmpty(x.kind, 60) && nonEmpty(x.summary, 300), 'Kind and summary are required');
+      req(nonEmpty(x.kind, 60) && nonEmpty(x.summary, 300), 'Kind and summary are required', 'summary');
       break;
     }
   }
@@ -186,8 +194,8 @@ export function problems<T extends TableName>(table: T, r: Partial<Tables[T]>, n
 }
 
 export function validate<T extends TableName>(table: T, r: Partial<Tables[T]>, now = new Date()): Tables[T] {
-  const p = problems(table, r, now);
-  if (p.length) throw new ValidationError(p);
+  const f = fieldProblems(table, r, now);
+  if (Object.keys(f).length) throw new ValidationError(Object.values(f), f);
   return r as Tables[T];
 }
 
