@@ -7,6 +7,7 @@ import { breedById } from '../data/breeds';
 import { SKIN_CARE } from '../data/skinCare';
 import { PageHeader, Card, ConfidenceRing, ConfirmDialog, useToast } from './ui';
 import { restore } from '../lib/db';
+import { BreedModelToggle, useBreedModel } from './BreedModelToggle';
 
 interface DataAndModelProps {
   onBack: () => void;
@@ -28,6 +29,8 @@ interface ModelInfo {
   quantized?: boolean;
   test_accuracy?: number;
   test?: TestReport;
+  /** Optional comparison rows written by the training scripts, e.g. one per backbone. Rendered generically. */
+  benchmark?: Record<string, unknown>[];
 }
 
 const TASKS = [
@@ -38,6 +41,26 @@ const TASKS = [
 
 const pretty = (label: string) => breedById(label)?.name ?? SKIN_CARE[label]?.name.replace(/^Possible /, '') ?? label;
 const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
+const cellText = (v: unknown) => typeof v === 'number' ? (Number.isInteger(v) ? v.toLocaleString() : v.toFixed(Math.abs(v) < 10 ? 3 : 1)) : typeof v === 'boolean' ? (v ? 'yes' : 'no') : v == null ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v);
+const titleCase = (k: string) => k.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());
+
+const Benchmark: React.FC<{ rows: Record<string, unknown>[] }> = ({ rows }) => {
+  const keys = [...new Set(rows.flatMap(r => Object.keys(r)))];
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-sm">
+        <thead className="text-left text-slate-500"><tr>{keys.map(k => <th key={k} className="py-2 pr-4 font-medium whitespace-nowrap">{titleCase(k)}</th>)}</tr></thead>
+        <tbody>
+          {rows.map((r, i) => (
+            <tr key={i} className="border-t border-slate-200">
+              {keys.map(k => <td key={k} className={`py-2 pr-4 text-slate-700 ${typeof r[k] === 'number' ? 'tabular-nums' : ''}`}>{cellText(r[k])}</td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+};
 
 const Stat: React.FC<{ label: string; value: string; hint?: string }> = ({ label, value, hint }) => (
   <div>
@@ -98,16 +121,22 @@ export const DataAndModel: React.FC<DataAndModelProps> = ({ onBack }) => {
   const items = useLiveQuery(getFeedback) ?? [];
   const [confirmClear, setConfirmClear] = useState(false);
   const toast = useToast();
-  const [models, setModels] = useState<Record<string, ModelInfo>>({});
+  const [models, setModels] = useState<Record<string, ModelInfo | null>>({});
+  const breedModel = useBreedModel();
+
+  // Show the metadata of the model the app actually uses: the chosen breed model, and symptoms v2 when deployed.
+  const files: Record<(typeof TASKS)[number]['model'], string[]> = { breeds: [breedModel.task], skin: ['skin'], symptoms: ['symptoms_v2', 'symptoms'] };
 
   useEffect(() => {
-    for (const { model } of TASKS) {
-      fetch(`${import.meta.env.BASE_URL}models/${model}.json`)
-        .then(r => r.json())
-        .then((m: ModelInfo) => setModels(prev => ({ ...prev, [model]: m })))
+    for (const f of Object.values(files).flat()) {
+      if (f in models) continue;
+      setModels(prev => ({ ...prev, [f]: null }));
+      fetch(`${import.meta.env.BASE_URL}models/${f}.json`)
+        .then(r => r.ok && r.headers.get('content-type')?.includes('json') ? r.json() : undefined) // dev server answers unknown paths with index.html
+        .then((m?: ModelInfo) => { if (m) setModels(prev => ({ ...prev, [f]: m })); })
         .catch(() => {});
     }
-  }, []);
+  }, [breedModel.task]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleClear = async () => {
     setConfirmClear(false);
@@ -118,7 +147,7 @@ export const DataAndModel: React.FC<DataAndModelProps> = ({ onBack }) => {
 
   const [tab, setTab] = useState<(typeof TASKS)[number]['model']>('breeds');
   const sel = TASKS.find(t => t.model === tab)!;
-  const m = models[tab];
+  const m = files[tab].map(f => models[f]).find(Boolean) ?? undefined;
   const t = m?.test;
   const weakest = t ? (Object.entries(t.recall) as [string, number][]).sort((a, b) => a[1] - b[1]).slice(0, t.confusion_matrix.labels.length <= 6 ? 6 : 5) : [];
 
@@ -153,7 +182,16 @@ export const DataAndModel: React.FC<DataAndModelProps> = ({ onBack }) => {
             )}
           </div>
         </div>
+        {tab === 'breeds' && breedModel.available && <div className="mt-5 max-w-md"><BreedModelToggle model={breedModel} /></div>}
       </Card>
+
+      {m?.benchmark?.length ? (
+        <Card className="p-5 sm:p-6">
+          <h2 className="font-bold text-slate-900">Benchmark</h2>
+          <p className="text-sm text-slate-500 mb-3">Configurations compared during training, as recorded with this model.</p>
+          <Benchmark rows={m.benchmark} />
+        </Card>
+      ) : null}
 
       {t && (
         <div className="grid lg:grid-cols-2 gap-5">
