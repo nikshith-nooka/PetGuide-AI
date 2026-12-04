@@ -107,7 +107,7 @@ export const PetLibrary: React.FC<PetLibraryProps> = ({ onBack }) => {
 
                 {selectedPet && (
                     <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 animate-fade-in backdrop-blur-sm" onClick={() => setSelectedPet(null)}>
-                        <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col" onClick={e => e.stopPropagation()}>
+                        <div className="bg-surface rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col" onClick={e => e.stopPropagation()}>
                             <header className="p-4 border-b flex justify-between items-center shrink-0">
                                 <h2 className="text-xl font-bold">{selectedPet.name}</h2>
                                 <button onClick={() => setSelectedPet(null)} className="p-1 rounded-full hover:bg-slate-100">
