@@ -25,3 +25,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# ML: raw/processed datasets and the training venv stay local; trained models are committed under public/models
+ml/data/
+ml/.venv/
+__pycache__/
