@@ -1,13 +1,13 @@
 // Small shared UI pieces used across screens.
+// PageHeader takes onBack for API symmetry, but navigation lives in the shell (sidebar / tab bar), so it isn't rendered.
 import React from 'react';
 import { UrgencyLevel, Prediction } from '../types';
-import { BackIcon } from './icons/ActionIcons';
 import { ShieldCheckIcon, ExclamationCircleIcon, ShieldAlertIcon } from './icons/InfoIcons';
 
 type Icon = React.ReactElement<{ className?: string }>;
 
 export const PageHeader: React.FC<{ icon: Icon; tile?: string; title: string; subtitle?: React.ReactNode; onBack?: () => void; actions?: React.ReactNode }> =
-  ({ icon, tile = 'bg-indigo-100 text-indigo-700', title, subtitle, onBack, actions }) => (
+  ({ icon, tile = 'bg-indigo-100 text-indigo-700', title, subtitle, actions }) => (
     <header className="flex items-start gap-4 mb-6">
       <span className={`w-12 h-12 shrink-0 rounded-2xl grid place-items-center ${tile}`}>{React.cloneElement(icon, { className: 'w-6 h-6' })}</span>
       <div className="flex-1 min-w-0">
@@ -15,11 +15,6 @@ export const PageHeader: React.FC<{ icon: Icon; tile?: string; title: string; su
         {subtitle && <p className="text-slate-500 mt-1">{subtitle}</p>}
       </div>
       {actions}
-      {onBack && (
-        <button onClick={onBack} className="lg:hidden h-11 px-3 -mr-2 flex items-center gap-1.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100" aria-label="Back to dashboard">
-          <BackIcon className="w-4 h-4" /> Home
-        </button>
-      )}
     </header>
   );
 
@@ -109,5 +104,5 @@ export const Chips: React.FC<{ items: string[]; onPick: (s: string) => void }> =
 );
 
 export const Card: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({ className = '', ...rest }) => (
-  <div className={`rounded-3xl bg-surface border border-slate-200 shadow-soft ${className}`} {...rest} />
+  <div className={`rounded-3xl border shadow-soft ${/\bbg-/.test(className) ? '' : 'bg-surface'} ${/\bborder-[a-z]/.test(className) ? '' : 'border-slate-200'} ${className}`} {...rest} />
 );
