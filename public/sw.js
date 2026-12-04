@@ -2,7 +2,7 @@
 // Strategy: pages are network-first with the cached shell as fallback; everything else same-origin
 // (hashed JS/CSS, fonts, models, media) is cache-first and stored the first time it's fetched.
 // ponytail: runtime caching only, no precache manifest; a page must be visited online once before it works offline.
-const CACHE = 'petguide-v1';
+const CACHE = 'petguide-v2';
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(['/', '/manifest.webmanifest', '/icon.svg'])).then(() => self.skipWaiting()));
