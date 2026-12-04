@@ -137,7 +137,7 @@ export function triage(model: SymptomModel, text: string): { result: AnalysisRes
   const recs: string[] = [];
   if (red.length) recs.push(`EMERGENCY: ${red.join(', ')}. Contact a vet or emergency animal hospital now. If a toxin is involved, bring the packaging and call a pet poison helpline on the way.`);
   // With a red flag, skip home-care tips (e.g. a food break) that could delay getting to a vet.
-  if (red.length) recs.push('- Don\'t give food, medicines or home remedies and don\'t induce vomiting unless a vet tells you to.\n- Keep your pet calm and warm while you travel.');
+  if (red.length) recs.push('- Don\'t give food, medicines or home remedies and don\'t induce vomiting unless a vet tells you to.\n- Keep your pet calm and still while you travel (for heatstroke, cool with tepid water on the way).');
   else if (confident) recs.push(CARE[top.label].recs);
   else recs.push('- The description doesn\'t clearly match the five problem areas this offline model knows, so err on the side of caution and ask a vet.\n- Note when it started, what changed, and whether it is getting worse.');
 
