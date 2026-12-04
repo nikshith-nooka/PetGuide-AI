@@ -120,7 +120,7 @@ export const DataAndModel: React.FC<DataAndModelProps> = ({ onBack }) => {
   const sel = TASKS.find(t => t.model === tab)!;
   const m = models[tab];
   const t = m?.test;
-  const weakest = t ? Object.entries(t.recall).sort((a, b) => a[1] - b[1]).slice(0, t.confusion_matrix.labels.length <= 6 ? 6 : 5) : [];
+  const weakest = t ? (Object.entries(t.recall) as [string, number][]).sort((a, b) => a[1] - b[1]).slice(0, t.confusion_matrix.labels.length <= 6 ? 6 : 5) : [];
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-8 py-6 lg:py-10 space-y-6">
