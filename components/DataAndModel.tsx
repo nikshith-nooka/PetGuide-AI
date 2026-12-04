@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
 import { DownloadIcon } from './icons/ActionIcons';
 import { ChartIcon } from './icons/ShellIcons';
 import { clearFeedback, exportFeedbackCsv, exportFeedbackJson, getFeedback } from '../lib/store';
 import { breedById } from '../data/breeds';
 import { SKIN_CARE } from '../data/skinCare';
-import { PageHeader, Card, ConfidenceRing } from './ui';
+import { PageHeader, Card, ConfidenceRing, ConfirmDialog, useToast } from './ui';
+import { restore } from '../lib/db';
 
 interface DataAndModelProps {
   onBack: () => void;
@@ -93,7 +95,9 @@ const topConfusions = (cm: TestReport['confusion_matrix'], n = 5) =>
     .filter(x => x.from !== x.to && x.v > 0).sort((a, b) => b.v - a.v).slice(0, n);
 
 export const DataAndModel: React.FC<DataAndModelProps> = ({ onBack }) => {
-  const [items, setItems] = useState(getFeedback);
+  const items = useLiveQuery(getFeedback) ?? [];
+  const [confirmClear, setConfirmClear] = useState(false);
+  const toast = useToast();
   const [models, setModels] = useState<Record<string, ModelInfo>>({});
 
   useEffect(() => {
@@ -105,11 +109,11 @@ export const DataAndModel: React.FC<DataAndModelProps> = ({ onBack }) => {
     }
   }, []);
 
-  const handleClear = () => {
-    if (window.confirm('Delete all locally stored feedback? Export it first if you want to keep it.')) {
-      clearFeedback();
-      setItems([]);
-    }
+  const handleClear = async () => {
+    setConfirmClear(false);
+    const backup = items;
+    await clearFeedback();
+    toast({ title: `Deleted ${backup.length} labels`, action: { label: 'Undo', onClick: () => { restore([{ table: 'feedback', rows: backup }]); } } });
   };
 
   const [tab, setTab] = useState<(typeof TASKS)[number]['model']>('breeds');
@@ -199,7 +203,7 @@ export const DataAndModel: React.FC<DataAndModelProps> = ({ onBack }) => {
           <div className="flex flex-wrap gap-2 shrink-0">
             <button onClick={exportFeedbackJson} disabled={!items.length} className="h-11 px-4 rounded-xl bg-indigo-600 text-white font-semibold hover:bg-indigo-700 disabled:opacity-40 inline-flex items-center gap-2"><DownloadIcon className="w-5 h-5" /> JSON</button>
             <button onClick={exportFeedbackCsv} disabled={!items.length} className="h-11 px-4 rounded-xl bg-slate-100 text-slate-800 font-semibold hover:bg-slate-200 disabled:opacity-40 inline-flex items-center gap-2"><DownloadIcon className="w-5 h-5" /> CSV</button>
-            <button onClick={handleClear} disabled={!items.length} className="h-11 px-4 rounded-xl bg-red-50 text-red-700 font-semibold hover:bg-red-100 disabled:opacity-40">Clear</button>
+            <button onClick={() => setConfirmClear(true)} disabled={!items.length} className="h-11 px-4 rounded-xl bg-red-50 text-red-700 font-semibold hover:bg-red-100 disabled:opacity-40">Clear</button>
           </div>
         </div>
         <div className="mt-5 grid grid-cols-3 gap-3">
@@ -222,7 +226,7 @@ export const DataAndModel: React.FC<DataAndModelProps> = ({ onBack }) => {
               <tbody>
                 {items.slice(-8).reverse().map(i => (
                   <tr key={i.id} className="border-t border-slate-200">
-                    <td className="py-2 pr-3 whitespace-nowrap text-slate-500">{new Date(i.ts).toLocaleString()}</td>
+                    <td className="py-2 pr-3 whitespace-nowrap text-slate-500">{new Date(i.createdAt).toLocaleString()}</td>
                     <td className="pr-3 text-slate-700">{pretty(i.predicted)} <span className="text-slate-400">{Math.round(i.confidence * 100)}%</span></td>
                     <td className={`pr-3 font-medium ${i.correct ? 'text-green-700' : 'text-amber-700'}`}>{pretty(i.label)}</td>
                     <td className="py-1">{i.image ? <img src={i.image} alt="" className="h-10 w-10 object-cover rounded-lg" /> : <span className="line-clamp-1 text-slate-600">{i.text}</span>}</td>
@@ -233,6 +237,8 @@ export const DataAndModel: React.FC<DataAndModelProps> = ({ onBack }) => {
           </div>
         )}
       </Card>
+      <ConfirmDialog open={confirmClear} title="Delete all saved labels?" confirmLabel="Delete labels" onConfirm={handleClear} onCancel={() => setConfirmClear(false)}
+        body={<>This removes the {items.length} labels stored on this device. Export them first if you want to retrain with them. You can undo for a few seconds afterwards.</>} />
     </div>
   );
 };
