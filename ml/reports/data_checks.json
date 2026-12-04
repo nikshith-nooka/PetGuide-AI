@@ -1,0 +1,342 @@
+{
+ "breeds": {
+  "n": 7349,
+  "corrupt": [],
+  "exact_duplicate_pairs": {},
+  "phash_le4_pairs": {
+   "test-train": 21,
+   "train-train": 10,
+   "train-val": 3,
+   "test-val": 3,
+   "test-test": 8
+  },
+  "cross_split_near_examples": [
+   [
+    "data/processed/breeds/images/german_shorthaired_180.jpg",
+    "data/processed/breeds/images/german_shorthaired_20.jpg",
+    0
+   ],
+   [
+    "data/processed/breeds/images/Egyptian_Mau_186.jpg",
+    "data/processed/breeds/images/Egyptian_Mau_6.jpg",
+    0
+   ],
+   [
+    "data/processed/breeds/images/leonberger_187.jpg",
+    "data/processed/breeds/images/leonberger_1.jpg",
+    0
+   ],
+   [
+    "data/processed/breeds/images/Abyssinian_11.jpg",
+    "data/processed/breeds/images/Abyssinian_177.jpg",
+    0
+   ],
+   [
+    "data/processed/breeds/images/keeshond_141.jpg",
+    "data/processed/breeds/images/keeshond_47.jpg",
+    0
+   ],
+   [
+    "data/processed/breeds/images/Bombay_139.jpg",
+    "data/processed/breeds/images/Bombay_114.jpg",
+    2
+   ],
+   [
+    "data/processed/breeds/images/great_pyrenees_173.jpg",
+    "data/processed/breeds/images/great_pyrenees_89.jpg",
+    0
+   ],
+   [
+    "data/processed/breeds/images/Abyssinian_172.jpg",
+    "data/processed/breeds/images/Abyssinian_122.jpg",
+    2
+   ],
+   [
+    "data/processed/breeds/images/german_shorthaired_179.jpg",
+    "data/processed/breeds/images/german_shorthaired_19.jpg",
+    0
+   ],
+   [
+    "data/processed/breeds/images/British_Shorthair_160.jpg",
+    "data/processed/breeds/images/British_Shorthair_278.jpg",
+    0
+   ],
+   [
+    "data/processed/breeds/images/japanese_chin_187.jpg",
+    "data/processed/breeds/images/japanese_chin_200.jpg",
+    0
+   ],
+   [
+    "data/processed/breeds/images/keeshond_175.jpg",
+    "data/processed/breeds/images/keeshond_27.jpg",
+    0
+   ],
+   [
+    "data/processed/breeds/images/Bombay_146.jpg",
+    "data/processed/breeds/images/Bombay_82.jpg",
+    0
+   ],
+   [
+    "data/processed/breeds/images/Abyssinian_151.jpg",
+    "data/processed/breeds/images/Abyssinian_99.jpg",
+    4
+   ],
+   [
+    "data/processed/breeds/images/leonberger_189.jpg",
+    "data/processed/breeds/images/leonberger_2.jpg",
+    0
+   ],
+   [
+    "data/processed/breeds/images/newfoundland_172.jpg",
+    "data/processed/breeds/images/newfoundland_2.jpg",
+    4
+   ],
+   [
+    "data/processed/breeds/images/japanese_chin_158.jpg",
+    "data/processed/breeds/images/japanese_chin_81.jpg",
+    0
+   ],
+   [
+    "data/processed/breeds/images/British_Shorthair_186.jpg",
+    "data/processed/breeds/images/British_Shorthair_271.jpg",
+    0
+   ],
+   [
+    "data/processed/breeds/images/german_shorthaired_150.jpg",
+    "data/processed/breeds/images/german_shorthaired_3.jpg",
+    0
+   ],
+   [
+    "data/processed/breeds/images/keeshond_140.jpg",
+    "data/processed/breeds/images/keeshond_97.jpg",
+    0
+   ]
+  ],
+  "classes": 37,
+  "missing_labels": 0,
+  "unknown_labels": [],
+  "classes_absent_from_split": {},
+  "balance_max_over_min": {
+   "train": 1.08,
+   "val": 1.07,
+   "test": 1.14
+  },
+  "counts": {
+   "train": {
+    "abyssinian": 85,
+    "american_bulldog": 85,
+    "american_pit_bull_terrier": 85,
+    "basset_hound": 85,
+    "beagle": 85,
+    "bengal": 85,
+    "birman": 85,
+    "bombay": 82,
+    "boxer": 85,
+    "british_shorthair": 85,
+    "chihuahua": 85,
+    "egyptian_mau": 79,
+    "english_cocker_spaniel": 82,
+    "english_setter": 85,
+    "german_shorthaired": 85,
+    "great_pyrenees": 85,
+    "havanese": 85,
+    "japanese_chin": 85,
+    "keeshond": 85,
+    "leonberger": 85,
+    "maine_coon": 85,
+    "miniature_pinscher": 85,
+    "newfoundland": 81,
+    "persian": 85,
+    "pomeranian": 85,
+    "pug": 85,
+    "ragdoll": 85,
+    "russian_blue": 85,
+    "saint_bernard": 85,
+    "samoyed": 85,
+    "scottish_terrier": 85,
+    "shiba_inu": 85,
+    "siamese": 84,
+    "sphynx": 85,
+    "staffordshire_bull_terrier": 85,
+    "wheaten_terrier": 85,
+    "yorkshire_terrier": 85
+   },
+   "val": {
+    "abyssinian": 15,
+    "american_bulldog": 15,
+    "american_pit_bull_terrier": 15,
+    "basset_hound": 15,
+    "beagle": 15,
+    "bengal": 15,
+    "birman": 15,
+    "bombay": 14,
+    "boxer": 15,
+    "british_shorthair": 15,
+    "chihuahua": 15,
+    "egyptian_mau": 14,
+    "english_cocker_spaniel": 14,
+    "english_setter": 15,
+    "german_shorthaired": 15,
+    "great_pyrenees": 15,
+    "havanese": 15,
+    "japanese_chin": 15,
+    "keeshond": 15,
+    "leonberger": 15,
+    "maine_coon": 15,
+    "miniature_pinscher": 15,
+    "newfoundland": 15,
+    "persian": 15,
+    "pomeranian": 15,
+    "pug": 15,
+    "ragdoll": 15,
+    "russian_blue": 15,
+    "saint_bernard": 15,
+    "samoyed": 15,
+    "scottish_terrier": 15,
+    "shiba_inu": 15,
+    "siamese": 15,
+    "sphynx": 15,
+    "staffordshire_bull_terrier": 15,
+    "wheaten_terrier": 15,
+    "yorkshire_terrier": 15
+   },
+   "test": {
+    "abyssinian": 98,
+    "american_bulldog": 100,
+    "american_pit_bull_terrier": 100,
+    "basset_hound": 100,
+    "beagle": 100,
+    "bengal": 100,
+    "birman": 100,
+    "bombay": 88,
+    "boxer": 99,
+    "british_shorthair": 100,
+    "chihuahua": 100,
+    "egyptian_mau": 97,
+    "english_cocker_spaniel": 100,
+    "english_setter": 100,
+    "german_shorthaired": 100,
+    "great_pyrenees": 100,
+    "havanese": 100,
+    "japanese_chin": 100,
+    "keeshond": 99,
+    "leonberger": 100,
+    "maine_coon": 100,
+    "miniature_pinscher": 100,
+    "newfoundland": 100,
+    "persian": 100,
+    "pomeranian": 100,
+    "pug": 100,
+    "ragdoll": 100,
+    "russian_blue": 100,
+    "saint_bernard": 100,
+    "samoyed": 100,
+    "scottish_terrier": 99,
+    "shiba_inu": 100,
+    "siamese": 100,
+    "sphynx": 100,
+    "staffordshire_bull_terrier": 89,
+    "wheaten_terrier": 100,
+    "yorkshire_terrier": 100
+   }
+  }
+ },
+ "skin": {
+  "n": 386,
+  "corrupt": [],
+  "exact_duplicate_pairs": {},
+  "phash_le4_pairs": {
+   "train-train": 10,
+   "test-val": 1,
+   "test-test": 1
+  },
+  "cross_split_near_examples": [
+   [
+    "data/processed/skin/images/Healthy/ec20498f209b.jpg",
+    "data/processed/skin/images/Healthy/d3e0ddf9489b.jpg",
+    4
+   ]
+  ],
+  "groups": 287,
+  "groups_in_two_splits": 0,
+  "classes": 4,
+  "missing_labels": 0,
+  "unknown_labels": [],
+  "classes_absent_from_split": {},
+  "balance_max_over_min": {
+   "train": 1.13,
+   "val": 1.45,
+   "test": 1.14
+  },
+  "counts": {
+   "train": {
+    "Bacterial_dermatosis": 71,
+    "Fungal_infections": 68,
+    "Healthy": 71,
+    "Hypersensitivity_allergic_dermatosis": 63
+   },
+   "val": {
+    "Bacterial_dermatosis": 12,
+    "Fungal_infections": 16,
+    "Healthy": 15,
+    "Hypersensitivity_allergic_dermatosis": 11
+   },
+   "test": {
+    "Bacterial_dermatosis": 14,
+    "Fungal_infections": 16,
+    "Healthy": 14,
+    "Hypersensitivity_allergic_dermatosis": 15
+   }
+  },
+  "filename_label_conflicts": [
+   "Bacterial_dermatosis/fungal_dermatitis_4935_11_600.webp -> name suggests ['Fungal_infections']",
+   "Bacterial_dermatosis/atopic_dermatitis_4935_3_600.jpg -> name suggests ['Hypersensitivity_allergic_dermatosis']",
+   "Bacterial_dermatosis/food_allergy_dermatitis_4935_5_600.jpg -> name suggests ['Hypersensitivity_allergic_dermatosis']",
+   "Bacterial_dermatosis/atopic_dermatitis_in_cats_causes_symptoms_and_treatment_4206.webp -> name suggests ['Hypersensitivity_allergic_dermatosis']"
+  ]
+ },
+ "symptoms": {
+  "n": 2000,
+  "exact_duplicate_pairs_normalised": {},
+  "tfidf_cos_ge0.9_pairs": {
+   "test-test": 1
+  },
+  "record_types": {
+   "Clinical Notes": 1000,
+   "Owner Observation": 1000
+  },
+  "classes": 5,
+  "missing_labels": 0,
+  "unknown_labels": [],
+  "classes_absent_from_split": {},
+  "balance_max_over_min": {
+   "train": 1.0,
+   "val": 1.0,
+   "test": 1.0
+  },
+  "counts": {
+   "train": {
+    "Digestive Issues": 280,
+    "Ear Infections": 280,
+    "Mobility Problems": 280,
+    "Parasites": 280,
+    "Skin Irritations": 280
+   },
+   "val": {
+    "Digestive Issues": 60,
+    "Ear Infections": 60,
+    "Mobility Problems": 60,
+    "Parasites": 60,
+    "Skin Irritations": 60
+   },
+   "test": {
+    "Digestive Issues": 60,
+    "Ear Infections": 60,
+    "Mobility Problems": 60,
+    "Parasites": 60,
+    "Skin Irritations": 60
+   }
+  }
+ },
+ "hard_failures": []
+}
