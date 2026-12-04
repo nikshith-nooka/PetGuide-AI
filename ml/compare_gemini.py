@@ -28,7 +28,6 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from PIL import Image
 
 ML = Path(__file__).parent
 ROOT = ML.parent
@@ -233,12 +232,12 @@ def image_part(path):
 # ---------------------------------------------------------------- offline side
 def onnx_predictions(task, df):
     import onnxruntime as ort
-    from train_image import eval_transform
+    from probe import load_image  # preprocessing from the model JSON, as lib/imageModel.ts does
     meta = json.loads((ROOT / "public" / "models" / f"{task}.json").read_text())
     sess = ort.InferenceSession(str(ROOT / "public" / "models" / f"{task}.onnx"), providers=["CPUExecutionProvider"])
     out, times = [], []
     for p in df.path:
-        x = eval_transform(Image.open(ML / p)).numpy()[None]
+        x = load_image(p, meta["input"][2], meta["mean"], meta["std"]).numpy()[None]
         t0 = time.time()
         z = sess.run(None, {"input": x})[0][0]
         times.append(time.time() - t0)
