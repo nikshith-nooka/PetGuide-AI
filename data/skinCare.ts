@@ -1,5 +1,5 @@
 // Guidance shown for each class of the skin model (ml/train_image.py --task skin).
-import { UrgencyLevel } from '../types';
+import { UrgencyLevel } from '../types.ts';
 
 export interface SkinCare {
   name: string;
