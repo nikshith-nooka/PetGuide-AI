@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 body {
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 }
 
 @keyframes zoom-in-out {
@@ -18,16 +18,10 @@ body {
   background-position: 0 0, 10px 10px;
 }
 
-/* Offline stand-in for the old stock video/photo backgrounds */
-.hero-background {
-  background:
-    radial-gradient(circle at 20% 25%, rgba(129, 140, 248, 0.55), transparent 45%),
-    radial-gradient(circle at 80% 30%, rgba(236, 72, 153, 0.35), transparent 40%),
-    radial-gradient(circle at 50% 85%, rgba(20, 184, 166, 0.4), transparent 45%),
-    #0f172a;
-  background-size: 140% 140%;
-  animation: zoom-in-out 20s infinite alternate;
-}
+/* Used by the original markup; never defined there (the Tailwind CDN has no text-shadow), defined here so they work */
+.text-shadow-sm { text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); }
+.text-shadow { text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7); }
+.text-shadow-lg { text-shadow: 0 2px 8px rgba(0, 0, 0, 0.7); }
 
 /* Lost-pet poster: print only the poster */
 @media print {
