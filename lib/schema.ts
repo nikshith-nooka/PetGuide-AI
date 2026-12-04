@@ -59,7 +59,8 @@ export const PET_CHILDREN: TableName[] = ['weights', 'meals', 'medications', 'va
   'symptomChecks', 'skinScans', 'breedScans', 'plans', 'activity'];
 
 export class ValidationError extends Error {
-  constructor(public problems: string[]) { super(problems.join('; ')); this.name = 'ValidationError'; }
+  problems: string[];
+  constructor(problems: string[]) { super(problems.join('; ')); this.name = 'ValidationError'; this.problems = problems; }
 }
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
