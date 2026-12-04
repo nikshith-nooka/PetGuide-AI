@@ -26,7 +26,7 @@ const FeedbackRow: React.FC<{ msg: Message; classes: string[] }> = ({ msg, class
       <span>Was "{top.label}" the right category?</span>
       <button onClick={() => save(top.label)} className="px-2 py-1 rounded-full bg-green-100 text-green-700 hover:bg-green-200 font-semibold">✓ Yes</button>
       {picking ? (
-        <select autoFocus defaultValue="" onChange={e => e.target.value && save(e.target.value)} className="px-2 py-1 rounded border border-slate-300 bg-white">
+        <select autoFocus defaultValue="" onChange={e => e.target.value && save(e.target.value)} className="px-2 py-1 rounded border border-slate-300 bg-surface">
           <option value="" disabled>Correct category…</option>
           {classes.filter(c => c !== top.label).map(c => <option key={c} value={c}>{c}</option>)}
           <option value="Other">None of these</option>
@@ -81,7 +81,7 @@ export const SymptomChecker: React.FC<SymptomCheckerProps> = ({ pet, onBack }) =
 
   return (
     <div className="w-full max-w-4xl mx-auto p-4 sm:p-6 lg:p-8 flex flex-col h-screen">
-      <div className="bg-white rounded-2xl shadow-lg flex flex-col h-full w-full animate-fade-in">
+      <div className="bg-surface rounded-2xl shadow-lg flex flex-col h-full w-full animate-fade-in">
         <div className="p-4 border-b border-slate-200 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <SparklesIcon className="h-6 w-6 text-indigo-500" />
@@ -107,14 +107,14 @@ export const SymptomChecker: React.FC<SymptomCheckerProps> = ({ pet, onBack }) =
           {loadError && <p className="text-sm text-red-600">The symptom model failed to load. Reload the page to try again.</p>}
           <div ref={messagesEndRef} />
         </div>
-        <div className="p-4 border-t border-slate-200 bg-white rounded-b-2xl">
+        <div className="p-4 border-t border-slate-200 bg-surface rounded-b-2xl">
           <form onSubmit={handleSendMessage} className="flex items-center gap-3">
             <input
               type="text"
               value={input}
               onChange={e => setInput(e.target.value)}
               placeholder={`Describe ${pet.name}'s symptoms...`}
-              className="flex-grow px-4 py-2 bg-slate-100 border border-transparent rounded-full focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition"
+              className="flex-grow px-4 py-2 bg-slate-100 border border-transparent rounded-full focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-surface transition"
               disabled={!model}
               aria-label="Symptom input"
             />
