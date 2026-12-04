@@ -1,103 +1,120 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Pet, Message } from '../types';
+import { Pet } from '../types';
 import { ChatBubbleIcon } from './icons/FeatureIcons';
 import { SendIcon } from './icons/SendIcon';
-import { BackIcon } from './icons/ActionIcons';
+import { ShieldAlertIcon } from './icons/InfoIcons';
 import { search, MIN_SCORE, TOPICS } from '../lib/retrieval';
 import { findRedFlags } from '../lib/symptomModel';
+import { PageHeader, ModelBadge, TypingDots, Chips } from './ui';
 
 interface VirtualVetChatbotProps {
   pet: Pet;
   onBack: () => void;
 }
 
-const REMINDER = 'General information from offline notes - not a substitute for a vet.';
+interface Reply { emergency: string[]; hits: { topic: string; text: string }[] }
+type ChatMsg = { id: string; role: 'user'; text: string } | { id: string; role: 'bot'; reply: Reply };
 
-function answer(question: string): string {
-  const red = findRedFlags(question);
+const SUGGESTIONS = ['How often should I trim nails?', 'Is chocolate dangerous?', 'When are puppy vaccines due?', 'How do I clean ears?'];
+
+function answer(question: string): Reply {
   const hits = search(question);
-  const parts: string[] = [];
-  if (red.length) {
-    parts.push(`⚠️ That sounds like it could be an emergency (${red.join(', ')}). Please contact a vet or emergency clinic now rather than relying on this assistant.`);
-  }
-  if (!hits.length || hits[0].score < MIN_SCORE) {
-    parts.push(`I couldn't find a good match in my offline notes. Try rephrasing, or ask about one of these topics:\n${TOPICS.slice(0, 12).map(t => `• ${t}`).join('\n')}\n…and more (diet, vaccines, behaviour, small pets).`);
-  } else {
-    parts.push(`From "${hits[0].doc.topic}":\n${hits[0].doc.text}`);
-    const second = hits[1];
-    if (second && second.score >= Math.max(MIN_SCORE, hits[0].score * 0.75)) parts.push(`Related - "${second.doc.topic}":\n${second.doc.text}`);
-  }
-  parts.push(REMINDER);
-  return parts.join('\n\n');
+  const good = hits.length && hits[0].score >= MIN_SCORE ? [hits[0]] : [];
+  const second = hits[1];
+  if (good.length && second && second.score >= Math.max(MIN_SCORE, hits[0].score * 0.75)) good.push(second);
+  return { emergency: findRedFlags(question), hits: good.map(h => ({ topic: h.doc.topic, text: h.doc.text })) };
 }
 
+const BotReply: React.FC<{ reply: Reply; onPick: (s: string) => void }> = ({ reply, onPick }) => (
+  <div className="space-y-3">
+    {reply.emergency.length > 0 && (
+      <div className="flex gap-3 p-4 rounded-2xl bg-red-50 border border-red-200 text-sm">
+        <ShieldAlertIcon className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
+        <p className="text-red-800"><strong>This could be an emergency</strong> ({reply.emergency.join(', ')}). Contact a vet or emergency clinic now rather than relying on this assistant.</p>
+      </div>
+    )}
+    {reply.hits.length === 0 ? (
+      <div className="px-4 py-3 rounded-2xl rounded-tl-md bg-slate-100 text-sm text-slate-700 space-y-3">
+        <p>I couldn't find a close match in the offline notes. Try rephrasing, or pick a topic:</p>
+        <Chips items={TOPICS.slice(0, 6)} onPick={onPick} />
+      </div>
+    ) : reply.hits.map((h, i) => (
+      <article key={h.topic} className={`rounded-2xl rounded-tl-md border text-sm ${i === 0 ? 'bg-surface border-slate-200 shadow-soft' : 'bg-slate-50 border-slate-200'}`}>
+        <p className="px-4 pt-3 text-xs font-semibold text-indigo-700">{i === 0 ? 'From the notes' : 'Related'}: {h.topic}</p>
+        <p className="px-4 pb-4 pt-1 text-slate-700 leading-relaxed whitespace-pre-wrap">{h.text}</p>
+      </article>
+    ))}
+  </div>
+);
+
 export const VirtualVetChatbot: React.FC<VirtualVetChatbotProps> = ({ pet, onBack }) => {
-  const [messages, setMessages] = useState<Message[]>([
-    {
-      id: 'initial',
-      role: 'model',
-      text: `Hi! I'm an offline vet-info assistant. I don't generate answers - I search a built-in library of ${TOPICS.length} pet-care notes and show the passage that best matches your question about ${pet.name}. Try "how often should I trim nails?" or "is chocolate dangerous?".`,
-    },
-  ]);
+  const [messages, setMessages] = useState<ChatMsg[]>([]);
   const [input, setInput] = useState('');
+  const [thinking, setThinking] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' }); // may return a Promise in newer browsers; don't return it
-  }, [messages]);
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }); // may return a Promise in newer browsers; don't return it
+  }, [messages, thinking]);
 
-  const handleSendMessage = (e: React.FormEvent) => {
-    e.preventDefault();
-    const text = input.trim();
-    if (!text) return;
-    setMessages(prev => [
-      ...prev,
-      { id: `${Date.now()}`, role: 'user', text },
-      { id: `${Date.now() + 1}`, role: 'model', text: answer(text) },
-    ]);
+  const send = (raw: string) => {
+    const text = raw.trim();
+    if (!text || thinking) return;
+    setMessages(prev => [...prev, { id: `${Date.now()}`, role: 'user', text }]);
     setInput('');
+    setThinking(true);
+    // Search is instant; a short pause keeps the exchange readable.
+    setTimeout(() => {
+      setMessages(prev => [...prev, { id: `${Date.now()}`, role: 'bot', reply: answer(text) }]);
+      setThinking(false);
+    }, 300);
   };
 
+  const avatar = <span className="w-9 h-9 rounded-full bg-indigo-100 text-indigo-700 grid place-items-center shrink-0"><ChatBubbleIcon className="w-5 h-5" /></span>;
+
   return (
-    <div className="w-full max-w-4xl mx-auto p-4 sm:p-6 lg:p-8 flex flex-col h-screen">
-      <div className="bg-surface rounded-2xl shadow-lg flex flex-col h-full w-full animate-fade-in">
-        <div className="p-4 border-b border-slate-200 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <ChatBubbleIcon className="h-6 w-6 text-indigo-500" />
-            <h2 className="text-lg font-semibold text-slate-800">Vet Info Assistant</h2>
-            <span className="hidden sm:inline text-xs text-slate-400">offline search, not a chatbot</span>
+    <div className="max-w-4xl mx-auto px-4 sm:px-8 pt-6 flex flex-col h-[calc(100dvh-8rem)] lg:h-[100dvh] lg:pb-6">
+      <PageHeader icon={<ChatBubbleIcon />} tile="bg-coral-100 text-coral-700" title="Vet Assistant" onBack={onBack}
+        subtitle={<span className="inline-flex flex-wrap items-center gap-2">Answers come from {TOPICS.length} built-in care notes. <ModelBadge>Offline search</ModelBadge></span>} />
+      <div className="flex-1 min-h-0 rounded-3xl bg-surface border border-slate-200 shadow-soft flex flex-col overflow-hidden">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5" aria-live="polite">
+          <div className="flex items-start gap-3">
+            {avatar}
+            <div className="space-y-3 max-w-2xl">
+              <p className="inline-block px-4 py-3 rounded-2xl rounded-tl-md bg-slate-100 text-slate-700 text-sm leading-relaxed">
+                Ask anything about caring for {pet.name}. I search the built-in care notes and show the passage that fits best. I don't make up answers.
+              </p>
+              {messages.length === 0 && <Chips items={SUGGESTIONS} onPick={send} />}
+            </div>
           </div>
-          <button onClick={onBack} className="flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-indigo-600 transition-colors">
-            <BackIcon className="w-4 h-4" />
-            Dashboard
-          </button>
-        </div>
-        <div className="flex-grow p-4 sm:p-6 overflow-y-auto space-y-6">
-          {messages.map(msg => (
-            <div key={msg.id} className={`flex items-end gap-3 max-w-xl ${msg.role === 'user' ? 'justify-end ml-auto' : 'justify-start'}`}>
-              {msg.role === 'model' && <div className="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center shrink-0 self-start"><ChatBubbleIcon className="w-5 h-5 text-indigo-500" /></div>}
-              <div className={`rounded-2xl p-3 ${msg.role === 'user' ? 'bg-indigo-500 text-white rounded-br-none' : 'bg-slate-100 text-slate-700 rounded-bl-none'}`}>
-                <p className="text-sm whitespace-pre-wrap">{msg.text}</p>
-              </div>
+          {messages.map(m => m.role === 'user' ? (
+            <div key={m.id} className="flex justify-end animate-rise">
+              <p className="max-w-[80%] px-4 py-3 rounded-2xl rounded-br-md bg-indigo-600 text-white text-sm">{m.text}</p>
+            </div>
+          ) : (
+            <div key={m.id} className="flex items-start gap-3 animate-rise">
+              {avatar}
+              <div className="min-w-0 flex-1 max-w-2xl"><BotReply reply={m.reply} onPick={send} /></div>
             </div>
           ))}
+          {thinking && <div className="flex items-start gap-3">{avatar}<TypingDots /></div>}
           <div ref={messagesEndRef} />
         </div>
-        <div className="p-4 border-t border-slate-200 bg-surface rounded-b-2xl">
-          <form onSubmit={handleSendMessage} className="flex items-center gap-3">
-            <input
-              type="text"
-              value={input}
-              onChange={e => setInput(e.target.value)}
-              placeholder={`Ask a question about ${pet.name}...`}
-              className="flex-grow px-4 py-2 bg-slate-100 border border-transparent rounded-full focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-surface transition"
-              aria-label="Chat input"
-            />
-            <button type="submit" disabled={!input.trim()} className="bg-indigo-500 text-white rounded-full p-2.5 hover:bg-indigo-600 disabled:bg-indigo-300 disabled:cursor-not-allowed transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500" aria-label="Send message">
-              <SendIcon className="w-5 h-5" />
-            </button>
-          </form>
-        </div>
+        <p className="px-4 sm:px-6 pb-2 text-xs text-slate-500">General information only, not a substitute for a vet.</p>
+        <form onSubmit={e => { e.preventDefault(); send(input); }} className="p-3 sm:p-4 pt-0 sm:pt-0 flex items-center gap-2">
+          <input
+            type="text"
+            value={input}
+            onChange={e => setInput(e.target.value)}
+            placeholder={`Ask about ${pet.name}`}
+            className="flex-1 h-12 px-4 rounded-2xl bg-slate-100 border border-transparent text-slate-800 placeholder:text-slate-500 focus:outline-none focus:border-indigo-400 focus:bg-surface transition"
+            aria-label="Your question"
+          />
+          <button type="submit" disabled={!input.trim() || thinking} aria-label="Send"
+            className="w-12 h-12 grid place-items-center rounded-2xl bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed transition">
+            <SendIcon className="w-5 h-5" />
+          </button>
+        </form>
       </div>
     </div>
   );
