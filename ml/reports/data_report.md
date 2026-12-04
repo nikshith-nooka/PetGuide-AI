@@ -52,18 +52,18 @@ yorkshire_terrier              85   15   100
 
 ## skin
 
-386 examples, 4 classes
+249 examples, 4 classes
 
 ```
 split                                 train  val  test
 label                                                 
-Bacterial_dermatosis                     71   12    14
-Fungal_infections                        68   16    16
-Healthy                                  71   15    14
-Hypersensitivity_allergic_dermatosis     63   11    15
+Bacterial_dermatosis                     46   13     9
+Fungal_infections                        30   11    15
+Healthy                                  28   11     9
+Hypersensitivity_allergic_dermatosis     45   17    15
 ```
 
-Skin cleaning: 0 exact duplicate files dropped; 287 source groups (Roboflow copies + 16 pHash <= 4 pairs merged, labels may differ); no group appears in more than one split.
+Skin cleaning: 0 exact duplicate files dropped; 137 colour-tinted frames excluded {'Healthy': 52, 'Fungal_infections': 44, 'Bacterial_dermatosis': 29, 'Hypersensitivity_allergic_dermatosis': 12} (list: data/processed/skin/excluded_tinted.csv); 162 source groups (Roboflow copies + 3 pHash <= 4 pairs merged, labels may differ); no group appears in more than one split.
 
 ## symptoms
 
