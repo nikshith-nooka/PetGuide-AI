@@ -102,7 +102,7 @@ export const NearbyVetFinder: React.FC<NearbyVetFinderProps> = ({ pet, onBack })
         This is the one feature that needs internet: the app has no offline clinic directory, so it opens a map search for you. Your saved vets below work offline.
       </p>
 
-      <div className="bg-white rounded-2xl shadow-lg p-6 mb-6 border">
+      <div className="bg-surface rounded-2xl shadow-lg p-6 mb-6 border">
         <form onSubmit={handleManualSearch} className="flex flex-col sm:flex-row items-center gap-3">
           <label htmlFor="location-input" className="sr-only">Your Location</label>
           <input
@@ -111,7 +111,7 @@ export const NearbyVetFinder: React.FC<NearbyVetFinderProps> = ({ pet, onBack })
             value={location}
             onChange={e => setLocation(e.target.value)}
             placeholder="Enter your City or Zip Code"
-            className="flex-grow w-full px-4 py-2 bg-slate-100 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition"
+            className="flex-grow w-full px-4 py-2 bg-slate-100 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-surface transition"
           />
           <button type="submit" disabled={!location.trim()} className="w-full sm:w-auto bg-indigo-600 text-white font-semibold py-2 px-6 rounded-lg hover:bg-indigo-700 disabled:bg-indigo-400 transition-colors flex items-center justify-center gap-2">
             <SearchIcon className="w-5 h-5" />
@@ -141,7 +141,7 @@ export const NearbyVetFinder: React.FC<NearbyVetFinderProps> = ({ pet, onBack })
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="bg-white rounded-2xl shadow-lg p-6 border">
+        <div className="bg-surface rounded-2xl shadow-lg p-6 border">
           <h2 className="font-bold text-slate-800 mb-3">{pet.name}'s saved vets</h2>
           {vets.length === 0 && <p className="text-sm text-slate-500 mb-3">Save your regular vet and nearest 24-hour clinic so they're here when you're offline.</p>}
           <div className="space-y-3 mb-4">
