@@ -1,0 +1,92 @@
+{
+ "name": "symptoms",
+ "task": "symptoms",
+ "model": "tfidf-logreg",
+ "quantized": false,
+ "n_test": 300,
+ "accuracy": 0.7733,
+ "top3_accuracy": 0.96,
+ "macro_f1": 0.7737,
+ "per_class": {
+  "Digestive Issues": {
+   "precision": 0.7778,
+   "recall": 0.8167,
+   "f1-score": 0.7967,
+   "support": 60.0
+  },
+  "Ear Infections": {
+   "precision": 0.8491,
+   "recall": 0.75,
+   "f1-score": 0.7965,
+   "support": 60.0
+  },
+  "Mobility Problems": {
+   "precision": 0.8361,
+   "recall": 0.85,
+   "f1-score": 0.843,
+   "support": 60.0
+  },
+  "Parasites": {
+   "precision": 0.7167,
+   "recall": 0.7167,
+   "f1-score": 0.7167,
+   "support": 60.0
+  },
+  "Skin Irritations": {
+   "precision": 0.6984,
+   "recall": 0.7333,
+   "f1-score": 0.7154,
+   "support": 60.0
+  }
+ },
+ "confusion_matrix": {
+  "labels": [
+   "Digestive Issues",
+   "Ear Infections",
+   "Mobility Problems",
+   "Parasites",
+   "Skin Irritations"
+  ],
+  "rows_true_cols_pred": [
+   [
+    49,
+    0,
+    4,
+    6,
+    1
+   ],
+   [
+    3,
+    45,
+    3,
+    3,
+    6
+   ],
+   [
+    6,
+    0,
+    51,
+    2,
+    1
+   ],
+   [
+    2,
+    4,
+    0,
+    43,
+    11
+   ],
+   [
+    3,
+    4,
+    3,
+    6,
+    44
+   ]
+  ]
+ },
+ "accuracy_by_record_type": {
+  "Clinical Notes": 0.7682,
+  "Owner Observation": 0.7785
+ }
+}
