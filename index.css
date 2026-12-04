@@ -1,0 +1,37 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
+@keyframes zoom-in-out {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.1); }
+}
+
+.paw-print-background {
+  background-color: #f8fafc;
+  background-image: radial-gradient(#e2e8f0 0.5px, transparent 0.5px), radial-gradient(#e2e8f0 0.5px, #f8fafc 0.5px);
+  background-size: 20px 20px;
+  background-position: 0 0, 10px 10px;
+}
+
+/* Offline stand-in for the old stock video/photo backgrounds */
+.hero-background {
+  background:
+    radial-gradient(circle at 20% 25%, rgba(129, 140, 248, 0.55), transparent 45%),
+    radial-gradient(circle at 80% 30%, rgba(236, 72, 153, 0.35), transparent 40%),
+    radial-gradient(circle at 50% 85%, rgba(20, 184, 166, 0.4), transparent 45%),
+    #0f172a;
+  background-size: 140% 140%;
+  animation: zoom-in-out 20s infinite alternate;
+}
+
+/* Lost-pet poster: print only the poster */
+@media print {
+  body * { visibility: hidden; }
+  #printable-poster, #printable-poster * { visibility: visible; }
+  #printable-poster { position: absolute; inset: 0; border: none; box-shadow: none; }
+}
