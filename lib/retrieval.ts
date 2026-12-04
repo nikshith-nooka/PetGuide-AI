@@ -7,7 +7,8 @@ const STOP = new Set('a an and are as at be but by can do does for from has have
 const stem = (w: string) => (w.length > 4 ? w.replace(/(ing|ed|es|s)$/, '') : w);
 
 export function terms(text: string): string[] {
-  return (text.toLowerCase().match(/[a-z0-9]+/g) ?? []).filter(w => w.length > 1 && !STOP.has(w)).map(stem);
+  const words: string[] = text.toLowerCase().match(/[a-z0-9]+/g) ?? [];
+  return words.filter(w => w.length > 1 && !STOP.has(w)).map(stem);
 }
 
 const K1 = 1.5;
