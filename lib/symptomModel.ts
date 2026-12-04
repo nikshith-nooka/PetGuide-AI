@@ -129,10 +129,10 @@ export function triage(model: SymptomModel, text: string): { result: AnalysisRes
   if (yellow.length) urgency = max(urgency, UrgencyLevel.VetVisitSoon);
   if (red.length) urgency = UrgencyLevel.Emergency;
 
-  const possibleIssues = confident
-    ? predictions.filter((p, i) => i === 0 || p.prob >= 0.2).map(p => `${p.label} (${pct(p.prob)} match)`)
-    : [`No clear match (closest: ${top.label}, ${pct(top.prob)})`];
-  if (red.length) possibleIssues.unshift(...red.map(r => `Red flag: ${r}`));
+  // 2-3 items, like the original schema: red flags first, then the top conditions (3rd only if >= 15%)
+  const conditions = predictions.slice(0, 3).filter((p, i) => i < 2 || p.prob >= 0.15).map(p => `${p.label} (${pct(p.prob)} match)`);
+  if (!confident) conditions[0] = `Unclear - closest: ${conditions[0]}`;
+  const possibleIssues = [...red.map(r => `Red flag: ${r}`), ...conditions].slice(0, 3);
 
   const recs: string[] = [];
   if (red.length) recs.push(`EMERGENCY: ${red.join(', ')}. Contact a vet or emergency animal hospital now. If a toxin is involved, bring the packaging and call a pet poison helpline on the way.`);
