@@ -1,0 +1,110 @@
+"""Step 4 - evaluate the *shipped* model files on the held-out test split.
+
+    python ml/evaluate.py --task breeds            # runs public/models/breeds.onnx with onnxruntime
+    python ml/evaluate.py --task skin
+    python ml/evaluate.py --task symptoms          # runs public/models/symptoms.json re-implemented in numpy
+    python ml/evaluate.py --task breeds --name breeds_mobilenet_v3_large   # label a candidate's report
+
+Evaluating the exported artifacts (not the PyTorch/sklearn objects) means the numbers describe what the
+browser actually runs. Writes ml/reports/<name>.json and ml/reports/<name>.md.
+"""
+import argparse
+import json
+import re
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+from PIL import Image
+from sklearn.metrics import classification_report, confusion_matrix
+
+ML = Path(__file__).parent
+MODELS = ML.parent / "public" / "models"
+REPORTS = ML / "reports"
+
+
+def softmax(z):
+    z = z - z.max(1, keepdims=True)
+    e = np.exp(z)
+    return e / e.sum(1, keepdims=True)
+
+
+def image_probs(task, test):
+    import onnxruntime as ort
+    from train_image import eval_transform
+    meta = json.loads((MODELS / f"{task}.json").read_text())
+    sess = ort.InferenceSession(str(MODELS / f"{task}.onnx"), providers=["CPUExecutionProvider"])
+    logits = []
+    for i in range(0, len(test), 32):
+        x = np.stack([eval_transform(Image.open(ML / p)).numpy() for p in test.path[i:i + 32]])
+        logits.append(sess.run(None, {"input": x})[0])
+    return meta, softmax(np.concatenate(logits))
+
+
+def text_probs(test):
+    """Same maths as services/symptomModel.ts."""
+    m = json.loads((MODELS / "symptoms.json").read_text())
+    coef, b, idf = np.array(m["coef"]), np.array(m["intercept"]), np.array(m["idf"])
+    rows = []
+    for text in test.text:
+        toks = re.findall(r"(?u)\b\w\w+\b", text.lower())
+        grams = toks + [f"{a} {c}" for a, c in zip(toks, toks[1:])]
+        x = np.zeros(len(idf))
+        for g in grams:
+            if g in m["vocab"]:
+                x[m["vocab"][g]] += 1
+        x = np.where(x > 0, 1 + np.log(np.maximum(x, 1)), 0) * idf
+        n = np.linalg.norm(x)
+        rows.append(x / n if n else x)
+    return m, softmax(np.array(rows) @ coef.T + b)
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--task", choices=["breeds", "skin", "symptoms"], required=True)
+    ap.add_argument("--name", help="report name (default: the task)")
+    args = ap.parse_args()
+    name = args.name or args.task
+    test = pd.read_csv(ML / "data" / "processed" / args.task / "test.csv")
+    meta, P = text_probs(test) if args.task == "symptoms" else image_probs(args.task, test)
+    classes = meta["classes"]
+    y = np.array([classes.index(c) for c in test.label])
+    pred = P.argmax(1)
+    conf = P.max(1)
+    top3 = (np.argsort(-P, 1)[:, :3] == y[:, None]).any(1).mean()
+    rep = classification_report(y, pred, labels=range(len(classes)), target_names=classes, output_dict=True, zero_division=0)
+
+    res = {
+        "name": name, "task": args.task, "model": meta.get("arch", meta.get("type")),
+        "quantized": meta.get("quantized", False), "n_test": int(len(test)),
+        "accuracy": round(float((pred == y).mean()), 4), "top3_accuracy": round(float(top3), 4),
+        "macro_f1": round(rep["macro avg"]["f1-score"], 4),
+        "per_class": {c: {k: round(rep[c][k], 4) for k in ("precision", "recall", "f1-score", "support")} for c in classes},
+        "confusion_matrix": {"labels": classes, "rows_true_cols_pred": confusion_matrix(y, pred, labels=range(len(classes))).tolist()},
+    }
+    if "unsure_below" in meta:
+        t = meta["unsure_below"]
+        keep = conf >= t
+        res["unsure_threshold"] = {"threshold": t, "coverage": round(float(keep.mean()), 4),
+                                   "accuracy_when_confident": round(float((pred[keep] == y[keep]).mean()), 4) if keep.any() else None}
+    if "record_type" in test:
+        res["accuracy_by_record_type"] = {k: round(float((pred[m] == y[m]).mean()), 4)
+                                          for k, m in ((k, (test.record_type == k).values) for k in test.record_type.unique())}
+
+    REPORTS.mkdir(exist_ok=True)
+    (REPORTS / f"{name}.json").write_text(json.dumps(res, indent=1))
+    md = [f"# {name}\n\nModel: `{res['model']}`{' (int8)' if res['quantized'] else ''}; test examples: {res['n_test']}\n\n",
+          f"| metric | value |\n|---|---|\n| accuracy | {res['accuracy']:.3f} |\n| top-3 accuracy | {res['top3_accuracy']:.3f} |\n| macro F1 | {res['macro_f1']:.3f} |\n"]
+    if "unsure_threshold" in res:
+        u = res["unsure_threshold"]
+        md.append(f"| answered (top-1 prob >= {u['threshold']}) | {u['coverage']:.1%} |\n| accuracy when answered | {u['accuracy_when_confident']:.3f} |\n")
+    for k, v in res.get("accuracy_by_record_type", {}).items():
+        md.append(f"| accuracy on {k} | {v:.3f} |\n")
+    md.append("\n| class | precision | recall | F1 | n |\n|---|---|---|---|---|\n")
+    for c, r in res["per_class"].items():
+        md.append(f"| {c} | {r['precision']:.2f} | {r['recall']:.2f} | {r['f1-score']:.2f} | {int(r['support'])} |\n")
+    md.append("\nConfusion matrix (rows = true, cols = predicted, same order as the table):\n\n```\n")
+    md.extend(" ".join(f"{v:3d}" for v in row) + "\n" for row in res["confusion_matrix"]["rows_true_cols_pred"])
+    md.append("```\n")
+    (REPORTS / f"{name}.md").write_text("".join(md))
+    print("".join(md[:3]))
