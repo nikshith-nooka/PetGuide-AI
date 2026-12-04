@@ -16,12 +16,12 @@ export const VET_KNOWLEDGE: KnowledgeDoc[] = [
   },
   {
     topic: 'Toxic foods for dogs',
-    keywords: 'poison poisonous dangerous chocolate xylitol grapes raisins onion garlic macadamia can dogs eat',
+    keywords: 'bad safe ok okay poison poisonous dangerous chocolate xylitol grapes raisins onion garlic macadamia can dogs eat',
     text: 'Foods that are toxic to dogs include chocolate and cocoa (theobromine), xylitol (sugar-free gum, sweets, some peanut butters), grapes and raisins (kidney damage), onions, garlic, leeks and chives, macadamia nuts, alcohol, raw yeast dough, and caffeine. Cooked bones can splinter. If your dog has eaten any of these, contact a vet or a pet poison helpline straight away - do not wait for symptoms and do not make your dog vomit unless a vet tells you to.',
   },
   {
     topic: 'Toxic foods and plants for cats',
-    keywords: 'poison poisonous lily lilies cat toxic plants onion garlic paracetamol essential oils can cats eat',
+    keywords: 'bad safe ok okay poison poisonous lily lilies cat toxic plants onion garlic paracetamol essential oils can cats eat',
     text: 'Lilies (Lilium and Hemerocallis species) are extremely dangerous to cats: licking pollen or drinking vase water can cause kidney failure. Onions, garlic, chocolate, grapes, alcohol and xylitol are also toxic. Never give cats paracetamol (acetaminophen) or dog flea treatments containing permethrin. Many essential oils are harmful to cats. Any suspected exposure is an emergency.',
   },
   {
