@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactElement } from 'react';
 
 export type Species = 'dog' | 'cat' | 'other';
 
@@ -57,7 +57,7 @@ export type FeatureView =
 export interface Feature {
   title: string;
   description: string;
-  icon: ReactNode;
+  icon: ReactElement<{ className?: string }>;
   view: FeatureView;
   enabled: boolean;
 }
