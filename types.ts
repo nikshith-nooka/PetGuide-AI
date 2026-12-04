@@ -42,7 +42,7 @@ export interface Message {
 
 export interface PetAnalysisDetails {
   breed: string;
-  species: Species;
+  species?: Species; // extra, optional: not part of the original Gemini schema
   estimatedAgeSpan: string;
   commonEatingHabits: string;
   idealLivingConditions: string;
@@ -60,6 +60,26 @@ export interface Feature {
   icon: ReactNode;
   view: FeatureView;
   enabled: boolean;
+}
+
+export interface NutritionPlan {
+  dailyCalories: string;
+  feedingSchedule: string;
+  mealSuggestions: {
+    meal: string;
+    food: string;
+    portion: string;
+  }[];
+  healthySnacks: string[];
+  foodsToAvoid: string[];
+  generalTips: string;
+  disclaimer: string;
+}
+
+export interface Vet {
+  name: string;
+  address?: string;
+  phone?: string;
 }
 
 export interface GroomingGuide {
