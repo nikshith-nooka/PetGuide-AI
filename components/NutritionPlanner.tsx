@@ -1,11 +1,14 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
 import { Pet, NutritionPlan } from '../types';
 import { DownloadIcon } from './icons/ActionIcons';
-import { PageHeader } from './ui';
+import { PageHeader, useToast } from './ui';
 import { NutritionIcon } from './icons/FeatureIcons';
 import { SparklesIcon } from './icons/SparklesIcon';
 import { buildNutritionPlan } from '../lib/offline';
-import { DEFAULT_KCAL_PER_CUP, TOXIC_FOODS, type Activity, type Goal, type LifeStage } from '../lib/nutrition';
+import { DEFAULT_KCAL_PER_CUP, TOXIC_FOODS, nutritionPlan, type Activity, type Goal, type LifeStage, type NutritionInput } from '../lib/nutrition';
+import { create, db, logActivity } from '../lib/db';
+import { lifeStageOf } from '../lib/schema';
 
 interface NutritionPlannerProps {
   pet: Pet;
@@ -27,25 +30,56 @@ export const NutritionPlanner: React.FC<NutritionPlannerProps> = ({ pet, onBack 
   const [weight, setWeight] = useState('');
   const [unit, setUnit] = useState<'kg' | 'lb'>('kg');
   const [target, setTarget] = useState('');
-  const [lifeStage, setLifeStage] = useState<LifeStage>('adult');
-  const [neutered, setNeutered] = useState(true);
+  const [lifeStage, setLifeStage] = useState<LifeStage>(() => lifeStageOf(pet.species, pet.birthDate) ?? 'adult');
+  const [neutered, setNeutered] = useState(pet.neutered ?? true);
   const [activity, setActivity] = useState<Activity>('normal');
   const [goal, setGoal] = useState<Goal>('maintain');
   const [kcalPerCup, setKcalPerCup] = useState('');
   const [plan, setPlan] = useState<NutritionPlan | null>(null);
+  const [input, setInput] = useState<NutritionInput | null>(null);
+  const [saved, setSaved] = useState(false);
+  const toast = useToast();
+
+  // Prefill from the profile: latest logged weight, life stage from the birthday, neuter status.
+  const latest = useLiveQuery(() => db.t('weights').where('[petId+date]').between([pet.id, ''], [pet.id, '￿']).last(), [pet.id]);
+  const lastPlan = useLiveQuery(() => db.t('plans').where('petId').equals(pet.id).reverse().sortBy('createdAt').then(r => r[0] ?? null), [pet.id]);
+  const prefilled = useRef(false);
+  useEffect(() => {
+    if (latest && !prefilled.current && !weight) { setWeight(String(latest.kg)); setUnit('kg'); }
+    if (latest !== undefined) prefilled.current = true;
+  }, [latest, weight]);
 
   const toKg = (v: string) => (unit === 'lb' ? parseFloat(v) * 0.4536 : parseFloat(v));
   const weightKg = toKg(weight);
   const valid = weightKg > 0 && weightKg < 120;
+  const [touched, setTouched] = useState(false);
+  const weightError = touched && !valid ? (weight ? 'Enter a weight between 0 and 120 kg (265 lb).' : 'Enter the current weight.') : undefined;
 
   const generatePlan = (e: React.FormEvent) => {
     e.preventDefault();
+    setTouched(true);
     if (!valid) return;
-    setPlan(buildNutritionPlan({
+    const i: NutritionInput = {
       species, weightKg, lifeStage, neutered, activity, goal,
       targetKg: goal === 'lose' && toKg(target) > 0 ? toKg(target) : undefined,
       kcalPerCup: parseFloat(kcalPerCup) > 0 ? parseFloat(kcalPerCup) : DEFAULT_KCAL_PER_CUP[species],
-    }));
+    };
+    setInput(i);
+    setSaved(false);
+    setPlan(buildNutritionPlan(i));
+  };
+
+  const savePlan = async () => {
+    if (!plan || !input) return;
+    try {
+      const kcal = nutritionPlan(input).dailyKcal;
+      await create('plans', { petId: pet.id, kcalPerDay: kcal, summary: `${plan.dailyCalories}. ${plan.feedingSchedule}`.slice(0, 500), input: { ...input } });
+      await logActivity('Nutrition plan', `${kcal} kcal a day`, pet.id);
+      setSaved(true);
+      toast({ title: 'Plan saved', detail: `Saved to ${pet.name}'s profile.`, tone: 'success' });
+    } catch (e) {
+      toast({ title: 'Could not save the plan', detail: (e as Error).message, tone: 'warning' });
+    }
   };
 
   const handleDownload = () => {
@@ -109,12 +143,16 @@ ${plan.disclaimer}
           <div className="sm:col-span-2">
             <span className={label}>Current weight</span>
             <div className="flex gap-2">
-              <input type="number" min="0" step="0.1" required value={weight} onChange={e => setWeight(e.target.value)} className={field} placeholder="e.g. 12" aria-label="Current weight" />
+              <input type="number" min="0" step="0.1" inputMode="decimal" value={weight} onChange={e => setWeight(e.target.value)} onBlur={() => setTouched(true)}
+                className={`${field} ${weightError ? '!border-red-400' : ''}`} placeholder="e.g. 12" aria-label="Current weight"
+                aria-invalid={!!weightError || undefined} aria-describedby={weightError ? 'weight-err' : 'weight-hint'} />
               <select value={unit} onChange={e => setUnit(e.target.value as 'kg' | 'lb')} className={`${field.replace('w-full', '')} w-24 shrink-0`} aria-label="Weight unit">
                 <option value="kg">kg</option>
                 <option value="lb">lb</option>
               </select>
             </div>
+            {weightError ? <p id="weight-err" className="mt-1.5 text-sm text-red-700">{weightError}</p>
+              : <p id="weight-hint" className="mt-1.5 text-xs text-slate-500">{latest ? `From ${pet.name}'s last weigh-in on ${latest.date}.` : 'Log weights on the profile to fill this in automatically.'}</p>}
           </div>
           <label className={label}>Life stage
             <select value={lifeStage} onChange={e => setLifeStage(e.target.value as LifeStage)} className={field}>
@@ -151,7 +189,7 @@ ${plan.disclaimer}
           <label className={label}>Food energy, kcal per cup
             <input type="number" min="0" value={kcalPerCup} onChange={e => setKcalPerCup(e.target.value)} className={field} placeholder={`${DEFAULT_KCAL_PER_CUP[species]} if unknown`} />
           </label>
-          <button type="submit" disabled={!valid} className="sm:col-span-2 h-12 rounded-xl bg-indigo-600 text-white font-semibold hover:bg-indigo-700 disabled:opacity-50 transition flex items-center justify-center gap-2">
+          <button type="submit" className="sm:col-span-2 h-12 rounded-xl bg-indigo-600 text-white font-semibold hover:bg-indigo-700 disabled:opacity-50 transition flex items-center justify-center gap-2">
             <SparklesIcon className="w-5 h-5" />
             {plan ? 'Recalculate' : 'Calculate plan'}
           </button>
@@ -163,6 +201,12 @@ ${plan.disclaimer}
               <p className="font-semibold text-slate-800">Enter {pet.name}'s weight to see a plan</p>
               <p className="text-sm text-slate-500 mt-1">You'll get daily calories, cups per meal, snacks and foods to avoid.</p>
             </div>
+            {lastPlan && (
+              <InfoCard title="Last saved plan">
+                <p>{lastPlan.summary}</p>
+                <p className="text-xs text-slate-500 mt-1">Saved {new Date(lastPlan.createdAt).toLocaleDateString()}</p>
+              </InfoCard>
+            )}
             <InfoCard title={`Foods that are toxic to ${species}s`}>
               <div className="flex flex-wrap gap-2">{TOXIC_FOODS[species].map(f => <span key={f} className="px-3 py-1 rounded-full bg-red-50 border border-red-200 text-red-800">{f}</span>)}</div>
             </InfoCard>
@@ -197,9 +241,14 @@ ${plan.disclaimer}
             </details>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-xs text-slate-500 max-w-md">{plan.disclaimer}</p>
-              <button onClick={handleDownload} className="h-11 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold inline-flex items-center gap-2 transition">
-                <DownloadIcon className="w-5 h-5" /> Download plan
-              </button>
+              <div className="flex flex-wrap gap-2">
+                <button onClick={savePlan} disabled={saved} className="h-11 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold transition disabled:opacity-60">
+                  {saved ? 'Saved to profile' : 'Save to profile'}
+                </button>
+                <button onClick={handleDownload} className="h-11 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold inline-flex items-center gap-2 transition">
+                  <DownloadIcon className="w-5 h-5" /> Download plan
+                </button>
+              </div>
             </div>
           </div>
         )}
