@@ -10,9 +10,10 @@ file stops the run, so a retrain can only ever start from the exact bytes the re
 Writes ml/data/processed/<task>/{images/, train.csv, val.csv, test.csv} and ml/reports/data_report.md.
 
   breeds    official Oxford-IIIT trainval -> 85/15 stratified train/val; official test split kept as test.
-  skin      exact duplicates dropped (md5). Roboflow augmentations (`X_png.rf.<hash>.jpg`) are grouped by
-            their source name, and images within pHash distance 4 join the same group, so copies of
-            one photo never straddle train and test. Then a stratified *group* split 70/15/15.
+  skin      exact duplicates dropped (md5); colour-tinted non-photo frames excluded (see tinted()).
+            Roboflow augmentations (`X_png.rf.<hash>.jpg`) are grouped by their source name, and images within pHash distance 4 join the same group, so copies of
+            one photo never straddle train and test. Then a stratified *group* split 60/20/20 (models are
+            selected by group k-fold CV on train+val; the 20% test split is touched once).
   symptoms  exact duplicate sentences dropped, stratified 70/15/15 by condition.
 
 User feedback (the app's "Data & Model" export) is only ever added to *train*, so test numbers stay
@@ -80,6 +81,20 @@ def save_image(img, path):
 PHASH_MAX = 4  # Hamming distance at or below which two images count as copies of one photo
 
 
+def tinted(img):
+    """True for the dataset's colour-filtered video-style frames: one flat, saturated vertical bar on BOTH the left
+    and right edges around a monochrome (red/green/blue/orange) picture. ~35% of the skin set; not real photos."""
+    small = img.convert("RGB").resize((128, 128))
+    rgb = np.asarray(small, dtype=np.float32)
+    sat = np.asarray(small.convert("HSV"), dtype=np.float32)[..., 1]
+    sides = set()
+    for x in [*range(0, 14), *range(114, 128)]:
+        col = rgb[:, x]
+        if col.max(1).mean() >= 60 and sat[:, x].mean() > 50 and col.std(0).mean() < 10:
+            sides.add(x < 64)
+    return len(sides) == 2
+
+
 def phash(img):
     """64-bit perceptual hash (DCT of the grey image): survives re-encoding, resizing and colour/hue shifts."""
     return int(str(imagehash.phash(img.convert("RGB"))), 16)
@@ -134,8 +149,17 @@ def skin(report):
             seen.add(md5)
             img = Image.open(f)
             source = f.name.split(".rf.")[0] if ".rf." in f.name else f.stem
-            rows.append({"src": f, "label": cls_dir.name, "group": f"{cls_dir.name}/{source}", "ph": phash(img)})
+            rows.append({"src": f, "label": cls_dir.name, "group": f"{cls_dir.name}/{source}", "ph": phash(img),
+                         "tinted": tinted(img)})
     df = pd.DataFrame(rows)
+    # The colour-tinted frames are excluded: they are not photos a user would take, they come in families of the
+    # same frame in ~10 tints (leakage pHash cannot see, because the tint changes luminance), and they cluster
+    # in Fungal/Healthy, which lets a model score by tint. Listed in excluded.csv for transparency.
+    (OUT / "skin").mkdir(parents=True, exist_ok=True)
+    df[df.tinted].assign(src=lambda d: d.src.map(lambda x: str(Path(x).relative_to(RAW))))[["src", "label"]].to_csv(
+        OUT / "skin" / "excluded_tinted.csv", index=False)
+    excluded = df[df.tinted].label.value_counts().to_dict()
+    df = df[~df.tinted].reset_index(drop=True)
     # union groups with near-identical pHash (same photo re-saved, resized or hue-shifted under another name)
     parent = {g: g for g in df.group}
 
@@ -153,8 +177,9 @@ def skin(report):
                 parent[find(df.group[j])] = find(df.group[i])
     df["group"] = df.group.map(find)
 
-    # 70/15/15 stratified group split: 7 folds of ~14%, hold out fold 0 as test, fold 1 as val
-    sgkf = StratifiedGroupKFold(n_splits=7, shuffle=True, random_state=SEED)
+    # 60/20/20 stratified group split: 5 folds of ~20%, hold out fold 0 as test, fold 1 as val. The set is small
+    # (~250 photos, ~160 sources), so test gets 20% rather than 15% to keep its estimate less noisy.
+    sgkf = StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=SEED)
     df["split"] = "train"
     folds = list(sgkf.split(df, df.label, df.group))
     df.loc[df.index[folds[0][1]], "split"] = "test"
@@ -171,7 +196,8 @@ def skin(report):
     out = df[["path", "label", "group", "split"]]
     write_splits("skin", out, report)
     report.append(
-        f"Skin cleaning: {dupes} exact duplicate files dropped; {df.group.nunique()} source groups "
+        f"Skin cleaning: {dupes} exact duplicate files dropped; {sum(excluded.values())} colour-tinted frames excluded "
+        f"{excluded} (list: data/processed/skin/excluded_tinted.csv); {df.group.nunique()} source groups "
         f"(Roboflow copies + {near_dupes} pHash <= {PHASH_MAX} pairs merged, labels may differ); no group appears in more than one split.\n\n"
     )
     return out
