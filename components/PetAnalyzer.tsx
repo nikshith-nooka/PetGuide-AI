@@ -196,7 +196,7 @@ export const PetAnalyzer: React.FC<PetAnalyzerProps> = ({ onAnalysisComplete, on
 
   return (
     <div
-      className="w-full h-screen flex flex-col text-white overflow-hidden"
+      className="light-scope w-full h-screen flex flex-col text-white overflow-hidden"
       onDragEnter={handleDragEnter}
       onDragLeave={handleDragLeave}
       onDragOver={stop}
