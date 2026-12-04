@@ -29,7 +29,7 @@ const AccordionItem: React.FC<{ guide: GroomingGuide; isOpen: boolean; onClick: 
         <ChevronDownIcon className={`w-5 h-5 shrink-0 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
       </button>
     </h2>
-    <div className={`p-5 border-t border-slate-200 bg-white ${isOpen ? '' : 'hidden'}`}>
+    <div className={`p-5 border-t border-slate-200 bg-surface ${isOpen ? '' : 'hidden'}`}>
       <div className="text-sm text-slate-600 space-y-4">
         <p className="whitespace-pre-wrap">{guide.guide}</p>
         {guide.tools.length > 0 && (
@@ -61,13 +61,13 @@ export const GroomingGuides: React.FC<GroomingGuidesProps> = ({ pet, onBack }) =
         </button>
       </header>
 
-      <div className="animate-fade-in bg-white shadow-lg rounded-2xl overflow-hidden border border-slate-200">
+      <div className="animate-fade-in bg-surface shadow-lg rounded-2xl overflow-hidden border border-slate-200">
         <div className="p-5 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
           <div>
             <h2 className="text-lg font-bold text-slate-800">Grooming for {pet.name} the {pet.breed}</h2>
             <p className="text-sm text-slate-500">Guides are matched to coat type. Change it if {pet.name}'s coat is different.</p>
           </div>
-          <select value={key ?? ''} onChange={e => { setKey((e.target.value || undefined) as GroomingKey | undefined); setOpenIndex(0); }} className="px-3 py-2 border border-slate-300 rounded-md bg-white text-sm" aria-label="Coat type">
+          <select value={key ?? ''} onChange={e => { setKey((e.target.value || undefined) as GroomingKey | undefined); setOpenIndex(0); }} className="px-3 py-2 border border-slate-300 rounded-md bg-surface text-sm" aria-label="Coat type">
             <option value="">Choose coat / pet type…</option>
             {(Object.keys(COAT_LABELS) as GroomingKey[]).map(k => <option key={k} value={k}>{COAT_LABELS[k]}</option>)}
           </select>
