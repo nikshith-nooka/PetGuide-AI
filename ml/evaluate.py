@@ -136,7 +136,7 @@ if __name__ == "__main__":
         meta_path.write_text(json.dumps(shipped, indent=1) if args.task != "symptoms" else json.dumps(shipped, separators=(",", ":")))
     REPORTS.mkdir(exist_ok=True)
     (REPORTS / f"{name}.json").write_text(json.dumps(res, indent=1))
-    md = [f"# {name}\n\nModel: `{res['model']}`{' (int8)' if res['quantized'] else ''}; test examples: {res['n_test']}\n\n",
+    md = [f"# {name}\n\nModel: `{res['model']}`{' (' + str(res['quantized']) + ')' if res['quantized'] else ''}; test examples: {res['n_test']}\n\n",
           f"| metric | value |\n|---|---|\n| accuracy | {res['accuracy']:.3f} |\n| top-3 accuracy | {res['top3_accuracy']:.3f} |\n| macro F1 | {res['macro_f1']:.3f} |\n"]
     if "unsure_threshold" in res:
         u = res["unsure_threshold"]
