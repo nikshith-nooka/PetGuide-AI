@@ -31,19 +31,15 @@ Cross-split near-duplicate examples (path, path, Hamming distance):
 
 | check | result |
 |---|---|
-| examples | 386 |
+| examples | 249 |
 | corrupt / undecodable images | 0 |
 | exact pixel-duplicate pairs (by split pair) | none |
-| pHash <= 4 near-duplicate pairs (by split pair) | {'train-train': 10, 'test-val': 1, 'test-test': 1} |
+| pHash <= 4 near-duplicate pairs (by split pair) | {'train-train': 1, 'val-val': 1, 'test-test': 1} |
 | unknown / missing labels | 0 / 0 |
 | classes absent from a split | none |
-| class balance max/min per split | {'train': 1.13, 'val': 1.45, 'test': 1.14} |
-| source groups / groups in two splits | 287 / 0 |
+| class balance max/min per split | {'train': 1.64, 'val': 1.55, 'test': 1.67} |
+| source groups / groups in two splits | 162 / 0 |
 | file names naming another class | 4 |
-
-Cross-split near-duplicate examples (path, path, Hamming distance):
-
-- `data/processed/skin/images/Healthy/ec20498f209b.jpg` / `data/processed/skin/images/Healthy/d3e0ddf9489b.jpg` (4)
 
 Skin files whose name suggests a different class (kept as labelled by the dataset author):
 
