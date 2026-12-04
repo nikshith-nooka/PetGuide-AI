@@ -42,7 +42,7 @@ export const WoundAnalysisCard: React.FC<WoundAnalysisCardProps> = ({ analysis, 
           {styles.icon}
           <div>
             <h3 className={`text-base font-bold ${styles.textColor}`}>{styles.title}</h3>
-            <p className="text-slate-600">AI identified the issue as: <span className="font-semibold">{analysis.issueType}</span></p>
+            <p className="text-slate-600">Best match from the on-device model: <span className="font-semibold">{analysis.issueType}</span></p>
           </div>
         </div>
       </div>
@@ -85,10 +85,10 @@ export const WoundAnalysisCard: React.FC<WoundAnalysisCardProps> = ({ analysis, 
             <button
                 onClick={() => onSelectFeature('chatbot')}
                 className="flex-1 flex items-center justify-center gap-2 text-center py-2 px-3 bg-slate-100 text-slate-700 rounded-lg text-sm font-semibold hover:bg-slate-200 transition-colors"
-                aria-label="Ask AI Vet"
+                aria-label="Ask the vet assistant"
             >
                 <ChatBubbleIcon className="w-4 h-4" />
-                Ask AI Vet
+                Ask Vet Assistant
             </button>
             <button
                 onClick={() => onSelectFeature('checker')}
