@@ -131,7 +131,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ pet, now, alerts, onResolv
             </div>
           )}
         </section>
-        <section className="grid grid-cols-4 gap-2 sm:gap-3" aria-label="Quick actions">
+        <section className="grid grid-cols-4 lg:grid-cols-2 gap-2 sm:gap-3" aria-label="Quick actions">
           {quick.map(q => (
             <button key={q.label} onClick={q.onClick}
               className="group rounded-3xl bg-surface border border-slate-200 shadow-soft p-3 sm:p-4 flex flex-col items-center sm:items-start justify-between gap-2 sm:gap-6 sm:min-h-[7.5rem] text-center sm:text-left hover:-translate-y-0.5 hover:shadow-lift active:translate-y-0 active:scale-[.98] transition duration-200">
