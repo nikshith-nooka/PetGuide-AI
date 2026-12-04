@@ -5,7 +5,7 @@ import { SparklesIcon } from './icons/SparklesIcon';
 import { SendIcon } from './icons/SendIcon';
 import { StethoscopeIcon } from './icons/FeatureIcons';
 import { AnalysisCard } from './AnalysisCard';
-import { triage, SymptomModel } from '../lib/symptomModel';
+import { triage, loadSymptomModel, SymptomModel } from '../lib/symptomModel';
 import { addFeedback, addHistory } from '../lib/store';
 import { PageHeader, ModelBadge, ConfirmControl, TypingDots, Chips, Modal, Button, UrgencyChip, EmptyState } from './ui';
 import { create, db } from '../lib/db';
@@ -59,8 +59,7 @@ export const SymptomChecker: React.FC<SymptomCheckerProps> = ({ pet, onBack }) =
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    fetch(`${import.meta.env.BASE_URL}models/symptoms.json`)
-      .then(r => r.json())
+    loadSymptomModel(import.meta.env.BASE_URL)
       .then(setModel)
       .catch(err => {
         console.error('Could not load symptom model', err);
