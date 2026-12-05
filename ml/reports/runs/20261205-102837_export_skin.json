@@ -1,0 +1,30 @@
+{
+ "kind": "export_skin",
+ "time": "20261205-102837",
+ "config": {
+  "task": "skin",
+  "backbone": "dinov2_vitb14",
+  "C": 0.001,
+  "quantize": "int4w"
+ },
+ "metrics": {
+  "max_abs_onnx_vs_torch": 1.919269561767578e-05,
+  "top1_agree_onnx_vs_torch": 1.0,
+  "max_abs_torch_vs_sklearn": 1.5162566276316625e-05,
+  "fp32_excluded_nodes": [
+   "/head/Gemm"
+  ],
+  "val_acc_fp32_onnx": 0.9807692307692307,
+  "val_acc_quant_onnx": 0.9615384615384616,
+  "val_top1_agree_quant_vs_fp32": 0.9807692307692307,
+  "bytes": 56411501
+ },
+ "seed": 42,
+ "versions": {
+  "python": "3.9.6",
+  "torch": "2.8.0",
+  "timm": "1.0.30",
+  "sklearn": "1.6.1",
+  "numpy": "2.0.2"
+ }
+}
