@@ -1,0 +1,44 @@
+{
+ "breeds": {
+  "arch": "dinov2_vits14+linear",
+  "input": [
+   1,
+   3,
+   224,
+   224
+  ],
+  "mb": 23.3,
+  "threads": 1,
+  "session_create_ms": 177,
+  "median_ms": 229,
+  "p90_ms": 230
+ },
+ "breeds_hq": {
+  "arch": "dinov2_vitb14+linear",
+  "input": [
+   1,
+   3,
+   224,
+   224
+  ],
+  "mb": 56.6,
+  "threads": 1,
+  "session_create_ms": 65,
+  "median_ms": 899,
+  "p90_ms": 911
+ },
+ "skin": {
+  "arch": "dinov2_vitb14+linear",
+  "input": [
+   1,
+   3,
+   224,
+   224
+  ],
+  "mb": 56.4,
+  "threads": 1,
+  "session_create_ms": 60,
+  "median_ms": 909,
+  "p90_ms": 916
+ }
+}
