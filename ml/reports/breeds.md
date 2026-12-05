@@ -1,6 +1,6 @@
 # breeds
 
-Model: `dinov2_vits14+linear` (True); test examples: 3669
+Model: `dinov2_vits14+linear` (int8); test examples: 3669
 
 | metric | value |
 |---|---|
