@@ -1,6 +1,6 @@
 {
  "task": "skin",
- "arch": "convnext_tiny",
+ "arch": "dinov2_vitb14+linear",
  "classes": [
   "Bacterial_dermatosis",
   "Fungal_infections",
@@ -25,6 +25,57 @@
   0.225
  ],
  "unsure_below": 0.55,
- "quantized": true,
- "val_acc": 0.4286
+ "quantized": "int4w",
+ "val_acc": null,
+ "cv_acc": [
+  0.6416,
+  0.054
+ ],
+ "test_accuracy": 0.7292,
+ "test": {
+  "n_test": 48,
+  "accuracy": 0.7292,
+  "top3_accuracy": 0.9583,
+  "macro_f1": 0.7223,
+  "confusion_matrix": {
+   "labels": [
+    "Bacterial_dermatosis",
+    "Fungal_infections",
+    "Healthy",
+    "Hypersensitivity_allergic_dermatosis"
+   ],
+   "rows_true_cols_pred": [
+    [
+     5,
+     0,
+     0,
+     4
+    ],
+    [
+     4,
+     7,
+     1,
+     3
+    ],
+    [
+     0,
+     0,
+     9,
+     0
+    ],
+    [
+     0,
+     1,
+     0,
+     14
+    ]
+   ]
+  },
+  "recall": {
+   "Bacterial_dermatosis": 0.5556,
+   "Fungal_infections": 0.4667,
+   "Healthy": 1.0,
+   "Hypersensitivity_allergic_dermatosis": 0.9333
+  }
+ }
 }
