@@ -79,7 +79,7 @@ Service worker (production)               public/sw.js
 
 ### Models are configured by their metadata
 
-The app reads `public/models/breeds.json` and `public/models/skin.json` and uses whatever they describe: class list, input size (`input: [1, 3, H, W]`, so 224 or 384 both work), normalisation `mean`/`std`, centre `crop` fraction and the `unsure_below` threshold. Tensor names come from the ONNX file. A retrained model can be dropped in without code changes.
+The app reads `public/models/breeds.json` (or `breeds_hq.json`) and `public/models/skin.json` and uses whatever they describe: class list, input size (`input: [1, 3, H, W]`, so 224 or 384 both work), normalisation `mean`/`std`, centre `crop` fraction and the `unsure_below` threshold. Tensor names come from the ONNX file. A retrained model can be dropped in without code changes.
 
 How the models were trained and evaluated (datasets, splits, accuracy, confusion matrices, comparison with a hosted model) is in `ml/` and the reports in `ml/reports/`.
 
@@ -110,6 +110,81 @@ public/sw.js            offline cache
 scripts/check.ts        unit checks (npm run check)
 ml/                     training, evaluation and export scripts (Python)
 ```
+
+## Machine learning
+
+All models are trained from public data with the scripts in `ml/`, and run in the browser. Every number
+below was measured: selection used val (breeds) or nested group cross-validation (skin, symptoms), and each
+test split was scored once, after the choice was frozen. The exported files were then scored as the browser
+runs them (`ml/evaluate.py`).
+
+| model file | what it is | size | test accuracy | WASM latency* |
+|---|---|---|---|---|
+| `breeds.onnx` (default) | DINOv2 ViT-S/14 + linear head, int8 | 23 MB | 0.946 (top-3 0.994), 3,669 images | 229 ms |
+| `breeds_hq.onnx` (optional) | DINOv2 ViT-B/14 + linear head, 4-bit weights | 57 MB | 0.952 (top-3 0.997) | 899 ms |
+| `skin.onnx` | DINOv2 ViT-B/14 + linear head, 4-bit weights | 56 MB | 0.729 on 48 photos; nested CV 0.642 +- 0.054 | 909 ms |
+| `symptoms.json` | TF-IDF words + logistic regression | 255 kB | 0.797 (top-3 0.970), 300 sentences | plain TS |
+| `symptoms_v2.json` | TF-IDF words + char n-grams + linear SVM | 1.45 MB | 0.833 (top-3 0.973) | plain TS |
+
+\* Median of 20 runs with the app's own `onnxruntime-web` WASM build, single-threaded, desktop Apple
+silicon (`node ml/bench_latency.mjs`). The previous EfficientNet-B0 breed model ran in 28 ms at 0.923 test
+accuracy. The new default trades about 0.2 s per photo for +2.3 points. Phones will be slower.
+
+**Oxford-IIIT Pet benchmark, published numbers vs ours.** Ours are linear probes on frozen features, test
+mean per-class accuracy, fp32.
+
+| model | setup | published | ours |
+|---|---|---|---|
+| ResNet-50 | fine-tuned (Kornblith et al. 2019, Table I.1) | 92.5 | - |
+| EfficientNet-B4 / B6 | fine-tuned (Tan & Le 2019, Table 5) | 94.8 / 95.4 | - |
+| ViT-B/16, ImageNet-21k | fine-tuned at 384 (Dosovitskiy et al. 2021, Table 5) | 94.4 | - |
+| BiT-L (JFT-300M) | fine-tuned (Kolesnikov et al. 2020) | 96.6 | - |
+| ViT-H/14 (JFT-300M) | fine-tuned (Dosovitskiy et al. 2021, Table 2) | 97.6 | - |
+| CLIP ViT-L/14@336 | linear probe (Radford et al. 2021, Table 10) | 95.1 | 94.3 |
+| DINOv2 ViT-S/14 | linear probe (Oquab et al. 2023, Table 8) | 95.1 | 94.6 |
+| DINOv2 ViT-B/14 | linear probe | 96.2 | 95.7 |
+| DINOv2 ViT-L/14 | linear probe | 96.6 | 95.9 |
+| DINOv2 ViT-g/14 | linear probe | 96.7 | 96.3 |
+
+- Our probes are 0.4 to 0.8 points below the published probes for the same backbones. They are above the
+  published fine-tuned ResNet, EfficientNet and ViT-B/16 (IN-21k) results.
+- They do not reach the JFT-pretrained ViT-H, ViT-L or BiT-L models, which are not publicly available.
+- Metric definitions differ slightly between papers (top-1 vs mean per-class); Pets is close to balanced, so
+  the two differ by under 0.1 point for our models.
+- Details are in [`ml/model_cards/`](ml/model_cards), and the datasets, licences and provenance in
+  [`ml/DATASETS.md`](ml/DATASETS.md) and [`LICENSE-DATA.md`](LICENSE-DATA.md).
+
+**Pipeline** (`bash ml/run_pipeline.sh` runs all of it):
+
+1. `download_data.py` downloads the datasets at pinned Hugging Face commits.
+2. `preprocess.py` verifies every raw file against `ml/data_manifest.json` (SHA-256), cleans the data and
+   makes leak-free splits.
+3. `check_data.py` checks for corrupt images, label problems, class balance, exact and pHash
+   near-duplicates across splits, and group leakage. It fails on hard errors.
+4. `compare_symptoms.py` and `train_symptoms.py` build the text models.
+5. `probe.py extract | select | test | export` builds the image models: frozen-feature extraction, selection
+   on val/CV, one test pass, then ONNX export with PyTorch parity and quantised-accuracy checks.
+6. `evaluate.py` scores the shipped files. `bench_latency.mjs` measures latency.
+
+Seeds are fixed and package versions are pinned in `ml/requirements.txt`. Each selection, test and export
+writes its config and metrics to `ml/reports/runs/`.
+
+**Retraining with your corrections.**
+
+1. In the app, open *Data & model* and export your confirmed and corrected labels
+   (`petguide-feedback.json`).
+2. Run `FEEDBACK=path/to/petguide-feedback.json SKIP_DOWNLOAD=1 bash ml/run_pipeline.sh`.
+3. Feedback items are added to the training split only, so test numbers stay comparable between retrains.
+   Labels outside a model's classes (a rabbit, say) are skipped and counted in `ml/reports/data_report.md`.
+4. Review the new reports. If you are happy with them, commit `public/models/`.
+
+**Known weaknesses.**
+
+- The skin data is small: 249 photos after removing 137 multispectral frames that leaked across splits, and
+  its 48-photo test set swings by 2 points per photo.
+- The skin model's perfect "Healthy" recall probably reflects whole-dog photos vs close-ups.
+- The symptom text is LLM-generated.
+- Oxford-IIIT Pet's official split has 21 test/train near-duplicate pairs.
 
 ## Privacy
 
