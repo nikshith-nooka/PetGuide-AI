@@ -26,7 +26,7 @@ interface ModelInfo {
   arch?: string;
   type?: string;
   classes: string[];
-  quantized?: boolean;
+  quantized?: boolean | string;
   test_accuracy?: number;
   test?: TestReport;
   /** Optional comparison rows written by the training scripts, e.g. one per backbone. Rendered generically. */
@@ -170,7 +170,7 @@ export const DataAndModel: React.FC<DataAndModelProps> = ({ onBack }) => {
             : <div className="w-28 h-28 rounded-full border-8 border-slate-100 grid place-items-center text-xs text-slate-500 text-center p-2">Not evaluated yet</div>}
           <div className="flex-1 min-w-0">
             <p className="text-sm text-slate-500">{sel.what}</p>
-            <p className="font-semibold text-slate-900 mt-0.5">{m ? `${m.arch ?? m.type ?? 'model'}${m.quantized ? ', int8 quantised' : ''}` : 'Loading…'}</p>
+            <p className="font-semibold text-slate-900 mt-0.5">{m ? `${m.arch ?? m.type ?? 'model'}${m.quantized ? `, ${m.quantized === 'int4w' ? '4-bit weights' : 'int8 quantised'}` : ''}` : 'Loading…'}</p>
             {!t && m?.test_accuracy != null && <p className="mt-2 text-sm text-slate-500">Test accuracy only; a per-class breakdown isn't bundled with this model.</p>}
             {t && (
               <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-4">
