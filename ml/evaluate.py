@@ -133,6 +133,9 @@ if __name__ == "__main__":
         meta_path = MODELS / f"{model}.json"
         shipped = json.loads(meta_path.read_text())
         shipped["test_accuracy"] = res["accuracy"]
+        # the Data & Model screen draws these; keep them small (no per-example data)
+        shipped["test"] = {k: res[k] for k in ("n_test", "accuracy", "top3_accuracy", "macro_f1", "confusion_matrix")}
+        shipped["test"]["recall"] = {c: r["recall"] for c, r in res["per_class"].items()}
         meta_path.write_text(json.dumps(shipped, indent=1) if args.task != "symptoms" else json.dumps(shipped, separators=(",", ":")))
     REPORTS.mkdir(exist_ok=True)
     (REPORTS / f"{name}.json").write_text(json.dumps(res, indent=1))
