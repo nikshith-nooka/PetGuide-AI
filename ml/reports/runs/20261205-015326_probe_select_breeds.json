@@ -1,0 +1,54 @@
+{
+ "kind": "probe_select_breeds",
+ "time": "20261205-015326",
+ "config": {
+  "task": "breeds",
+  "C_grid": [
+   0.001,
+   0.003,
+   0.01,
+   0.03,
+   0.1,
+   0.3,
+   1.0,
+   3.0
+  ],
+  "backbones": [
+   "dinov2_vits14",
+   "dinov2_vitb14",
+   "dinov2_vitl14",
+   "dinov2_vitg14",
+   "clip_vitl14_336"
+  ]
+ },
+ "metrics": {
+  "dinov2_vits14": {
+   "C": 0.01,
+   "val_acc": 0.9583333333333334
+  },
+  "dinov2_vitb14": {
+   "C": 0.01,
+   "val_acc": 0.9692028985507246
+  },
+  "dinov2_vitl14": {
+   "C": 0.001,
+   "val_acc": 0.9728260869565217
+  },
+  "dinov2_vitg14": {
+   "C": 0.003,
+   "val_acc": 0.9728260869565217
+  },
+  "clip_vitl14_336": {
+   "C": 0.001,
+   "val_acc": 0.9601449275362319
+  }
+ },
+ "seed": 42,
+ "versions": {
+  "python": "3.9.6",
+  "torch": "2.8.0",
+  "timm": "1.0.30",
+  "sklearn": "1.6.1",
+  "numpy": "2.0.2"
+ }
+}
