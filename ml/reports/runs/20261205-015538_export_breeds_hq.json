@@ -1,0 +1,25 @@
+{
+ "kind": "export_breeds_hq",
+ "time": "20261205-015538",
+ "config": {
+  "task": "breeds",
+  "backbone": "dinov2_vitb14",
+  "C": 0.01,
+  "quantize": true
+ },
+ "metrics": {
+  "max_abs_onnx_vs_torch": 3.24249267578125e-05,
+  "top1_agree_onnx_vs_torch": 1.0,
+  "max_abs_torch_vs_sklearn": 2.812091701187569e-05,
+  "top1_agree_int8_vs_fp32": 0.28125,
+  "bytes": 88405319
+ },
+ "seed": 42,
+ "versions": {
+  "python": "3.9.6",
+  "torch": "2.8.0",
+  "timm": "1.0.30",
+  "sklearn": "1.6.1",
+  "numpy": "2.0.2"
+ }
+}
