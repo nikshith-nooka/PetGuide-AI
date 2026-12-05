@@ -1,0 +1,33 @@
+{
+ "kind": "probe_select_skin",
+ "time": "20261204-225237",
+ "config": {
+  "task": "skin",
+  "C_grid": [
+   0.01,
+   0.03,
+   0.1,
+   0.3,
+   1.0,
+   3.0
+  ],
+  "backbones": [
+   "dinov2_vits14"
+  ]
+ },
+ "metrics": {
+  "dinov2_vits14": {
+   "nested_cv_acc_mean": 0.6188357022873546,
+   "nested_cv_acc_std": 0.047888356795250386,
+   "C": 0.03
+  }
+ },
+ "seed": 42,
+ "versions": {
+  "python": "3.9.6",
+  "torch": "2.8.0",
+  "timm": "1.0.30",
+  "sklearn": "1.6.1",
+  "numpy": "2.0.2"
+ }
+}
