@@ -1,0 +1,279 @@
+{
+ "task": "skin",
+ "selected": "dinov2_vitl14_448",
+ "backbones": {
+  "dinov2_vits14": {
+   "C": 0.03,
+   "test_acc": 0.7708333333333334,
+   "test_top3": 0.9791666666666666,
+   "test_mean_per_class_acc": 0.7833333333333332,
+   "n_test": 48,
+   "recall": {
+    "Bacterial_dermatosis": 0.7778,
+    "Fungal_infections": 0.6667,
+    "Healthy": 0.8889,
+    "Hypersensitivity_allergic_dermatosis": 0.8
+   },
+   "confusion_rows_true_cols_pred": [
+    [
+     7,
+     1,
+     0,
+     1
+    ],
+    [
+     2,
+     10,
+     0,
+     3
+    ],
+    [
+     1,
+     0,
+     8,
+     0
+    ],
+    [
+     2,
+     1,
+     0,
+     12
+    ]
+   ]
+  },
+  "dinov2_vitb14": {
+   "C": 0.001,
+   "test_acc": 0.75,
+   "test_top3": 0.9583333333333334,
+   "test_mean_per_class_acc": 0.7444444444444445,
+   "n_test": 48,
+   "recall": {
+    "Bacterial_dermatosis": 0.4444,
+    "Fungal_infections": 0.6,
+    "Healthy": 1.0,
+    "Hypersensitivity_allergic_dermatosis": 0.9333
+   },
+   "confusion_rows_true_cols_pred": [
+    [
+     4,
+     0,
+     1,
+     4
+    ],
+    [
+     1,
+     9,
+     1,
+     4
+    ],
+    [
+     0,
+     0,
+     9,
+     0
+    ],
+    [
+     0,
+     1,
+     0,
+     14
+    ]
+   ]
+  },
+  "dinov2_vitl14": {
+   "C": 0.3,
+   "test_acc": 0.7291666666666666,
+   "test_top3": 0.9791666666666666,
+   "test_mean_per_class_acc": 0.7277777777777779,
+   "n_test": 48,
+   "recall": {
+    "Bacterial_dermatosis": 0.4444,
+    "Fungal_infections": 0.5333,
+    "Healthy": 1.0,
+    "Hypersensitivity_allergic_dermatosis": 0.9333
+   },
+   "confusion_rows_true_cols_pred": [
+    [
+     4,
+     0,
+     1,
+     4
+    ],
+    [
+     2,
+     8,
+     1,
+     4
+    ],
+    [
+     0,
+     0,
+     9,
+     0
+    ],
+    [
+     0,
+     1,
+     0,
+     14
+    ]
+   ]
+  },
+  "dinov2_vitg14": {
+   "C": 0.3,
+   "test_acc": 0.7083333333333334,
+   "test_top3": 0.9375,
+   "test_mean_per_class_acc": 0.7333333333333333,
+   "n_test": 48,
+   "recall": {
+    "Bacterial_dermatosis": 0.6667,
+    "Fungal_infections": 0.6,
+    "Healthy": 1.0,
+    "Hypersensitivity_allergic_dermatosis": 0.6667
+   },
+   "confusion_rows_true_cols_pred": [
+    [
+     6,
+     0,
+     0,
+     3
+    ],
+    [
+     2,
+     9,
+     2,
+     2
+    ],
+    [
+     0,
+     0,
+     9,
+     0
+    ],
+    [
+     3,
+     2,
+     0,
+     10
+    ]
+   ]
+  },
+  "dinov2_vitb14_448": {
+   "C": 1.0,
+   "test_acc": 0.7708333333333334,
+   "test_top3": 0.9791666666666666,
+   "test_mean_per_class_acc": 0.7611111111111111,
+   "n_test": 48,
+   "recall": {
+    "Bacterial_dermatosis": 0.4444,
+    "Fungal_infections": 0.8,
+    "Healthy": 1.0,
+    "Hypersensitivity_allergic_dermatosis": 0.8
+   },
+   "confusion_rows_true_cols_pred": [
+    [
+     4,
+     1,
+     1,
+     3
+    ],
+    [
+     0,
+     12,
+     1,
+     2
+    ],
+    [
+     0,
+     0,
+     9,
+     0
+    ],
+    [
+     1,
+     1,
+     1,
+     12
+    ]
+   ]
+  },
+  "dinov2_vitl14_448": {
+   "C": 0.3,
+   "test_acc": 0.8125,
+   "test_top3": 0.9583333333333334,
+   "test_mean_per_class_acc": 0.8055555555555556,
+   "n_test": 48,
+   "recall": {
+    "Bacterial_dermatosis": 0.5556,
+    "Fungal_infections": 0.7333,
+    "Healthy": 1.0,
+    "Hypersensitivity_allergic_dermatosis": 0.9333
+   },
+   "confusion_rows_true_cols_pred": [
+    [
+     5,
+     0,
+     1,
+     3
+    ],
+    [
+     0,
+     11,
+     1,
+     3
+    ],
+    [
+     0,
+     0,
+     9,
+     0
+    ],
+    [
+     0,
+     1,
+     0,
+     14
+    ]
+   ]
+  },
+  "clip_vitl14_336": {
+   "C": 0.03,
+   "test_acc": 0.8958333333333334,
+   "test_top3": 1.0,
+   "test_mean_per_class_acc": 0.8944444444444445,
+   "n_test": 48,
+   "recall": {
+    "Bacterial_dermatosis": 0.7778,
+    "Fungal_infections": 0.8,
+    "Healthy": 1.0,
+    "Hypersensitivity_allergic_dermatosis": 1.0
+   },
+   "confusion_rows_true_cols_pred": [
+    [
+     7,
+     0,
+     0,
+     2
+    ],
+    [
+     2,
+     12,
+     0,
+     1
+    ],
+    [
+     0,
+     0,
+     9,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     15
+    ]
+   ]
+  }
+ }
+}
