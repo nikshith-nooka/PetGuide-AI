@@ -40,7 +40,7 @@ retrain with your own feedback export (see the README).
   - We cannot verify a licence for these, so treat the skin model as research/demo use only.
 - Cleaning in `ml/preprocess.py`:
   1. Exact duplicates are dropped (md5).
-  2. **The 137 multispectral frames are excluded** (138 matched by hash, one of them an exact duplicate). A phone camera never produces these images. They come in families of one frame in about 10 colour bands, which perceptual hashing cannot link, so they leak across splits. They also sit mostly in Fungal and Healthy, so a model can score on them by colour band alone. The list is written to `data/processed/skin/excluded_tinted.csv`. `ml/skin_extra_data.py` measures whether adding them back to training helps (see `ml/reports/skin_extra_data.json`).
+  2. **137 multispectral frames are excluded.** `tinted()` in preprocess.py detects them by the flat colour bars on both edges. Separately, a hash comparison found 138 files byte-identical to the Mendeley set. The two lists were not reconciled file by file, and a visual check of the detector found about 2 false positives (ordinary photos on a blue background). A phone camera never produces these images. They come in families of one frame in about 10 colour bands, which perceptual hashing cannot link, so they leak across splits. They also sit mostly in Fungal and Healthy, so a model can score on them by colour band alone. The list is written to `data/processed/skin/excluded_tinted.csv`. `ml/skin_extra_data.py` measured whether adding them back to training helps. It does not: photo-only nested CV drops from 0.631 +- 0.018 to 0.608 +- 0.062 (DINOv2-L features, `ml/reports/skin_extra_data.json`).
   3. Roboflow copies of the same source photo share a group, and images within pHash Hamming distance 4 are merged into one group.
   4. A stratified **group** split 60/20/20 follows, so no source photo appears in two splits.
 - The result is 249 photos from 162 source groups. `ml/check_data.py` flags 4 files whose original names suggest a different class from their folder. They are kept as labelled and listed in `ml/reports/data_checks.md`.
@@ -48,7 +48,7 @@ retrain with your own feedback export (see the README).
   - The Kaggle "Dog's skin diseases" set and its Hugging Face re-uploads (shrayyyy/vet-derm-dataset and clones, ramoncg/guicon techchallenge). They are a re-exported superset of Pet_disease: 364 of 387 file stems match, so adding them would leak test images. They contain the same scraped and textbook images, so their "Apache-2.0"/"MIT" tags cannot be verified.
   - MediPaw-SkinDerm6 (IEEE DataPort): subscription only, unknown source.
   - Roboflow Universe projects: licences could not be verified.
-  - The rest of the Mendeley set (about 800 more multispectral frames, CC BY 4.0): same image type as the excluded frames, and its label file lists only 62 of 95 dogs. See `ml/reports/skin_extra_data.json` for the measured effect of the 137 frames we already have.
+  - The rest of the Mendeley set (about 800 more multispectral frames, CC BY 4.0): same image type as the excluded frames, and its label file lists only 62 of 95 dogs. Adding the 137 frames we already have lowered CV (above), so we did not download the rest.
 - Citation for the multispectral frames:
   Hwang, S., et al. (2022). *Classification of pet dog skin diseases using deep learning with images captured from multispectral imaging device.* Mendeley Data, V1. doi:10.17632/5dbht54kw7.1 (CC BY 4.0).
 
