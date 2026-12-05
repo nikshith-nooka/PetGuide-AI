@@ -1,0 +1,53 @@
+{
+ "kind": "probe_test_skin",
+ "time": "20261205-032349",
+ "config": {
+  "task": "skin",
+  "selection": "dinov2_vitl14_448"
+ },
+ "metrics": {
+  "dinov2_vits14": {
+   "test_acc": 0.7708333333333334,
+   "test_top3": 0.9791666666666666,
+   "test_mean_per_class_acc": 0.7833333333333332
+  },
+  "dinov2_vitb14": {
+   "test_acc": 0.75,
+   "test_top3": 0.9583333333333334,
+   "test_mean_per_class_acc": 0.7444444444444445
+  },
+  "dinov2_vitl14": {
+   "test_acc": 0.7291666666666666,
+   "test_top3": 0.9791666666666666,
+   "test_mean_per_class_acc": 0.7277777777777779
+  },
+  "dinov2_vitg14": {
+   "test_acc": 0.7083333333333334,
+   "test_top3": 0.9375,
+   "test_mean_per_class_acc": 0.7333333333333333
+  },
+  "dinov2_vitb14_448": {
+   "test_acc": 0.7708333333333334,
+   "test_top3": 0.9791666666666666,
+   "test_mean_per_class_acc": 0.7611111111111111
+  },
+  "dinov2_vitl14_448": {
+   "test_acc": 0.8125,
+   "test_top3": 0.9583333333333334,
+   "test_mean_per_class_acc": 0.8055555555555556
+  },
+  "clip_vitl14_336": {
+   "test_acc": 0.8958333333333334,
+   "test_top3": 1.0,
+   "test_mean_per_class_acc": 0.8944444444444445
+  }
+ },
+ "seed": 42,
+ "versions": {
+  "python": "3.9.6",
+  "torch": "2.8.0",
+  "timm": "1.0.30",
+  "sklearn": "1.6.1",
+  "numpy": "2.0.2"
+ }
+}
