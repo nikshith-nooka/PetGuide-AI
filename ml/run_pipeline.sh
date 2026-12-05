@@ -21,7 +21,7 @@ BREEDS_BACKBONES="dinov2_vits14 dinov2_vitb14 dinov2_vitl14 clip_vitl14_336 dino
 SKIN_BACKBONES="dinov2_vits14 dinov2_vitb14 dinov2_vitl14 clip_vitl14_336 dinov2_vitg14 dinov2_vitb14_448 dinov2_vitl14_448"
 BREEDS_DEFAULT=dinov2_vits14   # public/models/breeds.*     (fast default)
 BREEDS_HQ=dinov2_vitb14        # public/models/breeds_hq.*  (optional high-accuracy file)
-SKIN_SHIP=dinov2_vitb14        # public/models/skin.*
+SKIN_SHIP=dinov2_vitb14        # public/models/skin.*  (best CV among backbones that fit in 95 MB)
 
 [ -n "${SKIP_DOWNLOAD:-}" ] || $PY ml/download_data.py
 $PY ml/preprocess.py ${FEEDBACK:+--feedback "$FEEDBACK"}   # verifies ml/data_manifest.json first
@@ -42,9 +42,9 @@ $PY ml/skin_extra_data.py --backbone dinov2_vitl14
 $PY ml/probe.py test --task breeds
 $PY ml/probe.py test --task skin
 
-$PY ml/probe.py export --task breeds --backbone $BREEDS_DEFAULT --out breeds --quantize
-$PY ml/probe.py export --task breeds --backbone $BREEDS_HQ --out breeds_hq --quantize
-$PY ml/probe.py export --task skin --backbone $SKIN_SHIP --out skin --quantize
+$PY ml/probe.py export --task breeds --backbone $BREEDS_DEFAULT --out breeds --quantize int8
+$PY ml/probe.py export --task breeds --backbone $BREEDS_HQ --out breeds_hq --quantize int4w
+$PY ml/probe.py export --task skin --backbone $SKIN_SHIP --out skin --quantize int4w
 
 # evaluate the exact files the browser loads (writes test metrics into each JSON)
 $PY ml/evaluate.py --task breeds
