@@ -2,7 +2,7 @@
  "name": "breeds",
  "task": "breeds",
  "model": "dinov2_vits14+linear",
- "quantized": true,
+ "quantized": "int8",
  "n_test": 3669,
  "accuracy": 0.9458,
  "top3_accuracy": 0.9943,
