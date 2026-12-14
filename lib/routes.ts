@@ -1,0 +1,43 @@
+// One URL per screen, with the plain History API (the app is a flat view switch, no router needed).
+// Pure, so `npm run check` can test the route guard under plain node.
+import type { FeatureView } from '../types.ts';
+
+// The intro and sign-in screens sit in front of these (see App.tsx); '/' resolves to the dashboard or onboarding.
+export type View = 'onboarding' | 'dashboard' | FeatureView;
+
+export const PATHS: Record<View, string> = {
+  onboarding: '/add-pet',
+  dashboard: '/dashboard',
+  checker: '/symptom-checker',
+  wound_scanner: '/skin-scanner',
+  chatbot: '/vet-assistant',
+  nutrition: '/nutrition-planner',
+  vet_finder: '/vet-finder',
+  grooming: '/grooming-guides',
+  lost_found: '/lost-and-found',
+  library: '/pet-library',
+  data: '/data-and-model',
+  pet_profile: '/pet-profile',
+  health_log: '/health-log',
+  reminders: '/reminders',
+  settings: '/settings',
+  notifications: '/notifications',
+};
+
+// Old addresses from before onboarding replaced the photo-first profile builder.
+const ALIASES: Record<string, View> = { '/create-profile': 'onboarding', '/profile-result': 'onboarding' };
+
+// pet_profile works without a pet: it's where you load the sample pet or restore a backup (as does settings).
+const NO_PET_NEEDED: View[] = ['onboarding', 'library', 'data', 'pet_profile', 'settings', 'notifications'];
+
+export const viewFromPath = (path: string): View | null => {
+  const p = path.replace(/\/+$/, '') || '/';
+  return ALIASES[p] ?? (Object.keys(PATHS) as View[]).find(v => PATHS[v] === p) ?? null;
+};
+
+/** Where a requested view actually lands, given whether a pet exists. */
+export const resolveView = (v: View | null, hasPet: boolean): View => {
+  if (!v) return hasPet ? 'dashboard' : 'onboarding';
+  if (!hasPet && !NO_PET_NEEDED.includes(v)) return 'onboarding';
+  return v;
+};
