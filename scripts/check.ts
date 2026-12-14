@@ -7,8 +7,10 @@ import { cupsText, nutritionPlan, rer } from '../lib/nutrition.ts';
 import { search } from '../lib/retrieval.ts';
 import { UrgencyLevel } from '../types.ts';
 import * as store from '../lib/db.ts';
-import { ValidationError, ageOf, lifeStageOf, problems, type PetRec } from '../lib/schema.ts';
-import { computeAlerts, lastDoseDue, nextDue, type AlertInput } from '../lib/alerts.ts';
+import { ValidationError, ageOf, fmtKg, lifeStageOf, problems, type PetRec, type ReminderRec, type CarePrefRec } from '../lib/schema.ts';
+import { computeAlerts, groupAlerts, lastDoseDue, nextDue, upcomingReminders, weightTrend, type Alert, type AlertInput } from '../lib/alerts.ts';
+import { carePlan, describe, noteQuote, whatWeKnow, type PlanFacts } from '../lib/carePlan.ts';
+import { BREEDS } from '../data/breeds.ts';
 import { resolveView, viewFromPath } from '../lib/routes.ts';
 import { birthDateFromAge, draftProblems, emptyDraft, petFromDraft, savePetFromDraft, weightKg, UNKNOWN_BREED } from '../lib/onboarding.ts';
 import { careTips, nutritionDefaults, triageContext } from '../lib/personalize.ts';
@@ -96,6 +98,21 @@ assert.equal(cupsText(2), '2 cups');
 // --- retrieval assistant finds the obvious passage
 assert.match(search('how often should I trim my dog\'s nails')[0].doc.topic, /nail/i);
 assert.match(search('is chocolate bad for dogs')[0].doc.topic, /toxic|poison/i);
+// owner words and the pet's species: "threw up" finds the vomiting note, a cat's question isn't answered with dog notes
+assert.equal(search('my cat threw up, what should I do', 3, { species: 'cat' })[0].doc.topic, 'Vomiting and diarrhoea at home');
+assert.equal(search('my dog is chubby what should I do', 3, { species: 'dog' })[0].doc.topic, 'Overweight pets and weight loss');
+assert.equal(search('what foods are poisonous', 3, { species: 'cat' })[0].doc.topic, 'Toxic foods and plants for cats');
+assert.equal(search('what foods are poisonous', 3, { species: 'dog' })[0].doc.topic, 'Toxic foods for dogs');
+
+// --- triage eval set: every emergency description must be escalated (ml/eval/triage_cases.json, scripts/eval_triage.ts)
+{
+  const v2Path = new URL('../public/models/symptoms_v2.json', import.meta.url);
+  const shipped: SymptomModel = existsSync(v2Path) ? JSON.parse(readFileSync(v2Path, 'utf8')) : model;
+  const { cases } = JSON.parse(readFileSync(new URL('../ml/eval/triage_cases.json', import.meta.url), 'utf8')) as { cases: [string, string, 'young' | 'adult' | 'senior', string, string][] };
+  for (const [, , stage, want, text] of cases) {
+    if (want === 'E') assert.equal(triage(shipped, text, { lifeStage: stage }).result.urgencyLevel, UrgencyLevel.Emergency, `red flag missed: ${text}`);
+  }
+}
 
 // --- age and life stage (fixed clock)
 const NOW = new Date(2026, 5, 15, 9, 0); // 15 Jun 2026 09:00 local
@@ -179,6 +196,8 @@ async function dbChecks() {
   await store.create('medications', { petId: rex.id, name: 'Apoquel', dose: '1', times: ['08:00'], everyNDays: 1, start: '2026-01-01' });
   await store.create('vets', { name: 'Paws', phone: '555', petId: rex.id });
   await store.setSetting('currentPetId', rex.id);
+  await store.create('carePrefs', { petId: rex.id, itemId: 'fleas', decision: 'dismissed' });
+  await assert.rejects(store.create('carePrefs', { petId: rex.id, itemId: 'fleas', decision: 'maybe' as 'dismissed' }), ValidationError);
 
   // single delete + undo
   const snap1 = await store.remove('weights', wt.id);
@@ -189,6 +208,11 @@ async function dbChecks() {
   // backup round trip, taken before the cascade
   const backup = await store.exportBackup();
   assert.equal(backup.schemaVersion, store.SCHEMA_VERSION);
+  assert.equal(backup.data.carePrefs?.length, 1, 'care-plan answers are in the backup');
+  // a version-1 backup (before care plans) still restores
+  const v1 = JSON.parse(JSON.stringify(backup));
+  delete v1.data.carePrefs; v1.schemaVersion = 1; v1.checksum = await store.sha256(store.canonical(v1.data));
+  assert.ok((await store.importBackup(v1)).ok, 'version 1 backups are readable');
   const tampered = JSON.parse(JSON.stringify(backup));
   tampered.data.weights[0].kg = 99;
   assert.match((await store.importBackup(tampered)).errors[0], /Checksum/);
@@ -197,7 +221,7 @@ async function dbChecks() {
 
   // cascade delete removes every child, clears the current pet; undo restores all of it
   const snap = await store.deletePet(rex.id);
-  for (const t of ['pets', 'weights', 'medications', 'vets'] as const) assert.equal(await store.db.t(t).count(), 0, t);
+  for (const t of ['pets', 'weights', 'medications', 'vets', 'carePrefs'] as const) assert.equal(await store.db.t(t).count(), 0, t);
   assert.equal(await store.getSetting('currentPetId'), undefined);
   await store.restore(snap);
   assert.equal(await store.db.t('medications').count(), 1);
@@ -280,6 +304,67 @@ assert.ok(careTips(nala, facts, NOW, 20).every(t => !/diagnos(e|is) (of|that) yo
 assert.deepEqual(nutritionDefaults(nala, 4.2, NOW), { species: 'cat', weightKg: 4.2, lifeStage: 'senior', neutered: true, activity: 'low', goal: 'maintain' });
 assert.equal(nutritionDefaults({ ...nala, needs: ['weight'] }, 6, NOW).goal, 'lose');
 assert.deepEqual(triageContext(nala, NOW), { lifeStage: 'senior' });
+
+// --- weight: one formatting rule, and a gentle flag on fast change
+assert.equal(fmtKg(4.08), '4.1 kg');
+assert.equal(fmtKg(4.1), '4.1 kg');
+assert.equal(fmtKg(12), '12.0 kg');
+assert.equal(fmtKg(0.354), '0.35 kg');
+assert.equal(fmtKg(4.08 - 3.6, 4.08), '0.5 kg', 'a difference uses the precision of its weight');
+const wi = (date: string, kg: number) => ({ ...base, id: date, petId: 'p', date, kg });
+assert.equal(weightTrend([wi('2026-06-01', 4.0), wi('2026-06-14', 4.5)])?.fast, true, '12.5% in two weeks');
+assert.equal(weightTrend([wi('2026-05-20', 10), wi('2026-06-14', 9.2)])?.fast, true, '8% loss in 25 days is over 2% a week');
+assert.equal(weightTrend([wi('2026-05-20', 10), wi('2026-06-14', 9.8)])?.fast, false, '2% in 25 days is steady');
+assert.equal(weightTrend([wi('2026-06-14', 10)]), undefined);
+
+// --- notifications centre groups
+{
+  const mk = (id: string, dueAt?: string, level: Alert['level'] = 'info'): Alert => ({ id, level, petId: 'p', title: id, detail: '', dueAt });
+  const at = (h: number, d = 0) => new Date(2026, 5, 15 + d, h, 0).toISOString();
+  const g = groupAlerts([mk('rem:a', at(6)), mk('rem:b', at(8, 0)), mk('vax:c', at(0, 3)), mk('wchg:d'), mk('emg:e', undefined, 'urgent'), mk('rem:f', at(20))], NOW);
+  assert.deepEqual(g.overdue.map(a => a.id), ['rem:a']);
+  assert.deepEqual(g.today.map(a => a.id), ['emg:e', 'wchg:d', 'rem:b', 'rem:f']);
+  assert.deepEqual(g.upcoming.map(a => a.id), ['vax:c']);
+  const rem = (id: string, dueAt: string, done = false) => ({ ...base, id, petId: 'p', title: id, type: 'other', dueAt, repeat: 'none', done }) as ReminderRec;
+  assert.deepEqual(upcomingReminders([rem('soon', at(12, 2)), rem('far', at(12, 9)), rem('past', at(6)), rem('done', at(12, 1), true)], [], NOW).map(a => a.id.split(':')[1]), ['soon']);
+}
+
+// --- care plan: reasons, sources, and the owner's answers change what is shown
+{
+  const luna = { ...base, id: 'luna', name: 'Luna', species: 'cat', breed: 'Persian', birthDate: '2012-03-01', allergies: [], conditions: [], needs: [] } as PetRec;
+  const none: PlanFacts = { weights: [], vaccinations: [], reminders: [], vetVisits: [], medications: 0, hasVet: true };
+  assert.equal(describe(luna, NOW), 'Luna is a 14-year-old Persian cat');
+  const plan = carePlan(luna, none, [], NOW);
+  const senior = plan.find(i => i.id === 'senior-checkup')!;
+  assert.ok(senior && /14-year-old Persian cat/.test(senior.why) && senior.source.label === 'Care note: Senior pet care' && /Twice-yearly/.test(senior.source.quote!), 'a senior cat gets a sourced six-monthly check-up');
+  assert.equal(plan.find(i => i.id === 'coat')?.reminder?.repeat, 'daily', 'a long coat gets daily combing');
+  assert.ok(plan.every(i => i.why && i.source.label), 'every item says why and where from');
+  assert.ok(plan.every(i => !/diagnos(e|is) (of|that) your/i.test(i.why)));
+  // accepted / dismissed answers, and an open matching reminder covers the area
+  const pref = (itemId: string, decision: CarePrefRec['decision'], reminderId?: string) => ({ ...base, id: itemId, petId: 'luna', itemId, decision, reminderId }) as CarePrefRec;
+  const r = (id: string, title: string, dueAt: string, done = false) => ({ ...base, id, petId: 'luna', title, type: 'other', dueAt, repeat: 'none', done }) as ReminderRec;
+  const facts2 = { ...none, reminders: [r('r1', 'Flea and tick treatment for Luna', new Date(2026, 5, 20).toISOString())] };
+  const p2 = carePlan(luna, facts2, [pref('fleas', 'accepted', 'r1'), pref('nails', 'dismissed')], NOW);
+  assert.equal(p2.find(i => i.id === 'fleas')?.status, 'accepted');
+  assert.equal(p2.find(i => i.id === 'nails')?.status, 'dismissed');
+  assert.equal(carePlan(luna, facts2, [], NOW).find(i => i.id === 'worms')?.status, 'covered', 'a flea reminder covers parasite prevention');
+  const dentalVisit = { ...r('dv', 'Vet appointment: dental check', new Date(2026, 5, 20).toISOString()), type: 'vet' as const };
+  assert.equal(carePlan(luna, { ...none, reminders: [dentalVisit] }, [], NOW).find(i => i.id === 'teeth')?.status, 'suggested', 'a dental vet visit is not daily brushing');
+  // completed grooming reminders move grooming down; an overdue one moves it up
+  const doneGroom = [1, 2, 3].map(k => r(`g${k}`, 'Brush Luna', new Date(2026, 5, k).toISOString(), true));
+  assert.match(carePlan(luna, { ...none, reminders: doneGroom }, [], NOW).find(i => i.id === 'coat')!.learned!, /ticked off 3/);
+  const late = carePlan(luna, { ...none, reminders: [r('l', 'Brush Luna', new Date(2026, 5, 1).toISOString())] }, [], NOW).find(i => i.id === 'coat')!;
+  assert.ok(late.learned?.startsWith('Moved up') && late.priority < plan.find(i => i.id === 'coat')!.priority);
+  // an overdue vaccination comes first
+  const vax = { ...base, id: 'v', petId: 'luna', name: 'Cat flu', date: '2025-01-01', nextDue: '2026-01-01' };
+  assert.equal(carePlan(luna, { ...none, vaccinations: [vax] }, [], NOW)[0].id, 'vax-overdue:cat flu');
+  assert.ok(whatWeKnow(luna, facts2, p2, NOW).some(k => k.value.includes('Nail trim')), 'dismissed items are listed');
+  // every citation resolves for every breed, both species, every life stage and an unknown animal
+  for (const b of [...BREEDS.map(b => ({ breed: b.name, species: b.species })), { breed: 'Rabbit', species: 'other' as const }, { breed: 'Mixed or unknown breed', species: 'dog' as const }]) {
+    for (const birthDate of ['2026-04-01', '2022-01-01', '2010-01-01', undefined]) carePlan({ ...luna, ...b, birthDate }, none, [], NOW);
+  }
+  assert.throws(() => noteQuote('Dental care', 'not in the note'), /no sentence/);
+}
 
 // --- journey: account, two pets, records, reminders, recommendations, history, log out and back in
 async function journey() {
