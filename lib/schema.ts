@@ -45,20 +45,22 @@ export interface FeedbackRec extends Base {
 export interface VetRec extends Base { name: string; address?: string; phone?: string; petId?: string }
 export interface PlanRec extends Base { petId: string; kcalPerDay: number; summary: string; input: Record<string, unknown> }
 export interface ActivityRec extends Base { petId?: string; kind: string; summary: string }
+/** The owner's answer to a care-plan item (lib/carePlan.ts): accepted (with the reminder it created) or dismissed. */
+export interface CarePrefRec extends Base { petId: string; itemId: string; decision: 'accepted' | 'dismissed'; reminderId?: string }
 export interface SettingRec { key: string; value: unknown }
 export interface AuditRec { seq?: number; at: string; table: string; recordId: string; op: 'create' | 'update' | 'delete' | 'import' | 'migrate'; summary?: string }
 
 export interface Tables {
   pets: PetRec; weights: WeightRec; meals: MealRec; medications: MedicationRec; vaccinations: VaccinationRec;
   vetVisits: VetVisitRec; reminders: ReminderRec; symptomChecks: SymptomCheckRec; skinScans: ScanRec; breedScans: ScanRec;
-  feedback: FeedbackRec; vets: VetRec; plans: PlanRec; activity: ActivityRec;
+  feedback: FeedbackRec; vets: VetRec; plans: PlanRec; activity: ActivityRec; carePrefs: CarePrefRec;
 }
 export type TableName = keyof Tables;
 export const TABLES: TableName[] = ['pets', 'weights', 'meals', 'medications', 'vaccinations', 'vetVisits', 'reminders',
-  'symptomChecks', 'skinScans', 'breedScans', 'feedback', 'vets', 'plans', 'activity'];
+  'symptomChecks', 'skinScans', 'breedScans', 'feedback', 'vets', 'plans', 'activity', 'carePrefs'];
 /** Tables whose rows belong to a pet (deleted with it). */
 export const PET_CHILDREN: TableName[] = ['weights', 'meals', 'medications', 'vaccinations', 'vetVisits', 'reminders',
-  'symptomChecks', 'skinScans', 'breedScans', 'plans', 'activity'];
+  'symptomChecks', 'skinScans', 'breedScans', 'plans', 'activity', 'carePrefs'];
 
 export class ValidationError extends Error {
   problems: string[];
@@ -188,6 +190,13 @@ export function fieldProblems<T extends TableName>(table: T, r: Partial<Tables[T
       req(nonEmpty(x.summary, 500), 'Summary is required', 'summary');
       break;
     }
+    case 'carePrefs': {
+      const x = r as Partial<CarePrefRec>;
+      req(nonEmpty(x.itemId, 80), 'Care plan item is required', 'itemId');
+      req(x.decision === 'accepted' || x.decision === 'dismissed', 'Decision must be accepted or dismissed', 'decision');
+      req(x.reminderId === undefined || nonEmpty(x.reminderId, 64), 'Reminder id is invalid', 'reminderId');
+      break;
+    }
     case 'activity': {
       const x = r as Partial<ActivityRec>;
       req(nonEmpty(x.kind, 60) && nonEmpty(x.summary, 300), 'Kind and summary are required', 'summary');
@@ -214,6 +223,11 @@ export function ageOf(birthDate: string | undefined, now = new Date()): { years:
   const text = years === 0 ? `${rest} month${rest === 1 ? '' : 's'}` : rest === 0 ? `${years} year${years === 1 ? '' : 's'}` : `${years} yr ${rest} mo`;
   return { years, months: rest, text };
 }
+
+/** One rule for showing a weight everywhere: one decimal, two under 1 kg (so 4.08 kg reads "4.1 kg"). A difference
+ *  takes the precision of the weight it belongs to (`ref`), so 4.1 kg minus 3.6 kg reads "0.5 kg". */
+export const kgDecimals = (kg: number) => (kg < 1 ? 2 : 1);
+export const fmtKg = (kg: number, ref = kg) => `${kg.toFixed(kgDecimals(ref))} kg`;
 
 /** Life stage used by the nutrition calculator. */
 export function lifeStageOf(species: Species, birthDate: string | undefined, now = new Date()): 'young' | 'growing' | 'adult' | 'senior' | undefined {
