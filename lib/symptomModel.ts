@@ -114,6 +114,7 @@ const RED_FLAGS: [string, RegExp][] = [
   ['Snake bite', /snake ?bite|bitten by a snake/],
 ];
 
+const YOUNG_OR_OLD_TEXT = 'Very young or old pet';
 const YELLOW_FLAGS: [string, RegExp][] = [
   ['Blood in stool or urine', /blood\w* (in (the |his |her )?)?(stool|poop|urine|pee|diarrh)|bloody (stool|poop|diarrh|urine)/],
   ['Not eating', /not eating|won'?t eat|refus\w* (to eat|food)|stopped eating|no appetite|loss of appetite/],
@@ -122,7 +123,7 @@ const YELLOW_FLAGS: [string, RegExp][] = [
   ['Lasting more than a day', /\b(\d+|two|three|four|five|several|few) (days|weeks)|for a week|since (yesterday|last week)|over 24 ?h/],
   ['Pain', /\bpain|crying|yelp|whimper|hurts?\b/],
   ['Limping or swelling', /limp|swell|swollen|lump/],
-  ['Very young or old pet', /\bpupp(y|ies)|kitten|senior|elderly|very old/],
+  [YOUNG_OR_OLD_TEXT, /\bpupp(y|ies)|kitten|senior|elderly|very old/],
   ['Fever', /fever|hot to the touch/],
 ];
 
@@ -168,12 +169,17 @@ const RANK = { [UrgencyLevel.HomeCare]: 0, [UrgencyLevel.VetVisitSoon]: 1, [Urge
 const max = (a: UrgencyLevel, b: UrgencyLevel) => (RANK[a] >= RANK[b] ? a : b);
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 
-export function triage(model: SymptomModel, text: string): { result: AnalysisResult; predictions: Prediction[] } {
+/** What the app knows about the pet from its profile. A puppy, kitten or senior pet gets the same
+ *  "very young or old" warning sign as when the owner writes it. */
+export interface TriageContext { lifeStage?: 'young' | 'growing' | 'adult' | 'senior' }
+
+export function triage(model: SymptomModel, text: string, ctx: TriageContext = {}): { result: AnalysisResult; predictions: Prediction[] } {
   const predictions = classify(model, text);
   const top = predictions[0];
   const confident = top.prob >= UNSURE_BELOW;
   const red = findRedFlags(text);
   const yellow = findYellowFlags(text);
+  if ((ctx.lifeStage === 'young' || ctx.lifeStage === 'senior') && !yellow.includes(YOUNG_OR_OLD_TEXT)) yellow.push(`${YOUNG_OR_OLD_TEXT} (from the profile)`);
 
   let urgency: UrgencyLevel = confident ? CARE[top.label].base : UrgencyLevel.VetVisitSoon;
   if (yellow.length) urgency = max(urgency, UrgencyLevel.VetVisitSoon);
@@ -191,8 +197,10 @@ export function triage(model: SymptomModel, text: string): { result: AnalysisRes
   else if (confident) recs.push(CARE[top.label].recs);
   else recs.push('- The description doesn\'t clearly match the five problem areas this offline model knows, so err on the side of caution and ask a vet.\n- Note when it started, what changed, and whether it is getting worse.');
 
+  // When a warning sign raised the urgency, leave out the reassuring "most cases settle" background so nothing
+  // reads as a reason to wait.
   const explanation = [
-    confident ? CARE[top.label].why : '',
+    confident && urgency === CARE[top.label].base ? CARE[top.label].why : '',
     `How this was decided: an on-device text classifier trained on example descriptions of ${model.classes.length} problem areas (${model.classes.join(', ').toLowerCase()}) scored your description; top match ${top.label} at ${pct(top.prob)}.`,
     yellow.length ? `Warning signs noticed: ${yellow.join(', ')}.` : '',
     red.length ? `Emergency rules triggered by: ${red.join(', ')}.` : '',
