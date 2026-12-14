@@ -220,7 +220,8 @@ export async function importBackup(raw: unknown, { dryRun = true } = {}): Promis
   return { ok: true, errors: [], counts };
 }
 
-/** "Delete all my data": the database and every PetGuide key in localStorage. */
+/** "Delete all my data": this database and the PetGuide keys in localStorage, except who is signed in and the theme. */
+const KEEP_KEYS = ['petguide.session', 'petguide.theme'];
 export async function deleteAllData(storage?: Pick<Storage, 'removeItem' | 'key' | 'length'>) {
   await db.transaction('rw', [...TABLES.map(t => db.t(t)), db.settings, db.audit], async () => {
     for (const t of TABLES) await db.t(t).clear();
@@ -229,7 +230,7 @@ export async function deleteAllData(storage?: Pick<Storage, 'removeItem' | 'key'
   });
   if (storage) {
     const keys: string[] = [];
-    for (let i = 0; i < storage.length; i++) { const k = storage.key(i); if (k?.startsWith('petguide.')) keys.push(k); }
+    for (let i = 0; i < storage.length; i++) { const k = storage.key(i); if (k?.startsWith('petguide.') && !KEEP_KEYS.includes(k)) keys.push(k); }
     keys.forEach(k => storage.removeItem(k));
   }
 }
