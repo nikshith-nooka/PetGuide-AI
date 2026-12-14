@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "lint": "tsc --noEmit",
     "test": "node scripts/check.ts",
-    "check": "node scripts/check.ts"
+    "check": "node scripts/check.ts",
+    "eval": "node scripts/eval_triage.ts && node scripts/eval_retrieval.ts"
   },
   "dependencies": {
     "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.1",
