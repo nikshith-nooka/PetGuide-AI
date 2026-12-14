@@ -19,6 +19,7 @@ export const NAV: NavGroup[] = [
   { name: 'Your pet', items: [
     { view: 'pet_profile', label: 'Pet profile', blurb: 'Details, photo, breed facts and the weight chart.', icon: <UserIcon /> },
     { view: 'health_log', label: 'Health records', blurb: 'Medicines, vaccinations, vet visits and meals.', icon: <ClipboardIcon /> },
+    { view: 'care_plan', label: 'Care plan', blurb: 'Routines that fit your pet, with the reasons, and what PetGuide knows.', icon: <CheckIcon /> },
     { view: 'reminders', label: 'Reminders', blurb: 'Feeding, medicine and care reminders.', icon: <ClockIcon /> },
     { view: 'vet_finder', label: 'Vets and appointments', blurb: 'Your saved vets, upcoming appointments and a map search.', icon: <VetIcon /> },
   ] },
@@ -40,7 +41,7 @@ export const NAV: NavGroup[] = [
 
 const TABS: { label: string; view: ShellView; icon: Icon; covers: ShellView[] }[] = [
   { label: 'Home', view: 'dashboard', icon: <HomeIcon />, covers: ['dashboard'] },
-  { label: 'Records', view: 'health_log', icon: <ClipboardIcon />, covers: ['health_log', 'reminders', 'vet_finder'] },
+  { label: 'Records', view: 'health_log', icon: <ClipboardIcon />, covers: ['health_log', 'reminders', 'vet_finder', 'care_plan'] },
   { label: 'Health', view: 'checker', icon: <HeartIcon />, covers: ['checker', 'wound_scanner', 'chatbot'] },
   { label: 'Care', view: 'nutrition', icon: <NutritionIcon />, covers: ['nutrition', 'grooming', 'library', 'lost_found'] },
 ];
@@ -72,8 +73,11 @@ export const PetAvatar: React.FC<{ pet: Pick<Pet, 'name' | 'photo'>; size?: stri
 
 const LEVEL_DOT: Record<Alert['level'], string> = { urgent: 'bg-red-500', warning: 'bg-amber-500', info: 'bg-brand-400' };
 
+/** Snooze targets: an hour from now, or 9:00 tomorrow. */
+const snoozeTimes = () => { const n = new Date(); return [['1 hour', new Date(n.getTime() + 3_600_000)], ['Tomorrow', new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1, 9)]] as const; };
+
 /** One alert row: used by the notifications centre, the dashboard and the reminders screen. */
-export const AlertRow: React.FC<{ alert: Alert; petName?: string; onOpen?: (v: FeatureView) => void; onResolve?: (a: Alert) => void }> = ({ alert: a, petName, onOpen, onResolve }) => {
+export const AlertRow: React.FC<{ alert: Alert; petName?: string; onOpen?: (v: FeatureView) => void; onResolve?: (a: Alert) => void; onSnooze?: (a: Alert, until: Date) => void }> = ({ alert: a, petName, onOpen, onResolve, onSnooze }) => {
   const kind = a.id.split(':')[0];
   return (
     <li className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
@@ -87,6 +91,12 @@ export const AlertRow: React.FC<{ alert: Alert; petName?: string; onOpen?: (v: F
               <CheckIcon className="w-4 h-4" />{kind === 'med' ? 'Mark given' : 'Mark done'}
             </button>
           )}
+          {onSnooze && a.level !== 'urgent' && snoozeTimes().map(([label, until]) => (
+            <button key={label} onClick={() => onSnooze(a, until)} aria-label={`Snooze ${a.title} until ${label === '1 hour' ? 'an hour from now' : 'tomorrow morning'}`}
+              className="press h-9 px-3.5 rounded-full text-sm font-semibold bg-raised border border-slate-200 text-slate-700 hover:bg-slate-200">
+              {label === '1 hour' ? 'Snooze 1 h' : 'Tomorrow'}
+            </button>
+          ))}
           {a.phone && <a href={`tel:${a.phone.replace(/[^\d+]/g, '')}`} className="press h-9 px-3.5 rounded-full text-sm font-semibold bg-red-600 text-white hover:bg-red-700 inline-flex items-center gap-1.5"><PhoneOutlineIcon className="w-4 h-4" />Call vet</a>}
           {a.action && onOpen && (
             <button onClick={() => onOpen(a.action!)} className="press h-9 px-3.5 rounded-full text-sm font-semibold bg-raised border border-slate-200 text-slate-700 hover:bg-slate-200">
