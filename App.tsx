@@ -1,119 +1,97 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { PetAnalysisDetails, FeatureView } from './types';
 import { SymptomChecker } from './components/SymptomChecker';
 import { Welcome } from './components/Welcome';
-import { PetAnalyzer } from './components/PetAnalyzer';
-import { AnalysisResultDisplay } from './components/AnalysisResultDisplay';
+import { Auth } from './components/Auth';
 import { Dashboard } from './components/Dashboard';
 import { VirtualVetChatbot } from './components/VirtualVetChatbot';
 import { NutritionPlanner } from './components/NutritionPlanner';
 import { NearbyVetFinder } from './components/NearbyVetFinder';
 import { GroomingGuides } from './components/GroomingGuides';
 import { LostAndFound } from './components/LostAndFound';
-import { WoundScanner } from './components/WoundScanner';
 import { PetLibrary } from './components/PetLibrary';
-import { DataAndModel } from './components/DataAndModel';
 import { PetProfile } from './components/PetProfile';
 import { HealthLog } from './components/HealthLog';
 import { Reminders } from './components/Reminders';
-import { Shell, ShellSkeleton } from './components/Shell';
+import { Settings } from './components/Settings';
+import { Notifications } from './components/Notifications';
+import { Shell, ShellSkeleton, PageSkeleton } from './components/Shell';
 import { useToast } from './components/ui';
-import { create, db, getSetting, logActivity, migrateFromLocalStorage, setSetting, update } from './lib/db';
+import { create, db, getSetting, migrateFromLocalStorage, setSetting, update, useDatabase } from './lib/db';
 import { computeAlerts, nextDue, type Alert } from './lib/alerts';
+import { PATHS, resolveView, viewFromPath, type View } from './lib/routes';
+import { GUEST, GUEST_DB, clearSession, getAccount, getSession, setSession, type AccountRec, type Session } from './lib/accounts';
 
-type View = 'welcome' | 'analyzer' | 'analysisResult' | 'dashboard' | FeatureView;
+// The screens that run the image models load onnxruntime-web, so they (and it) are split out of the first download.
+const WoundScanner = lazy(() => import('./components/WoundScanner').then(m => ({ default: m.WoundScanner })));
+const DataAndModel = lazy(() => import('./components/DataAndModel').then(m => ({ default: m.DataAndModel })));
+const Onboarding = lazy(() => import('./components/Onboarding').then(m => ({ default: m.Onboarding })));
 
-// One URL per screen, with the plain History API (the app is a flat view switch, no router needed).
-const PATHS: Record<View, string> = {
-  welcome: '/',
-  analyzer: '/create-profile',
-  analysisResult: '/profile-result',
-  dashboard: '/dashboard',
-  checker: '/symptom-checker',
-  wound_scanner: '/skin-scanner',
-  chatbot: '/vet-assistant',
-  nutrition: '/nutrition-planner',
-  vet_finder: '/vet-finder',
-  grooming: '/grooming-guides',
-  lost_found: '/lost-and-found',
-  library: '/pet-library',
-  data: '/data-and-model',
-  pet_profile: '/pet-profile',
-  health_log: '/health-log',
-  reminders: '/reminders',
-};
 const TITLES: Record<View, string> = {
-  welcome: '', analyzer: 'Create Profile', analysisResult: 'Profile Ready', dashboard: 'Dashboard',
-  checker: 'Symptom Checker', wound_scanner: 'Skin & Rash Scanner', chatbot: 'Vet Info Assistant',
-  nutrition: 'Nutrition Planner', vet_finder: 'Nearby Vet Finder', grooming: 'Grooming Guides',
-  lost_found: 'Lost & Found', library: 'Pet Library', data: 'Data & Model',
-  pet_profile: 'Pet Profile', health_log: 'Health Log', reminders: 'Reminders',
-};
-// pet_profile works without a pet: it's where you add one by hand, load the sample pet or restore a backup.
-const NO_PET_NEEDED: View[] = ['welcome', 'analyzer', 'analysisResult', 'library', 'data', 'pet_profile'];
-
-const viewFromPath = (path: string): View | null =>
-  (Object.keys(PATHS) as View[]).find(v => PATHS[v] === (path.replace(/\/+$/, '') || '/')) ?? null;
-
-// Where a requested view actually lands, given what exists.
-const resolve = (v: View | null, hasPet: boolean, hasPending: boolean): View => {
-  if (!v) return hasPet ? 'dashboard' : 'welcome';
-  if (v === 'analysisResult' && !hasPending) return 'analyzer';
-  if (!hasPet && !NO_PET_NEEDED.includes(v)) return 'analyzer';
-  return v;
+  onboarding: 'Add your pet', dashboard: 'Home',
+  checker: 'Symptom checker', wound_scanner: 'Skin scanner', chatbot: 'Vet assistant',
+  nutrition: 'Nutrition', vet_finder: 'Vets and appointments', grooming: 'Grooming',
+  lost_found: 'Lost and found', library: 'Pet library', data: 'Data and models',
+  pet_profile: 'Pet profile', health_log: 'Health records', reminders: 'Reminders',
+  settings: 'Settings', notifications: 'Notifications',
 };
 
 const MINUTE = 60_000;
 
-const App: React.FC = () => {
+/** Signed in (or guest): the whole app, on this account's own database. */
+const PetApp: React.FC<{ account: AccountRec | null; onLogout: () => void; onAccountChange: () => void }> = ({ account, onLogout, onAccountChange }) => {
   const toast = useToast();
-  // Copy the old localStorage data into the database once, before anything reads it.
-  const [migrated, setMigrated] = useState(false);
+  // Guest mode is the pre-accounts database, so the old localStorage data is copied into it once.
+  const [migrated, setMigrated] = useState(!!account);
   useEffect(() => {
+    if (account) return;
     migrateFromLocalStorage(localStorage).catch(e => console.error('Migration failed; old data left in place', e)).finally(() => setMigrated(true));
-  }, []);
+  }, [account]);
 
   const pets = useLiveQuery(() => (migrated ? db.pets.orderBy('name').toArray() : undefined), [migrated]);
   const currentId = useLiveQuery(() => getSetting<string>('currentPetId'), []);
   const loaded = migrated && pets !== undefined;
   const pet = pets?.find(p => p.id === currentId) ?? pets?.[0] ?? null;
 
-  // The breed analysis waiting for a name; not persisted, so a refresh on /profile-result goes back to /create-profile.
-  const [pending, setPending] = useState<PetAnalysisDetails | null>(null);
   const [view, setView] = useState<View | null>(null);
+  // Set when a screen has just saved a pet: the live query can lag a render behind, and the guard must not
+  // bounce the user to onboarding in that gap.
+  const expectingPet = useRef(false);
 
-  const navigate = useCallback((to: View, opts: { replace?: boolean; hasPet?: boolean; hasPending?: boolean } = {}) => {
-    const v = resolve(to, opts.hasPet ?? !!pet, opts.hasPending ?? !!pending);
+  const navigate = useCallback((to: View, opts: { replace?: boolean; hasPet?: boolean } = {}) => {
+    if (opts.hasPet && !pet) expectingPet.current = true;
+    const v = resolveView(to, opts.hasPet ?? !!pet);
     if (PATHS[v] !== location.pathname) {
       history[opts.replace ? 'replaceState' : 'pushState'](null, '', PATHS[v]);
       window.scrollTo(0, 0);
     }
     setView(v);
-  }, [pet, pending]);
+  }, [pet]);
 
   // First route once the database has loaded; re-check the guard whenever the pet goes away (deleted, data wiped).
   useEffect(() => {
     if (!loaded) return;
-    const v = resolve(view ?? viewFromPath(location.pathname), !!pet, !!pending);
-    if (v !== view) {
+    if (pet) expectingPet.current = false;
+    else if (expectingPet.current) return;
+    const v = resolveView(view ?? viewFromPath(location.pathname), !!pet);
+    if (v !== view || PATHS[v] !== location.pathname) {
       if (PATHS[v] !== location.pathname) history.replaceState(null, '', PATHS[v]);
       setView(v);
     }
-  }, [loaded, pet, pending, view]);
+  }, [loaded, pet, view]);
 
   useEffect(() => {
     const onPop = () => {
-      const v = resolve(viewFromPath(location.pathname), !!pet, !!pending);
+      const v = resolveView(viewFromPath(location.pathname), !!pet);
       if (PATHS[v] !== location.pathname) history.replaceState(null, '', PATHS[v]);
       setView(v);
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
-  }, [pet, pending]);
+  }, [pet]);
 
   useEffect(() => {
-    document.title = view && TITLES[view] ? `${TITLES[view]} · PetGuide AI` : 'PetGuide AI';
+    document.title = view ? `${TITLES[view]} · PetGuide` : 'PetGuide';
   }, [view]);
 
   // ---------- alerts: recomputed on every data change and once a minute ----------
@@ -142,7 +120,7 @@ const App: React.FC = () => {
       const important = alerts.filter(a => a.level !== 'info');
       if (important.length) toast({
         title: important.length === 1 ? important[0].title : `${important.length} things need attention`,
-        detail: important.length === 1 ? important[0].detail : 'Open the bell for details.',
+        detail: important.length === 1 ? important[0].detail : 'Open notifications for details.',
         tone: important.some(a => a.level === 'urgent') ? 'urgent' : 'warning',
       });
       return;
@@ -150,7 +128,7 @@ const App: React.FC = () => {
     for (const a of alerts) {
       if (seen.current.has(a.id)) continue;
       seen.current.add(a.id);
-      if (a.id.startsWith('wnone:')) continue; // a weigh-in nudge isn't worth interrupting for; it stays in the bell
+      if (a.id.startsWith('wnone:')) continue; // a weigh-in nudge isn't worth interrupting for; it stays in the list
       toast({ title: a.title, detail: a.detail, tone: a.level === 'urgent' ? 'urgent' : a.level === 'warning' ? 'warning' : 'default' });
       if ('Notification' in window && Notification.permission === 'granted' && document.visibilityState !== 'visible') {
         try { new Notification(a.title, { body: a.detail, tag: a.id, icon: '/icon.svg' }); } catch { /* some browsers only allow notifications from a service worker */ }
@@ -178,76 +156,79 @@ const App: React.FC = () => {
   }, [toast]);
 
   const selectPet = (id: string) => { setSetting('currentPetId', id); };
-
-  const handleAnalysisComplete = (details: PetAnalysisDetails) => {
-    setPending(details);
-    navigate('analysisResult', { hasPending: true });
-  };
-
-  const handleProfileCreation = async (petName: string) => {
-    if (!pending) return;
-    try {
-      const rec = await create('pets', {
-        name: petName, breed: pending.breed, species: pending.species ?? 'other', lifespan: pending.estimatedAgeSpan,
-        allergies: [], conditions: [],
-      });
-      await setSetting('currentPetId', rec.id);
-      await logActivity('Profile', `${rec.name} the ${rec.breed}`, rec.id);
-      setPending(null);
-      toast({ title: `${rec.name} added`, detail: 'Add a birthday and a weight on the profile for tailored advice.', tone: 'success' });
-      navigate('dashboard', { hasPet: true, replace: true });
-    } catch (e) {
-      toast({ title: 'Could not save the profile', detail: (e as Error).message, tone: 'warning' });
-    }
-  };
-
   const toDashboard = () => navigate('dashboard');
-  const getStarted = () => navigate(pet ? 'dashboard' : 'analyzer');
 
   if (!loaded || !view) return <ShellSkeleton />;
 
+  if (view === 'onboarding') {
+    return (
+      <Suspense fallback={<ShellSkeleton />}>
+        <Onboarding first={!pet} onDone={() => navigate('dashboard', { hasPet: true, replace: true })} onCancel={pet ? toDashboard : undefined} />
+      </Suspense>
+    );
+  }
+
   const renderContent = () => {
-    if (view === 'welcome') return <Welcome onGetStarted={getStarted} />;
-    if (view === 'analyzer') return <PetAnalyzer onAnalysisComplete={handleAnalysisComplete} onBack={() => navigate(pet ? 'dashboard' : 'welcome')} />;
-    if (view === 'analysisResult' && pending) return <AnalysisResultDisplay analysis={pending} onConfirm={handleProfileCreation} />;
-    if (view === 'library') return <PetLibrary onBack={pet ? toDashboard : () => navigate('welcome')} />;
+    if (view === 'library') return <PetLibrary onBack={toDashboard} />;
     if (view === 'data') return <DataAndModel onBack={toDashboard} />;
-    if (view === 'pet_profile') return <PetProfile pet={pet} now={now} navigate={navigate} />;
-    if (!pet) return <Welcome onGetStarted={getStarted} />;
+    if (view === 'pet_profile') return <PetProfile pet={pet} pets={pets ?? []} now={now} navigate={(v: View) => navigate(v, { hasPet: true })} onSelectPet={selectPet} />;
+    if (view === 'settings') return <Settings account={account} onLogout={onLogout} onAccountChange={onAccountChange} navigate={navigate} />;
+    if (view === 'notifications') return <Notifications alerts={alerts} pets={pets ?? []} onResolve={resolveAlert} navigate={navigate} />;
+    if (!pet) return null; // the guard is moving us to onboarding
 
     switch (view) {
-      case 'checker':
-        return <SymptomChecker pet={pet} onBack={toDashboard} />;
-      case 'chatbot':
-        return <VirtualVetChatbot pet={pet} onBack={toDashboard} />;
-      case 'nutrition':
-        return <NutritionPlanner pet={pet} onBack={toDashboard} />;
-      case 'vet_finder':
-        return <NearbyVetFinder pet={pet} onBack={toDashboard} />;
-      case 'grooming':
-        return <GroomingGuides pet={pet} onBack={toDashboard} />;
-      case 'lost_found':
-        return <LostAndFound pet={pet} onBack={toDashboard} />;
-      case 'wound_scanner':
-        return <WoundScanner pet={pet} onBack={toDashboard} onSelectFeature={navigate} />;
-      case 'health_log':
-        return <HealthLog pet={pet} now={now} />;
-      case 'reminders':
-        return <Reminders pet={pet} now={now} alerts={petAlerts} onResolve={resolveAlert} />;
+      case 'checker': return <SymptomChecker pet={pet} onBack={toDashboard} />;
+      case 'chatbot': return <VirtualVetChatbot pet={pet} onBack={toDashboard} />;
+      case 'nutrition': return <NutritionPlanner pet={pet} onBack={toDashboard} />;
+      case 'vet_finder': return <NearbyVetFinder pet={pet} onBack={toDashboard} />;
+      case 'grooming': return <GroomingGuides pet={pet} onBack={toDashboard} />;
+      case 'lost_found': return <LostAndFound pet={pet} onBack={toDashboard} />;
+      case 'wound_scanner': return <WoundScanner pet={pet} onBack={toDashboard} onSelectFeature={navigate} />;
+      case 'health_log': return <HealthLog pet={pet} now={now} />;
+      case 'reminders': return <Reminders pet={pet} now={now} alerts={petAlerts} onResolve={resolveAlert} />;
       default:
-        return <Dashboard pet={pet} now={now} alerts={petAlerts} onResolve={resolveAlert} onSelectFeature={navigate} onBreedScan={() => navigate('analyzer')} />;
+        return <Dashboard pet={pet} pets={pets ?? []} now={now} alerts={petAlerts} onResolve={resolveAlert} onSelectFeature={navigate} onSelectPet={selectPet} onAddPet={() => navigate('onboarding')} />;
     }
   };
 
-  if (view === 'welcome' || view === 'analyzer' || view === 'analysisResult') {
-    return <div className="min-h-screen text-slate-800">{renderContent()}</div>;
-  }
   return (
-    <Shell view={view} pet={pet} pets={pets ?? []} onSelectPet={selectPet} navigate={navigate} onNewPet={() => navigate('analyzer')}
-      alerts={alerts} onResolve={resolveAlert}>
-      {renderContent()}
+    <Shell view={view} pet={pet} pets={pets ?? []} onSelectPet={selectPet} navigate={navigate} onNewPet={() => navigate('onboarding')}
+      alerts={alerts} onResolve={resolveAlert} account={account} onLogout={onLogout}>
+      <Suspense fallback={<PageSkeleton />}>{renderContent()}</Suspense>
     </Shell>
   );
+};
+
+/** The intro plays first; then sign in, sign up or continue as a guest. Each account opens its own database. */
+const App: React.FC = () => {
+  const [session, setSess] = useState<Session | null>(() => getSession(localStorage));
+  const [stage, setStage] = useState<'intro' | 'auth'>('intro');
+  const [opened, setOpened] = useState<{ session: Session; account: AccountRec | null; dbName: string } | null>(null);
+  const [version, setVersion] = useState(0);
+
+  useEffect(() => {
+    if (!session) { setOpened(null); return; }
+    let live = true;
+    (async () => {
+      const account = session === GUEST ? null : (await getAccount(session)) ?? null;
+      if (session !== GUEST && !account) { clearSession(localStorage); if (live) setSess(null); return; } // account was deleted
+      const dbName = account?.dbName ?? GUEST_DB;
+      useDatabase(dbName);
+      if (live) setOpened({ session, account, dbName });
+    })();
+    return () => { live = false; };
+  }, [session, version]);
+
+  const signIn = (s: Session) => { setSession(localStorage, s); setSess(s); };
+  const logOut = () => { clearSession(localStorage); setSess(null); setStage('auth'); history.replaceState(null, '', '/'); };
+
+  if (!session) {
+    return stage === 'intro'
+      ? <div className="min-h-screen text-slate-800"><Welcome onGetStarted={() => setStage('auth')} /></div>
+      : <Auth onSignedIn={signIn} />;
+  }
+  if (!opened || opened.session !== session) return <ShellSkeleton />;
+  return <PetApp key={opened.dbName} account={opened.account} onLogout={logOut} onAccountChange={() => setVersion(n => n + 1)} />;
 };
 
 export default App;
