@@ -5,7 +5,9 @@ import {
   type TableName, type Tables, type PetRec, type SettingRec, type AuditRec, type FeedbackRec, type VetRec, type ActivityRec,
 } from './schema.ts';
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
+/** Backups from these versions can be restored (version 2 only added the carePrefs table). */
+const READABLE_VERSIONS = [1, 2];
 
 class PetGuideDB extends Dexie {
   pets!: Table<PetRec, string>;
@@ -13,7 +15,7 @@ class PetGuideDB extends Dexie {
   audit!: Table<AuditRec, number>;
   constructor(name = 'petguide') {
     super(name);
-    // Versioned schema. To change it, add `this.version(2).stores({...}).upgrade(tx => ...)` below; never edit v1.
+    // Versioned schema. To change it, add the next `this.version(n).stores({...})` below; never edit an earlier one.
     this.version(1).stores({
       pets: 'id, name, species, updatedAt',
       weights: 'id, petId, date, [petId+date]',
@@ -32,6 +34,8 @@ class PetGuideDB extends Dexie {
       settings: 'key',
       audit: '++seq, table, recordId, at',
     });
+    // v2: care-plan answers (accepted / dismissed), deleted with their pet like every other pet record.
+    this.version(2).stores({ carePrefs: 'id, petId, itemId' });
   }
   t<T extends TableName>(name: T) { return this.table(name) as Table<Tables[T], string>; }
 }
@@ -195,7 +199,7 @@ export async function importBackup(raw: unknown, { dryRun = true } = {}): Promis
   const errors: string[] = [];
   const b = raw as Backup;
   if (!b || b.app !== 'petguide' || typeof b.data !== 'object') return { ok: false, errors: ['This is not a PetGuide backup file'], counts: {} };
-  if (b.schemaVersion !== SCHEMA_VERSION) return { ok: false, errors: [`Backup is schema version ${b.schemaVersion}; this app reads version ${SCHEMA_VERSION}`], counts: {} };
+  if (!READABLE_VERSIONS.includes(b.schemaVersion)) return { ok: false, errors: [`Backup is schema version ${b.schemaVersion}; this app reads version ${SCHEMA_VERSION}`], counts: {} };
   if ((await sha256(canonical(b.data))) !== b.checksum) return { ok: false, errors: ['Checksum mismatch: the file was changed or is damaged'], counts: {} };
   const counts: ImportPreview['counts'] = {};
   const petIds = new Set([...(b.data.pets ?? []) as PetRec[], ...await db.pets.toArray()].map(p => p.id));
