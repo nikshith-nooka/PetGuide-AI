@@ -20,7 +20,7 @@ const NotificationCard: React.FC = () => {
   const supported = typeof Notification !== 'undefined';
   const [perm, setPerm] = useState(supported ? Notification.permission : 'denied');
   return (
-    <div className="rounded-3xl border border-slate-200 bg-surface shadow-soft p-5 flex flex-col sm:flex-row sm:items-center gap-4">
+    <div className="rounded-2xl border border-slate-200 bg-surface p-5 flex flex-col sm:flex-row sm:items-center gap-4">
       <span className="w-11 h-11 shrink-0 rounded-2xl bg-sky-100 text-sky-700 grid place-items-center"><BellIcon className="w-5 h-5" /></span>
       <div className="flex-1 text-sm">
         <p className="font-semibold text-slate-900">
@@ -59,11 +59,11 @@ export const Reminders: React.FC<{ pet: Pet; now: Date; alerts: Alert[]; onResol
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-8 py-6 lg:py-10 space-y-8">
-      <PageHeader icon={<ClockIcon />} tile="bg-coral-100 text-coral-700" title="Reminders" subtitle={`What's due for ${pet.name}, from your reminders, medications, vaccinations and weigh-ins.`} />
+      <PageHeader icon={<ClockIcon />} title="Reminders" subtitle={`What's due for ${pet.name}, from your reminders, medications, vaccinations and weigh-ins.`} />
 
       <section aria-labelledby="due-h">
-        <h2 id="due-h" className="text-lg font-bold text-slate-900 mb-3">Needs attention</h2>
-        <div className="rounded-3xl bg-surface border border-slate-200 shadow-soft p-5">
+        <h2 id="due-h" className="font-display text-lg font-semibold text-slate-900 mb-3">Needs attention</h2>
+        <div className="rounded-2xl bg-surface border border-slate-200 p-5">
           {alerts.length === 0
             ? <p className="text-sm text-slate-500 flex items-center gap-2"><CheckIcon className="w-5 h-5 text-green-600" />Nothing is due or overdue right now.</p>
             : <ul className="divide-y divide-slate-200">{alerts.map(a => <AlertRow key={a.id} alert={a} onResolve={onResolve} />)}</ul>}
@@ -86,7 +86,7 @@ export const Reminders: React.FC<{ pet: Pet; now: Date; alerts: Alert[]; onResol
             {showDone ? 'Hide' : 'Show'} {done.length} completed
           </button>
           {showDone && (
-            <ul className="mt-2 rounded-3xl bg-surface border border-slate-200 divide-y divide-slate-200 animate-rise">
+            <ul className="mt-2 rounded-2xl bg-surface border border-slate-200 divide-y divide-slate-200 animate-rise">
               {done.map(r => (
                 <li key={r.id} className="px-5 py-3 text-sm flex items-center gap-3">
                   <CheckIcon className="w-4 h-4 text-green-600 shrink-0" />
