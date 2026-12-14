@@ -174,16 +174,16 @@ export const WoundScanner: React.FC<WoundScannerProps> = ({ pet, onBack, onSelec
       onDragOver={stop}
       onDrop={handleDrop}
     >
-      <PageHeader icon={<FirstAidIcon />} tile="bg-coral-100 text-coral-700" title="Skin Scanner" onBack={onBack}
+      <PageHeader icon={<FirstAidIcon />} title="Skin scanner" onBack={onBack}
         actions={<Button tone="secondary" onClick={() => setShowPast(true)} className="shrink-0 px-3 sm:px-4" aria-label={`Past scans (${past?.length ?? 0})`}><ClockIcon className="w-5 h-5" /><span className="hidden sm:inline">Past scans</span></Button>}
         subtitle={<span className="inline-flex flex-wrap items-center gap-2">A rough first look at a skin problem from one photo. <ModelBadge /></span>} />
 
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] gap-5 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] gap-5 items-start">
         {/* Photo */}
         <Card className="p-5 space-y-4">
           <label
             htmlFor={!isLoading ? 'wound-scanner-upload' : ''}
-            className={`block w-full aspect-[4/3] rounded-2xl border-2 border-dashed overflow-hidden relative transition ${isDragging ? 'border-indigo-400 bg-indigo-50' : 'border-slate-300 bg-slate-50 hover:border-indigo-300'} ${isLoading ? 'cursor-wait' : 'cursor-pointer'}`}
+            className={`block w-full aspect-[4/3] rounded-2xl border-2 border-dashed overflow-hidden relative transition ${isDragging ? 'border-brand-400 bg-brand-50' : 'border-slate-300 bg-slate-50 hover:border-brand-300'} ${isLoading ? 'cursor-wait' : 'cursor-pointer'}`}
           >
             {previewUrl ? (
               <>
@@ -192,7 +192,7 @@ export const WoundScanner: React.FC<WoundScannerProps> = ({ pet, onBack, onSelec
               </>
             ) : (
               <span className="absolute inset-0 flex flex-col items-center justify-center text-center p-6 pointer-events-none">
-                <span className="w-14 h-14 rounded-2xl bg-surface shadow-soft grid place-items-center mb-3"><UploadIcon className="w-6 h-6 text-indigo-600" /></span>
+                <span className="w-14 h-14 rounded-2xl bg-surface grid place-items-center mb-3"><UploadIcon className="w-6 h-6 text-brand-600" /></span>
                 <span className="font-semibold text-slate-800">{isDragging ? 'Drop the photo here' : 'Add a close-up photo'}</span>
                 <span className="text-sm text-slate-500 mt-1">Drag and drop, or click to browse. Good light, in focus, fur parted.</span>
               </span>
@@ -208,7 +208,7 @@ export const WoundScanner: React.FC<WoundScannerProps> = ({ pet, onBack, onSelec
           </div>
           {imageFile && !analysis && (
             <button onClick={handleAnalyze} disabled={isLoading}
-              className="w-full h-12 rounded-xl bg-indigo-600 text-white font-semibold hover:bg-indigo-700 disabled:opacity-60 transition flex items-center justify-center gap-2">
+              className="w-full h-12 rounded-xl bg-brand-600 text-white font-semibold hover:bg-brand-700 disabled:opacity-60 transition flex items-center justify-center gap-2">
               {isLoading ? <span className="w-5 h-5 border-2 border-white/50 border-t-white rounded-full animate-spin" /> : <SparklesIcon className="w-5 h-5" />}
               {isLoading ? 'Scanning…' : `Scan ${pet.name}'s skin`}
             </button>
@@ -222,10 +222,10 @@ export const WoundScanner: React.FC<WoundScannerProps> = ({ pet, onBack, onSelec
           <div className="space-y-4 animate-rise">
             <Card className="p-5">
               <div className="flex items-center gap-5">
-                <ConfidenceRing value={top.prob} tone={unsure ? 'text-amber-500' : 'text-indigo-500'} label="Top match confidence" />
+                <ConfidenceRing value={top.prob} tone={unsure ? 'text-amber-500' : 'text-brand-500'} label="Top match confidence" />
                 <div className="min-w-0">
                   <p className="text-sm text-slate-500">{unsure ? 'No clear match. Closest is' : 'Best match'}</p>
-                  <p className="text-xl font-bold text-slate-900">{SKIN_CARE[top.label]?.name ?? top.label}</p>
+                  <p className="font-display text-xl font-semibold text-slate-900">{SKIN_CARE[top.label]?.name ?? top.label}</p>
                   <div className="mt-2"><UrgencyChip level={analysis.urgencyLevel} /></div>
                 </div>
               </div>
@@ -263,7 +263,7 @@ export const WoundScanner: React.FC<WoundScannerProps> = ({ pet, onBack, onSelec
                 {Object.values(SKIN_CARE).map(v => <span key={v.name} className="px-3 py-1 rounded-full bg-slate-100 text-sm text-slate-700">{v.name}</span>)}
               </div>
               <p className="mt-4 text-sm text-slate-500 leading-relaxed">
-                Trained on a small public dataset of a few hundred photos. It is a low-confidence tool and can't recognise anything outside these four groups. Accuracy figures are on the Data & Model page.
+                Trained on a small public dataset of a few hundred photos. It is a low-confidence tool and can't recognise anything outside these four groups. Accuracy figures are on the Data and models page.
               </p>
             </Card>
           </div>
