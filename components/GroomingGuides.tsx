@@ -29,7 +29,7 @@ const Steps: React.FC<{ guide: GroomingGuide }> = ({ guide }) => {
         <ol className="space-y-3">
           {lines.map((l, i) => (
             <li key={i} className="flex gap-3">
-              <span className="w-7 h-7 shrink-0 rounded-full bg-indigo-100 text-indigo-700 text-sm font-bold grid place-items-center">{i + 1}</span>
+              <span className="w-7 h-7 shrink-0 rounded-full bg-brand-100 text-brand-700 text-sm font-bold grid place-items-center">{i + 1}</span>
               <p className="text-slate-700 leading-relaxed pt-0.5">{l.replace(/^\d+\.\s*/, '')}</p>
             </li>
           ))}
@@ -60,7 +60,7 @@ export const GroomingGuides: React.FC<GroomingGuidesProps> = ({ pet, onBack }) =
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
           <label className="text-sm text-slate-600 flex flex-wrap items-center gap-2">
             Coat type
-            <select value={key ?? ''} onChange={e => { setKey((e.target.value || undefined) as GroomingKey | undefined); setOpenIndex(0); }}
+            <select name="coat" value={key ?? ''} onChange={e => { setKey((e.target.value || undefined) as GroomingKey | undefined); setOpenIndex(0); }}
               className="h-11 px-3 rounded-xl border border-slate-300 bg-surface text-slate-800 font-medium" aria-label="Coat type">
               <option value="">Choose coat or pet type…</option>
               {(Object.keys(COAT_LABELS) as GroomingKey[]).map(k => <option key={k} value={k}>{COAT_LABELS[k]}</option>)}
@@ -72,7 +72,7 @@ export const GroomingGuides: React.FC<GroomingGuidesProps> = ({ pet, onBack }) =
             <div className="flex gap-1 p-1 rounded-2xl bg-slate-100 overflow-x-auto mb-6" role="tablist" aria-label="Grooming topics">
               {guides.map((g, i) => (
                 <button key={g.topic} role="tab" aria-selected={active === g} onClick={() => setOpenIndex(i)}
-                  className={`flex-1 whitespace-nowrap h-11 px-4 rounded-xl text-sm font-semibold transition ${active === g ? 'bg-surface shadow-soft text-indigo-700' : 'text-slate-600 hover:text-slate-900'}`}>
+                  className={`flex-1 whitespace-nowrap h-11 px-4 rounded-xl text-sm font-semibold transition ${active === g ? 'bg-surface shadow-lift text-slate-900' : 'text-slate-600 hover:text-slate-900'}`}>
                   {g.topic}
                 </button>
               ))}
