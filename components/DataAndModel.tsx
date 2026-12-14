@@ -76,7 +76,7 @@ const Confusion: React.FC<{ cm: TestReport['confusion_matrix'] }> = ({ cm }) => 
   const small = rows.length <= 6;
   const cell = (v: number, total: number, diag: boolean) => {
     const f = total ? v / total : 0;
-    return { background: f === 0 ? undefined : diag ? `rgba(26, 125, 121, ${0.15 + 0.85 * f})` : `rgba(240, 98, 63, ${0.15 + 0.85 * f})`, color: f > 0.5 ? 'white' : undefined };
+    return { background: f === 0 ? undefined : diag ? `rgb(var(--brand-600) / ${0.15 + 0.85 * f})` : `rgb(var(--peach-500) / ${0.15 + 0.85 * f})`, color: f > 0.5 ? 'white' : undefined };
   };
   if (small) {
     return (
@@ -153,13 +153,13 @@ export const DataAndModel: React.FC<DataAndModelProps> = ({ onBack }) => {
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-8 py-6 lg:py-10 space-y-6">
-      <PageHeader icon={<ChartIcon />} tile="bg-sky-100 text-sky-700" title="Data & Model" onBack={onBack}
+      <PageHeader icon={<ChartIcon />} title="Data and models" onBack={onBack}
         subtitle="How well each on-device model scored on test data it never saw, and the labels you've collected." />
 
       <div className="inline-flex rounded-2xl bg-slate-100 p-1" role="tablist" aria-label="Model">
         {TASKS.map(x => (
           <button key={x.model} role="tab" aria-selected={tab === x.model} onClick={() => setTab(x.model)}
-            className={`h-11 px-5 rounded-xl text-sm font-semibold transition ${tab === x.model ? 'bg-surface shadow-soft text-indigo-700' : 'text-slate-600 hover:text-slate-900'}`}>{x.title}</button>
+            className={`h-11 px-5 rounded-xl text-sm font-semibold transition ${tab === x.model ? 'bg-surface shadow-lift text-slate-900' : 'text-slate-600 hover:text-slate-900'}`}>{x.title}</button>
         ))}
       </div>
 
@@ -187,7 +187,7 @@ export const DataAndModel: React.FC<DataAndModelProps> = ({ onBack }) => {
 
       {m?.benchmark?.length ? (
         <Card className="p-5 sm:p-6">
-          <h2 className="font-bold text-slate-900">Benchmark</h2>
+          <h2 className="font-display text-lg font-semibold text-slate-900">Benchmark</h2>
           <p className="text-sm text-slate-500 mb-3">Configurations compared during training, as recorded with this model.</p>
           <Benchmark rows={m.benchmark} />
         </Card>
@@ -196,25 +196,25 @@ export const DataAndModel: React.FC<DataAndModelProps> = ({ onBack }) => {
       {t && (
         <div className="grid lg:grid-cols-2 gap-5">
           <Card className="p-5 sm:p-6">
-            <h2 className="font-bold text-slate-900">Confusion matrix</h2>
-            <p className="text-sm text-slate-500 mb-4">Rows are the true class, columns the prediction. Teal on the diagonal is correct; coral is a mix-up.</p>
+            <h2 className="font-display text-lg font-semibold text-slate-900">Confusion matrix</h2>
+            <p className="text-sm text-slate-500 mb-4">Rows are the true class, columns the prediction. Plum on the diagonal is correct; apricot is a mix-up.</p>
             <Confusion cm={t.confusion_matrix} />
           </Card>
           <Card className="p-5 sm:p-6 space-y-6">
             <div>
-              <h2 className="font-bold text-slate-900">{weakest.length < t.confusion_matrix.labels.length ? 'Hardest classes' : 'Recall by class'}</h2>
+              <h2 className="font-display text-lg font-semibold text-slate-900">{weakest.length < t.confusion_matrix.labels.length ? 'Hardest classes' : 'Recall by class'}</h2>
               <p className="text-sm text-slate-500 mb-3">Share of each class the model got right.</p>
               <ul className="space-y-2.5">
                 {weakest.map(([c, r]) => (
                   <li key={c}>
                     <div className="flex justify-between text-sm mb-1"><span className="text-slate-700">{pretty(c)}</span><span className="tabular-nums text-slate-500">{pct(r)}</span></div>
-                    <div className="h-2 rounded-full bg-slate-100 overflow-hidden"><div className="h-full rounded-full bg-indigo-500 origin-left animate-grow" style={{ width: `${r * 100}%` }} /></div>
+                    <div className="h-2 rounded-full bg-slate-100 overflow-hidden"><div className="h-full rounded-full bg-brand-500 origin-left animate-grow" style={{ width: `${r * 100}%` }} /></div>
                   </li>
                 ))}
               </ul>
             </div>
             <div>
-              <h2 className="font-bold text-slate-900 mb-2">Most common mix-ups</h2>
+              <h2 className="font-display text-lg font-semibold text-slate-900 mb-2">Most common mix-ups</h2>
               <ul className="space-y-1.5 text-sm">
                 {topConfusions(t.confusion_matrix).map(x => (
                   <li key={x.from + x.to} className="flex justify-between gap-3">
@@ -231,7 +231,7 @@ export const DataAndModel: React.FC<DataAndModelProps> = ({ onBack }) => {
       <Card className="p-5 sm:p-6">
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
           <div>
-            <h2 className="font-bold text-slate-900">Your labels</h2>
+            <h2 className="font-display text-lg font-semibold text-slate-900">Your labels</h2>
             <p className="text-sm text-slate-500 max-w-xl mt-1">
               When you confirm or correct a prediction, the example is saved only on this device. Export it and run
               <code className="mx-1 px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-xs">python ml/preprocess.py --feedback petguide-feedback.json</code>
@@ -239,7 +239,7 @@ export const DataAndModel: React.FC<DataAndModelProps> = ({ onBack }) => {
             </p>
           </div>
           <div className="flex flex-wrap gap-2 shrink-0">
-            <button onClick={exportFeedbackJson} disabled={!items.length} className="h-11 px-4 rounded-xl bg-indigo-600 text-white font-semibold hover:bg-indigo-700 disabled:opacity-40 inline-flex items-center gap-2"><DownloadIcon className="w-5 h-5" /> JSON</button>
+            <button onClick={exportFeedbackJson} disabled={!items.length} className="h-11 px-4 rounded-xl bg-brand-600 text-white font-semibold hover:bg-brand-700 disabled:opacity-40 inline-flex items-center gap-2"><DownloadIcon className="w-5 h-5" /> JSON</button>
             <button onClick={exportFeedbackCsv} disabled={!items.length} className="h-11 px-4 rounded-xl bg-slate-100 text-slate-800 font-semibold hover:bg-slate-200 disabled:opacity-40 inline-flex items-center gap-2"><DownloadIcon className="w-5 h-5" /> CSV</button>
             <button onClick={() => setConfirmClear(true)} disabled={!items.length} className="h-11 px-4 rounded-xl bg-red-50 text-red-700 font-semibold hover:bg-red-100 disabled:opacity-40">Clear</button>
           </div>
