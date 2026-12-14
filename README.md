@@ -64,18 +64,20 @@ The build is a static site. Any static host works as long as unknown paths fall 
 
 ## Architecture
 
-```
-Browser
-├── React 19 UI (Vite, Tailwind)          components/
-│   ├── Shell: sidebar / bottom tabs, pet switcher, alert bell, emergency banner
-│   └── one component per screen; routing is the History API in App.tsx (no router library)
-├── On-device models                      lib/imageModel.ts, lib/symptomModel.ts
-│   ├── image models: ONNX, run with onnxruntime-web (WASM)
-│   └── symptom model: logistic regression exported to JSON, run in plain TypeScript
-├── Local database (IndexedDB via Dexie)  lib/db.ts, lib/schema.ts
-└── Alerts engine (pure functions)        lib/alerts.ts
-Service worker (production)               public/sw.js
-```
+![PetGuide AI architecture: React UI, on-device models, IndexedDB and service worker in the browser; a static host and map links outside](docs/architecture.svg)
+
+*Everything inside the box runs in the browser. There is no server API: the only network traffic is same-origin static files and the vet finder's map links.*
+
+| Part | Where | What it does |
+|---|---|---|
+| UI | `App.tsx`, `components/` | React 19 + Vite + Tailwind. One component per screen; routing is the History API in `App.tsx` (no router library) |
+| Image models | `lib/imageModel.ts` | Fetches `<model>.json` and `<model>.onnx` once and runs them with onnxruntime-web (WASM) |
+| Symptom triage | `lib/symptomModel.ts` | Fetches `symptoms_v2.json` (falls back to `symptoms.json`), scores text in plain TypeScript, keyword red flags force Emergency |
+| Offline content | `lib/retrieval.ts`, `lib/nutrition.ts`, `data/` | BM25 search over built-in care notes; calorie and portion maths |
+| Alerts engine | `lib/alerts.ts` | Pure functions over the records, run on every data change and once a minute |
+| Local database | `lib/db.ts`, `lib/schema.ts` | IndexedDB via Dexie; validated, timestamped and audited writes (see below) |
+| Service worker | `public/sw.js` | Production only. Pages and `/models/` network-first with a cached fallback, other assets cache-first |
+| ML pipeline | `ml/` | Offline Python training; writes `public/models/`. Takes the feedback file exported from *Data & model* |
 
 ### Models are configured by their metadata
 
@@ -109,6 +111,7 @@ public/media/           welcome video and images
 public/sw.js            offline cache
 scripts/check.ts        unit checks (npm run check)
 ml/                     training, evaluation and export scripts (Python)
+docs/architecture.svg   architecture diagram
 ```
 
 ## Machine learning
