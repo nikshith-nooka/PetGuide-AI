@@ -8,7 +8,8 @@ import { SparklesIcon } from './icons/SparklesIcon';
 import { buildNutritionPlan } from '../lib/offline';
 import { DEFAULT_KCAL_PER_CUP, TOXIC_FOODS, nutritionPlan, type Activity, type Goal, type LifeStage, type NutritionInput } from '../lib/nutrition';
 import { create, db, logActivity } from '../lib/db';
-import { lifeStageOf } from '../lib/schema';
+import { nutritionDefaults } from '../lib/personalize';
+import { download } from '../lib/store';
 
 interface NutritionPlannerProps {
   pet: Pet;
@@ -16,24 +17,26 @@ interface NutritionPlannerProps {
 }
 
 const InfoCard: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
-  <div className="rounded-2xl bg-surface border border-slate-200 shadow-soft p-4">
+  <div className="rounded-2xl bg-surface border border-slate-200 p-4">
     <h4 className="font-semibold text-slate-900 mb-2">{title}</h4>
     <div className="text-slate-600 text-sm">{children}</div>
   </div>
 );
 
 const label = 'block text-sm font-medium text-slate-700';
-const field = 'mt-1.5 block w-full h-11 px-3 bg-surface border border-slate-300 rounded-xl text-slate-800 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20';
+const field = 'mt-1.5 block w-full h-11 px-3 bg-surface border border-slate-300 rounded-xl text-slate-800 focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20';
 
 export const NutritionPlanner: React.FC<NutritionPlannerProps> = ({ pet, onBack }) => {
-  const [species, setSpecies] = useState<'dog' | 'cat'>(pet.species === 'cat' ? 'cat' : 'dog');
+  // Starting values come from the profile (species, life stage, neutered, activity, weight-control need).
+  const defaults = nutritionDefaults(pet, undefined);
+  const [species, setSpecies] = useState<'dog' | 'cat'>(defaults.species);
   const [weight, setWeight] = useState('');
   const [unit, setUnit] = useState<'kg' | 'lb'>('kg');
   const [target, setTarget] = useState('');
-  const [lifeStage, setLifeStage] = useState<LifeStage>(() => lifeStageOf(pet.species, pet.birthDate) ?? 'adult');
-  const [neutered, setNeutered] = useState(pet.neutered ?? true);
-  const [activity, setActivity] = useState<Activity>('normal');
-  const [goal, setGoal] = useState<Goal>('maintain');
+  const [lifeStage, setLifeStage] = useState<LifeStage>(defaults.lifeStage);
+  const [neutered, setNeutered] = useState(defaults.neutered);
+  const [activity, setActivity] = useState<Activity>(defaults.activity);
+  const [goal, setGoal] = useState<Goal>(defaults.goal);
   const [kcalPerCup, setKcalPerCup] = useState('');
   const [plan, setPlan] = useState<NutritionPlan | null>(null);
   const [input, setInput] = useState<NutritionInput | null>(null);
@@ -110,17 +113,12 @@ ${plan.generalTips}
 Disclaimer:
 ${plan.disclaimer}
 `;
-    const url = URL.createObjectURL(new Blob([content], { type: 'text/plain' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `nutrition-plan-for-${pet.name.toLowerCase().replace(/\s/g, '-')}.txt`;
-    a.click();
-    URL.revokeObjectURL(url);
+    download(`nutrition-plan-for-${pet.name.toLowerCase().replace(/\s/g, '-')}.txt`, content, 'text/plain');
   };
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-8 py-6 lg:py-10">
-      <PageHeader icon={<NutritionIcon />} title="Nutrition Planner" onBack={onBack}
+      <PageHeader icon={<NutritionIcon />} title="Nutrition" onBack={onBack}
         subtitle={`Daily calories and portions for ${pet.name}, worked out from weight, life stage and activity.`} />
 
       {pet.species === 'other' && (
@@ -129,24 +127,24 @@ ${plan.disclaimer}
         </div>
       )}
 
-      <div className="grid lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] gap-5 items-start">
-        <form onSubmit={generatePlan} className="rounded-3xl bg-surface border border-slate-200 shadow-soft p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-2 gap-4 lg:sticky lg:top-6">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] gap-5 items-start">
+        <form onSubmit={generatePlan} className="rounded-2xl bg-surface border border-slate-200 p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-2 gap-4 lg:sticky lg:top-6">
           <fieldset className="sm:col-span-2">
             <legend className={label}>Species</legend>
             <div className="mt-1.5 inline-flex rounded-xl bg-slate-100 p-1 w-full">
               {(['dog', 'cat'] as const).map(sp => (
                 <button type="button" key={sp} onClick={() => setSpecies(sp)} aria-pressed={species === sp}
-                  className={`flex-1 h-10 rounded-lg text-sm font-semibold capitalize transition ${species === sp ? 'bg-surface shadow-soft text-indigo-700' : 'text-slate-600 hover:text-slate-900'}`}>{sp}</button>
+                  className={`flex-1 h-10 rounded-lg text-sm font-semibold capitalize transition ${species === sp ? 'bg-surface shadow-lift text-slate-900' : 'text-slate-600 hover:text-slate-900'}`}>{sp}</button>
               ))}
             </div>
           </fieldset>
           <div className="sm:col-span-2">
             <span className={label}>Current weight</span>
             <div className="flex gap-2">
-              <input type="number" min="0" step="0.1" inputMode="decimal" value={weight} onChange={e => setWeight(e.target.value)} onBlur={() => setTouched(true)}
+              <input name="weight" type="number" min="0" step="0.1" inputMode="decimal" value={weight} onChange={e => setWeight(e.target.value)} onBlur={() => setTouched(true)}
                 className={`${field} ${weightError ? '!border-red-400' : ''}`} placeholder="e.g. 12" aria-label="Current weight"
                 aria-invalid={!!weightError || undefined} aria-describedby={weightError ? 'weight-err' : 'weight-hint'} />
-              <select value={unit} onChange={e => setUnit(e.target.value as 'kg' | 'lb')} className={`${field.replace('w-full', '')} w-24 shrink-0`} aria-label="Weight unit">
+              <select name="unit" value={unit} onChange={e => setUnit(e.target.value as 'kg' | 'lb')} className={`${field.replace('w-full', '')} w-24 shrink-0`} aria-label="Weight unit">
                 <option value="kg">kg</option>
                 <option value="lb">lb</option>
               </select>
@@ -155,7 +153,7 @@ ${plan.disclaimer}
               : <p id="weight-hint" className="mt-1.5 text-xs text-slate-500">{latest ? `From ${pet.name}'s last weigh-in on ${latest.date}.` : 'Log weights on the profile to fill this in automatically.'}</p>}
           </div>
           <label className={label}>Life stage
-            <select value={lifeStage} onChange={e => setLifeStage(e.target.value as LifeStage)} className={field}>
+            <select name="life-stage" value={lifeStage} onChange={e => setLifeStage(e.target.value as LifeStage)} className={field}>
               <option value="young">{species === 'dog' ? 'Puppy under 4 months' : 'Kitten'}</option>
               <option value="growing">{species === 'dog' ? 'Puppy 4-12 months' : 'Kitten 4-12 months'}</option>
               <option value="adult">Adult</option>
@@ -163,33 +161,33 @@ ${plan.disclaimer}
             </select>
           </label>
           <label className={label}>Neutered or spayed
-            <select value={neutered ? 'yes' : 'no'} onChange={e => setNeutered(e.target.value === 'yes')} className={field}>
+            <select name="neutered" value={neutered ? 'yes' : 'no'} onChange={e => setNeutered(e.target.value === 'yes')} className={field}>
               <option value="yes">Yes</option>
               <option value="no">No</option>
             </select>
           </label>
           <label className={label}>Activity
-            <select value={activity} onChange={e => setActivity(e.target.value as Activity)} className={field}>
+            <select name="activity" value={activity} onChange={e => setActivity(e.target.value as Activity)} className={field}>
               <option value="low">Low (mostly resting, indoor)</option>
               <option value="normal">Normal (daily walks, play)</option>
               <option value="high">High (working, sport)</option>
             </select>
           </label>
           <label className={label}>Goal
-            <select value={goal} onChange={e => setGoal(e.target.value as Goal)} className={field}>
+            <select name="goal" value={goal} onChange={e => setGoal(e.target.value as Goal)} className={field}>
               <option value="maintain">Maintain weight</option>
               <option value="lose">Lose weight</option>
             </select>
           </label>
           {goal === 'lose' && (
             <label className={label}>Target weight ({unit}, ask your vet)
-              <input type="number" min="0" step="0.1" value={target} onChange={e => setTarget(e.target.value)} className={field} placeholder="optional" />
+              <input name="target-weight" type="number" min="0" step="0.1" value={target} onChange={e => setTarget(e.target.value)} className={field} placeholder="optional" />
             </label>
           )}
           <label className={label}>Food energy, kcal per cup
-            <input type="number" min="0" value={kcalPerCup} onChange={e => setKcalPerCup(e.target.value)} className={field} placeholder={`${DEFAULT_KCAL_PER_CUP[species]} if unknown`} />
+            <input name="kcal-per-cup" type="number" min="0" value={kcalPerCup} onChange={e => setKcalPerCup(e.target.value)} className={field} placeholder={`${DEFAULT_KCAL_PER_CUP[species]} if unknown`} />
           </label>
-          <button type="submit" className="sm:col-span-2 h-12 rounded-xl bg-indigo-600 text-white font-semibold hover:bg-indigo-700 disabled:opacity-50 transition flex items-center justify-center gap-2">
+          <button type="submit" className="sm:col-span-2 h-12 rounded-xl bg-brand-600 text-white font-semibold hover:bg-brand-700 disabled:opacity-50 transition flex items-center justify-center gap-2">
             <SparklesIcon className="w-5 h-5" />
             {plan ? 'Recalculate' : 'Calculate plan'}
           </button>
@@ -197,7 +195,7 @@ ${plan.disclaimer}
 
         {!plan ? (
           <div className="space-y-4">
-            <div className="rounded-3xl border-2 border-dashed border-slate-300 p-8 text-center">
+            <div className="rounded-2xl border-2 border-dashed border-slate-300 p-8 text-center">
               <p className="font-semibold text-slate-800">Enter {pet.name}'s weight to see a plan</p>
               <p className="text-sm text-slate-500 mt-1">You'll get daily calories, cups per meal, snacks and foods to avoid.</p>
             </div>
@@ -213,17 +211,17 @@ ${plan.disclaimer}
           </div>
         ) : (
           <div className="space-y-4 animate-rise">
-            <div className="rounded-3xl bg-gradient-to-br from-indigo-700 to-indigo-900 text-white p-6 shadow-lift">
-              <p className="text-indigo-200 text-sm">{pet.name} needs about</p>
+            <div className="rounded-2xl bg-gradient-to-br from-brand-700 to-brand-900 text-white p-6 shadow-lift">
+              <p className="text-brand-200 text-sm">{pet.name} needs about</p>
               <p className="text-4xl font-extrabold tracking-tight mt-1">{plan.dailyCalories}</p>
-              <p className="mt-3 text-indigo-100">{plan.feedingSchedule}</p>
+              <p className="mt-3 text-brand-100">{plan.feedingSchedule}</p>
             </div>
             <div className="grid sm:grid-cols-2 gap-3">
               {plan.mealSuggestions.map(ms => (
-                <div key={ms.meal} className="rounded-2xl bg-surface border border-slate-200 shadow-soft p-4 text-sm">
+                <div key={ms.meal} className="rounded-2xl bg-surface border border-slate-200 p-4 text-sm">
                   <p className="font-bold text-slate-900">{ms.meal}</p>
                   <p className="text-slate-600 mt-1">{ms.food}</p>
-                  <p className="mt-2 font-semibold text-indigo-700">{ms.portion}</p>
+                  <p className="mt-2 font-semibold text-brand-700">{ms.portion}</p>
                 </div>
               ))}
             </div>
@@ -242,7 +240,7 @@ ${plan.disclaimer}
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-xs text-slate-500 max-w-md">{plan.disclaimer}</p>
               <div className="flex flex-wrap gap-2">
-                <button onClick={savePlan} disabled={saved} className="h-11 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold transition disabled:opacity-60">
+                <button onClick={savePlan} disabled={saved} className="h-11 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold transition disabled:opacity-60">
                   {saved ? 'Saved to profile' : 'Save to profile'}
                 </button>
                 <button onClick={handleDownload} className="h-11 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold inline-flex items-center gap-2 transition">
