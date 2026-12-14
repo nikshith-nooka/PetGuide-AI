@@ -1,5 +1,6 @@
 // Alert rules. Pure: give it the data and a clock, get alerts back. Runs on load and every minute in the app.
 import type { PetRec, WeightRec, MedicationRec, VaccinationRec, ReminderRec, SymptomCheckRec, ScanRec, VetRec } from './schema.ts';
+import { fmtKg } from './schema.ts';
 
 export type AlertLevel = 'urgent' | 'warning' | 'info';
 export interface Alert {
@@ -10,6 +11,7 @@ export interface Alert {
   detail: string;
   action?: 'vet_finder' | 'reminders' | 'health_log' | 'pet_profile';
   phone?: string;
+  dueAt?: string; // ISO; set for doses, reminders and vaccinations so the notifications centre can group them
 }
 
 export interface AlertInput {
@@ -47,6 +49,22 @@ export function lastDoseDue(m: MedicationRec, now: Date): Date | undefined {
   return undefined;
 }
 
+/** Change between the earliest weigh-in in the 30 days before the latest one and the latest. `fast` when it is over
+ *  10%, or over 2% a week across at least two weeks (faster than the slow 1-2% a week loss the "Overweight pets"
+ *  care note recommends). Undefined with fewer than two weigh-ins in that window. */
+export function weightTrend(weights: WeightRec[]): { first: WeightRec; last: WeightRec; change: number; days: number; perWeek: number; fast: boolean } | undefined {
+  const ws = [...weights].sort((a, b) => a.date.localeCompare(b.date));
+  const last = ws[ws.length - 1];
+  if (!last) return undefined;
+  const windowStart = parseDay(last.date).getTime() - 30 * DAY;
+  const first = ws.find(w => parseDay(w.date).getTime() >= windowStart && w !== last);
+  if (!first) return undefined;
+  const days = Math.max(0, Math.round((parseDay(last.date).getTime() - parseDay(first.date).getTime()) / DAY));
+  const change = (last.kg - first.kg) / first.kg;
+  const perWeek = days ? change / (days / 7) : 0;
+  return { first, last, change, days, perWeek, fast: Math.abs(change) > 0.1 || (days >= 14 && Math.abs(perWeek) > 0.02) };
+}
+
 export function computeAlerts(x: AlertInput, now: Date): Alert[] {
   const out: Alert[] = [];
   const name = (petId: string) => x.pets.find(p => p.id === petId)?.name ?? 'your pet';
@@ -60,7 +78,7 @@ export function computeAlerts(x: AlertInput, now: Date): Alert[] {
     const late = now.getTime() - due.getTime();
     if (late > DAY) continue; // a missed dose from yesterday is replaced by today's
     out.push({ id: `med:${m.id}:${due.toISOString()}`, level: late > OVERDUE_AFTER ? 'warning' : 'info', petId: m.petId,
-      title: `${m.name} ${late > OVERDUE_AFTER ? 'overdue' : 'due'} for ${name(m.petId)}`, detail: `${m.dose} at ${fmtTime(due)}`, action: 'health_log' });
+      title: `${m.name} ${late > OVERDUE_AFTER ? 'overdue' : 'due'} for ${name(m.petId)}`, detail: `${m.dose} at ${fmtTime(due)}`, action: 'health_log', dueAt: due.toISOString() });
   }
 
   // 2. reminders due or overdue
@@ -70,7 +88,7 @@ export function computeAlerts(x: AlertInput, now: Date): Alert[] {
     if (due > now) continue;
     const late = now.getTime() - due.getTime();
     out.push({ id: `rem:${r.id}:${r.dueAt}`, level: late > OVERDUE_AFTER ? 'warning' : 'info', petId: r.petId,
-      title: `${r.title}${late > OVERDUE_AFTER ? ' (overdue)' : ''}`, detail: `For ${name(r.petId)}, due ${due.toLocaleString()}`, action: 'reminders' });
+      title: `${r.title}${late > OVERDUE_AFTER ? ' (overdue)' : ''}`, detail: `For ${name(r.petId)}, due ${due.toLocaleString()}`, action: 'reminders', dueAt: r.dueAt });
   }
 
   // 3. vaccinations due within 14 days or overdue (only the latest record per vaccine name counts)
@@ -85,24 +103,18 @@ export function computeAlerts(x: AlertInput, now: Date): Alert[] {
     if (days > 14) continue;
     out.push({ id: `vax:${v.id}:${v.nextDue}`, level: days < 0 ? 'warning' : 'info', petId: v.petId,
       title: days < 0 ? `${v.name} vaccination overdue` : `${v.name} vaccination due ${days === 0 ? 'today' : `in ${days} day${days === 1 ? '' : 's'}`}`,
-      detail: `${name(v.petId)}, due ${shortDate(v.nextDue)}`, action: 'health_log' });
+      detail: `${name(v.petId)}, due ${shortDate(v.nextDue)}`, action: 'health_log', dueAt: parseDay(v.nextDue).toISOString() });
   }
 
   for (const pet of x.pets) {
     const ws = x.weights.filter(w => w.petId === pet.id).sort((a, b) => a.date.localeCompare(b.date));
-    // 4. weight change over 10% in 30 days
-    if (ws.length >= 2) {
-      const last = ws[ws.length - 1];
-      const windowStart = new Date(parseDay(last.date).getTime() - 30 * DAY);
-      const first = ws.find(w => parseDay(w.date) >= windowStart && w !== last);
-      if (first) {
-        const change = (last.kg - first.kg) / first.kg;
-        if (Math.abs(change) > 0.1) {
-          out.push({ id: `wchg:${pet.id}:${first.id}:${last.id}`, level: 'warning', petId: pet.id,
-            title: `${pet.name}'s weight ${change > 0 ? 'rose' : 'fell'} ${Math.round(Math.abs(change) * 100)}% in a month`,
-            detail: `${first.kg} kg on ${shortDate(first.date)} to ${last.kg} kg on ${shortDate(last.date)}. Unplanned changes over 10% are worth a vet check.`, action: 'pet_profile' });
-        }
-      }
+    // 4. weight changing fast (see weightTrend)
+    const trend = weightTrend(ws);
+    if (trend?.fast) {
+      const { first, last, change } = trend;
+      out.push({ id: `wchg:${pet.id}:${first.id}:${last.id}`, level: 'warning', petId: pet.id,
+        title: `${pet.name}'s weight ${change > 0 ? 'rose' : 'fell'} ${Math.round(Math.abs(change) * 100)}% in ${trend.days} days`,
+        detail: `${fmtKg(first.kg)} on ${shortDate(first.date)} to ${fmtKg(last.kg)} on ${shortDate(last.date)}. Unplanned changes like this are worth a vet check.`, action: 'pet_profile' });
     }
     // 5. no weight logged in 30 days
     const lastW = ws[ws.length - 1];
@@ -146,4 +158,31 @@ export function nextDue(dueAt: string, repeat: ReminderRec['repeat'], now = new 
   };
   do step(); while (d <= now);
   return d.toISOString();
+}
+
+/** Open reminders due in the next `days` days, as alerts, so the notifications centre can list what's coming. */
+export function upcomingReminders(reminders: ReminderRec[], pets: PetRec[], now: Date, days = 7): Alert[] {
+  const end = now.getTime() + days * DAY;
+  return reminders.filter(r => !r.done && new Date(r.dueAt).getTime() > now.getTime() && new Date(r.dueAt).getTime() <= end)
+    .sort((a, b) => a.dueAt.localeCompare(b.dueAt))
+    .map(r => ({ id: `rem:${r.id}:${r.dueAt}`, level: 'info' as const, petId: r.petId, title: r.title, dueAt: r.dueAt, action: 'reminders' as const,
+      detail: `For ${pets.find(p => p.id === r.petId)?.name ?? 'your pet'}, ${new Date(r.dueAt).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` }));
+}
+
+/** Notifications centre groups: overdue (over an hour late), today (due today, or no due time such as an emergency or a
+ *  weight change) and upcoming (later than today). Emergencies always lead "today". */
+export function groupAlerts(alerts: Alert[], now: Date): { overdue: Alert[]; today: Alert[]; upcoming: Alert[] } {
+  const endOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
+  const g = { overdue: [] as Alert[], today: [] as Alert[], upcoming: [] as Alert[] };
+  for (const a of alerts) {
+    const t = a.dueAt ? new Date(a.dueAt).getTime() : undefined;
+    if (a.level === 'urgent' || t === undefined) g.today.push(a);
+    else if (now.getTime() - t > OVERDUE_AFTER || (a.id.startsWith('vax:') && t < new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime())) g.overdue.push(a);
+    else if (t < endOfDay) g.today.push(a);
+    else g.upcoming.push(a);
+  }
+  const rank: Record<AlertLevel, number> = { urgent: 0, warning: 1, info: 2 };
+  const byTime = (a: Alert, b: Alert) => rank[a.level] - rank[b.level] || (a.dueAt ?? '').localeCompare(b.dueAt ?? '');
+  g.overdue.sort((a, b) => (a.dueAt ?? '').localeCompare(b.dueAt ?? '')); g.today.sort(byTime); g.upcoming.sort((a, b) => (a.dueAt ?? '').localeCompare(b.dueAt ?? ''));
+  return g;
 }
