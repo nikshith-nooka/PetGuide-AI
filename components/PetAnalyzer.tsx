@@ -4,7 +4,7 @@ import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { PetAnalysisDetails, Prediction } from '../types';
 import { petProfile } from '../lib/offline';
 import { UploadIcon, CameraIcon, CloseIcon, RefreshIcon } from './icons/ActionIcons';
-import { classifyImage } from '../lib/imageModel';
+import { classifyImage, loadModel } from '../lib/imageModel';
 import { toDataUrl } from '../lib/photo';
 import { addFeedback } from '../lib/store';
 import { breedById } from '../data/breeds';
@@ -90,8 +90,10 @@ export const PetAnalyzer: React.FC<PetAnalyzerProps> = ({ onAnalysisComplete, on
   const handleFileSelect = (file: File | null | undefined) => {
     if (!file) return; // picker cancelled: keep whatever was there
     const isImage = file.type.startsWith('image/') || /\.(jpe?g|png|gif|webp|bmp)$/i.test(file.name);
-    if (isImage) setImageFile(file);
-    else setError('That file isn\'t a photo. Choose a JPEG, PNG, GIF or WebP image.');
+    if (isImage) {
+      setImageFile(file);
+      loadModel(breedModel.task).catch(() => {}); // start the download while the owner looks at the photo; errors surface on Analyse
+    } else setError('That file isn\'t a photo. Choose a JPEG, PNG, GIF or WebP image.');
   };
 
   const stop = (e: React.DragEvent) => { e.preventDefault(); e.stopPropagation(); };
