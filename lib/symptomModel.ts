@@ -100,18 +100,24 @@ export async function loadSymptomModel(base = '/'): Promise<SymptomModel> {
 
 // ponytail: keyword rules, no negation handling ("not bleeding" still matches "bleeding" rules).
 // Over-triaging is the safe failure mode here; a proper fix is a trained urgency model.
+// Every pattern from the first version is kept; later additions only widen what counts as an emergency
+// (measured on ml/eval/triage_cases.json by scripts/eval_triage.ts).
 const RED_FLAGS: [string, RegExp][] = [
-  ['Breathing difficulty', /\b(can'?t|cannot|not|trouble|difficult\w*|struggl\w*|labou?red|hard time|problems?)\s+(\w+\s+)?breath|gasping|chok(e|es|ing)\b|blue (gums|tongue)|(pale|white|grey|gray) gums/],
-  ['Seizure', /seiz|convuls|fitting\b/],
-  ['Possible toxin ingestion', /\b(ate|eaten|eat|swallow\w*|ingest\w*|licked|got into|chewed|drank)\b.{0,40}\b(chocolate|xylitol|grapes?|raisins?|antifreeze|rat poison|rodenticide|poison\w*|ibuprofen|paracetamol|acetaminophen|tylenol|advil|aspirin|lil(y|ies)|onions?|garlic|medications?|pills?|bleach|insecticide|slug bait|cannabis|marijuana|weed)|\bpoison/],
-  ['Possible bloat (GDV)', /\bbloat|swollen (belly|abdomen|stomach)|distended|retch\w* (but|without)|dry heav|trying to (vomit|throw up) but/],
-  ['Heavy bleeding', /(heavy|severe|profuse\w*|lots of|a lot of|uncontrolled)\s+bleed|bleed\w* (heavily|profusely|a lot|won'?t stop|wont stop|non ?stop)|won'?t stop bleeding|blood (everywhere|pouring|spurting)/],
-  ['Collapse / unresponsive', /collaps|unconscious|unresponsive|passed out|faint(ed|ing)|can'?t (stand|get up)|unable to (stand|get up)/],
-  ['Unable to urinate', /\b(can'?t|cannot|unable to|not able to|straining to|trying to)\s+(pee|urinate|wee)|no urine|not (peeing|urinating)|straining in (the )?litter/],
-  ['Major trauma', /hit by (a )?(car|vehicle|truck)|fell (from|off) (a )?(balcony|window|roof|height)|attacked by/],
-  ['Heatstroke', /heat ?stroke|overheat/],
-  ['Vomiting blood', /vomit\w* (up )?blood|blood in (the |his |her )?vomit/],
-  ['Snake bite', /snake ?bite|bitten by a snake/],
+  ['Breathing difficulty', /\b(can'?t|cannot|not|trouble|difficult\w*|struggl\w*|labou?red|hard time|problems?|barely)\s+(\w+\s+)?breath|gasping|chok(e|es|ing)\b|blue (gums|tongue)|(pale|white|grey|gray|purple) gums|gums (are |look |looked |have gone |went |turned )?(\w+ )?(blue|pale|white|grey|gray|purple)|breath\w* (is |sounds? )?labou?red|neck (stretched|extended) out|can'?t catch (his|her|its|their|a) breath|wheez\w* (badly|heavily|a lot)|breath\w* with (his|her|its|their|the) mouth open|open[- ]mouth\w* breath|sides (are )?heaving|breath\w* (very )?(fast|hard|rapid\w*)( and (fast|hard))? (while|when|at) rest|breath\w* (sounds? )?(strange\w*|odd\w*|noisy|noisily|weird\w*)|pink froth|(throat|face|muzzle|tongue) (\w+ )?swell\w*.{0,40}(breath|gasp)|(cat|kitten).{0,40}panting|panting like a dog/],
+  ['Seizure', /seiz|convuls|fitting\b|\b(had|having|has) (a )?fits?\b|jerking|foaming at the mouth|paddling/],
+  ['Possible toxin ingestion', /\b(ate|eaten|eat\w*|swallow\w*|ingest\w*|lick\w*|got into|chew\w*|drank|drink\w*|scoff\w*|nibbl\w*|munch\w*|gobbl\w*)\b.{0,40}\b(chocolate|xylitol|sugar[- ]?free|grapes?|raisins?|sultanas?|macadamia|antifreeze|rat (poison|bait)|bait|rodenticide|poison\w*|ibuprofen|paracetamol|acetaminophen|tylenol|advil|aspirin|lil(y|ies)|onions?|garlic|medications?|medicines?|pills?|tablets?|bleach|insecticide|slug (bait|pellets)|cannabis|marijuana|weed|edibles|drain cleaner|cleaning products?|detergent|caustic|batter(y|ies)|essential oils?|tea tree)|\bpoison|rat bait|rodenticide|slug (bait|pellets)|antifreeze|permethrin|dog (flea|tick) (drops|treatment|spot[- ]on|product)\w*.{0,20}\bcat/],
+  ['Possible bloat (GDV)', /\bbloat|swollen (belly|abdomen|stomach|tummy)|(belly|abdomen|stomach|tummy) (is |looks |got )?(\w+ )?(swollen|tight|hard|distended|bigger|blew up|blown up)|distended|retch\w* (but|without|with nothing)|dry heav|trying to (vomit|throw up|be sick) but/],
+  ['Heavy bleeding', /(heavy|severe|profuse\w*|lots of|a lot of|uncontrolled)\s+bleed|bleed\w* (heavily|profusely|a lot|won'?t stop|wont stop|non ?stop)|won'?t stop bleeding|blood (everywhere|pouring|spurting|gushing)|blood (is |keeps )?(pouring|spurting|gushing)|bleed\w* .{0,20}even with pressure/],
+  ['Collapse / unresponsive', /collaps|unconscious|unresponsive|passed out|faint(ed|ing)|can'?t (stand|get up)|unable to (stand|get up)|couldn'?t get up|won'?t respond|not respond\w*|(went|gone|goes) limp/],
+  ['Unable to urinate', /\b(can'?t|cannot|unable to|not able to|straining to|trying to)\s+(pee|urinate|wee)|no urine|not (peeing|urinating)|straining in (the )?litter|litter (box|tray).{0,60}(strain\w*|nothing comes out|few drops)|strain\w*.{0,40}nothing comes out|only (a )?few drops of (pee|urine|wee)/],
+  ['Major trauma', /hit by (a )?(car|vehicle|truck|van|bus|motorbike|motorcycle|lorry)|(car|vehicle|truck|van|bus|motorbike|lorry) (hit|struck|ran over)|(run|ran) over|fell (from|off|out of) .{0,25}(balcony|window|roof|height|floor)|attacked by|puncture wounds?/],
+  ['Heatstroke', /heat ?stroke|overheat|(left|locked|shut) in (a|the) (hot )?car|hot car|very hot.{0,30}(stumbl|wobbl|collaps|vomit)|(stumbl|wobbl|collaps|vomit)\w*.{0,40}very hot/],
+  ['Vomiting blood', /vomit\w* (up )?blood|blood in (the |his |her )?vomit|coffee[- ]grounds?|(threw|throw\w*|thrown) up (a lot of |some )?(bright red |red )?blood/],
+  ['Snake bite', /snake ?bite|bitten by a snake|\b(snake|adder|viper|rattlesnake)\b.{0,20}\bbit|bit\w* by (a |an )?(snake|adder|viper)/],
+  ['Sudden paralysis', /can'?t use (his|her|its|their|the) (back|hind) legs|(back|hind) legs (are )?(\w+ )?(dragging|paralys\w*|cold)|paralys/],
+  ['Difficult birth', /(pushing|straining|contractions?|in labou?r).{0,40}(hours?|no (puppy|puppies|kitten|kittens))/],
+  ['Eye out of its socket', /eye (has )?(popped|come|bulging|hanging) out|out of (the|its) socket/],
+  ['Possible blockage', /swallow\w* (a |an |the |some )?(sock|toy|string|corn ?cob|stone|bone|ball|hair ?tie|thread)|\bate (a |an |the |some )?(piece of )?(string|sock|corn ?cob|toy|thread)|can'?t keep (water|anything|food) down|even water comes back up/],
 ];
 
 const YOUNG_OR_OLD_TEXT = 'Very young or old pet';
