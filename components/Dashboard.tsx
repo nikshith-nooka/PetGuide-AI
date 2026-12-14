@@ -1,4 +1,4 @@
-// Home: the current pet's ID tag, every pet, today's care, the week ahead, care tips from the profile,
+// Home: the current pet's ID tag, every pet, today's care, the week ahead, the care plan,
 // activity and recent updates, plus quick actions. Everything is read live from the local database.
 import React from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -8,8 +8,8 @@ import { FirstAidIcon, StethoscopeIcon, VetIcon } from './icons/FeatureIcons';
 import { ClockIcon, ScaleIcon, PlusIcon, ClipboardIcon, CalendarIcon, ChevronRightIcon, HeartIcon, CheckIcon } from './icons/ShellIcons';
 import { Skeleton, CountUp, Card, EmptyState } from './ui';
 import { db } from '../lib/db';
-import { ageOf } from '../lib/schema';
-import { careTips, type CareFacts } from '../lib/personalize';
+import { ageOf, fmtKg, kgDecimals } from '../lib/schema';
+import { CarePlanList } from './CarePlan';
 import { needLabel } from '../lib/onboarding';
 import type { Alert } from '../lib/alerts';
 
@@ -28,23 +28,6 @@ export const timeAgo = (iso: string, now = new Date()) => {
 
 const fmtDay = (iso: string) => new Date(iso.length === 10 ? `${iso}T00:00:00` : iso).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
 
-/** The facts care tips need, read live for one pet. */
-export function useCareFacts(pet: Pet, now: Date): CareFacts | undefined {
-  return useLiveQuery(async () => {
-    const [latest, vets, vaccinations, medications] = await Promise.all([
-      db.t('weights').where('[petId+date]').between([pet.id, ''], [pet.id, '￿']).last(),
-      db.t('vets').filter(v => !v.petId || v.petId === pet.id).count(),
-      db.t('vaccinations').where('petId').equals(pet.id).count(),
-      db.t('medications').where('petId').equals(pet.id).count(),
-    ]);
-    return {
-      hasWeight: !!latest,
-      daysSinceWeight: latest ? Math.floor((now.getTime() - new Date(`${latest.date}T00:00:00`).getTime()) / DAY) : undefined,
-      hasVet: vets > 0, vaccinations, medications,
-    };
-  }, [pet.id, now.toDateString()]);
-}
-
 export interface HistoryItem { id: string; at: string; kind: string; text: string; dot: string; petId?: string }
 
 /** Care history from the records themselves (plus profile events), newest first. petId null = every pet. */
@@ -54,7 +37,7 @@ export function useCareHistory(petId: string | null, limit = 25): HistoryItem[] 
       (petId ? db.t(t).where('petId').equals(petId) : db.t(t).toCollection()).toArray();
     const [w, v, vv, sc, sk, m, pl, ml, rm, ac] = await Promise.all([q('weights'), q('vaccinations'), q('vetVisits'), q('symptomChecks'), q('skinScans'), q('medications'), q('plans'), q('meals'), q('reminders'), q('activity')]);
     const items: HistoryItem[] = [
-      ...w.map(x => ({ id: x.id, petId: x.petId, at: x.date, kind: 'Weight', text: `${x.kg} kg`, dot: 'bg-brand-500' })),
+      ...w.map(x => ({ id: x.id, petId: x.petId, at: x.date, kind: 'Weight', text: fmtKg(x.kg), dot: 'bg-brand-500' })),
       ...v.map(x => ({ id: x.id, petId: x.petId, at: x.date, kind: 'Vaccination', text: x.name, dot: 'bg-sky-500' })),
       ...vv.map(x => ({ id: x.id, petId: x.petId, at: x.date, kind: 'Vet visit', text: `${x.reason} at ${x.clinic}`, dot: 'bg-violet-500' })),
       ...sc.map(x => ({ id: x.id, petId: x.petId, at: x.createdAt, kind: 'Symptom check', text: `${x.category}: ${x.urgency}`, dot: x.urgency === 'Emergency' ? 'bg-red-500' : 'bg-peach-500' })),
@@ -70,29 +53,6 @@ export function useCareHistory(petId: string | null, limit = 25): HistoryItem[] 
 }
 
 const when = (at: string, now: Date) => (at.length === 10 ? fmtDay(at) : timeAgo(at, now));
-
-/** Recommendations from lib/personalize: shared by home and the pet profile. */
-export const CareTips: React.FC<{ pet: Pet; now: Date; onOpen: (v: FeatureView) => void; max?: number; hide?: string[] }> = ({ pet, now, onOpen, max = 3, hide = [] }) => {
-  const facts = useCareFacts(pet, now);
-  if (!facts) return <div className="space-y-3"><Skeleton className="h-16" /><Skeleton className="h-16" /></div>;
-  const tips = careTips(pet, facts, now, max + hide.length).filter(t => !hide.includes(t.id)).slice(0, max);
-  if (!tips.length) return <p className="text-sm text-slate-600">You're on top of {pet.name}'s routine. New tips appear as records change.</p>;
-  return (
-    <ul className="space-y-2.5">
-      {tips.map(t => (
-        <li key={t.id}>
-          <button onClick={() => onOpen(t.view)} className="press group w-full text-left rounded-2xl bg-raised hover:bg-slate-100 p-4 flex items-start gap-3">
-            <span className="flex-1 min-w-0">
-              <span className="block font-semibold text-slate-900">{t.title}</span>
-              <span className="block text-sm text-slate-600 mt-0.5">{t.body}</span>
-              <span className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-brand-700">{t.action}<ChevronRightIcon className="w-4 h-4 transition-transform group-hover:translate-x-0.5" /></span>
-            </span>
-          </button>
-        </li>
-      ))}
-    </ul>
-  );
-};
 
 const Section: React.FC<{ id: string; title: string; icon: React.ReactElement<{ className?: string }>; action?: React.ReactNode; className?: string; children: React.ReactNode }> =
   ({ id, title, icon, action, className = '', children }) => (
@@ -174,7 +134,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ pet, pets, now, alerts, on
           <dl className="grid grid-cols-3 gap-2 sm:w-[22rem] shrink-0">
             {[
               ['Age', age ? age.text : null, 'Add birthday'],
-              ['Weight', latest ? <span className="tabular-nums"><CountUp value={latest.kg} decimals={1} /> kg</span> : null, 'Not logged'],
+              ['Weight', latest ? <span className="tabular-nums"><CountUp value={latest.kg} decimals={kgDecimals(latest.kg)} /> kg</span> : null, 'Not logged'],
               ['Lifespan', pet.lifespan ?? null, 'Unknown'],
             ].map(([k, v, empty]) => (
               <div key={k as string} className="rounded-2xl bg-surface/80 px-3 py-2.5">
@@ -257,9 +217,9 @@ export const Dashboard: React.FC<DashboardProps> = ({ pet, pets, now, alerts, on
             )}
           </Section>
 
-          <Section id="tips-h" title="Care recommendations" icon={<StethoscopeIcon />}>
-            <CareTips pet={pet} now={now} onOpen={onSelectFeature} />
-            <p className="mt-4 text-xs text-slate-500">General care routines based on {pet.name}'s profile, not a diagnosis. If you're worried, call your vet.</p>
+          <Section id="tips-h" title={`${pet.name}'s care plan`} icon={<StethoscopeIcon />}>
+            <CarePlanList pet={pet} now={now} onOpen={onSelectFeature} />
+            <p className="mt-3 text-xs text-slate-500">General care routines, not a diagnosis. If you're worried, call your vet.</p>
           </Section>
 
           <Section id="updates-h" title="Recent updates" icon={<ClipboardIcon />} action={<button className={linkBtn} onClick={() => onSelectFeature('notifications')}>See all</button>}>
@@ -309,8 +269,8 @@ export const Dashboard: React.FC<DashboardProps> = ({ pet, pets, now, alerts, on
                 <div className="grid grid-cols-2 gap-2">
                   <div className="rounded-2xl bg-raised px-4 py-3">
                     <p className="text-xs font-semibold text-slate-600">Latest weight</p>
-                    <p className="font-display text-xl font-semibold text-slate-900 tabular-nums">{latest ? `${latest.kg} kg` : 'None yet'}</p>
-                    {latest && prev && <p className="text-xs text-slate-600">{latest.kg >= prev.kg ? '+' : ''}{(latest.kg - prev.kg).toFixed(1)} kg since {fmtDay(prev.date)}</p>}
+                    <p className="font-display text-xl font-semibold text-slate-900 tabular-nums">{latest ? fmtKg(latest.kg) : 'None yet'}</p>
+                    {latest && prev && <p className="text-xs text-slate-600">{latest.kg >= prev.kg ? '+' : '−'}{fmtKg(Math.abs(latest.kg - prev.kg), latest.kg)} since {fmtDay(prev.date)}</p>}
                   </div>
                   <div className="rounded-2xl bg-raised px-4 py-3">
                     <p className="text-xs font-semibold text-slate-600">Logged this week</p>
