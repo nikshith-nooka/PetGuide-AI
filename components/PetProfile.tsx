@@ -330,7 +330,7 @@ export const DataCard: React.FC<{ pet?: Pet | null }> = ({ pet }) => {
   const doExport = async () => {
     const b = await exportBackup();
     download(`petguide-backup-${b.exportedAt.slice(0, 10)}.json`, JSON.stringify(b, null, 1), 'application/json');
-    toast({ title: 'Backup downloaded', detail: 'It includes every pet, record and photo in this account.', tone: 'success' });
+    toast({ title: 'Backup downloaded', detail: 'It includes every pet, record, photo and care-plan choice in this account.', tone: 'success' });
   };
   const pick = async (f?: File) => {
     if (!f) return;
@@ -366,7 +366,7 @@ export const DataCard: React.FC<{ pet?: Pet | null }> = ({ pet }) => {
       confirmLabel={pet ? `Remove ${pet.name}` : 'Delete everything'}
       body={pet
         ? `This removes ${pet.name}'s profile and every weight, medicine, vaccination, visit, reminder, scan and plan that belongs to them. You can undo for a few seconds.`
-        : 'This removes every pet, record, saved label and setting in this account. Download a backup first if you might want it back. You can undo for a few seconds.'} />
+        : 'This removes every pet, record, care-plan choice, saved label and setting in this account. Download a backup first if you might want it back. You can undo for a few seconds.'} />
   );
 
   if (pet) {
