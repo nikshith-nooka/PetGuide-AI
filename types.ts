@@ -48,7 +48,7 @@ export interface PetAnalysisDetails {
 
 export type FeatureView =
   | 'checker' | 'chatbot' | 'nutrition' | 'vet_finder' | 'grooming' | 'lost_found' | 'wound_scanner' | 'library' | 'data'
-  | 'pet_profile' | 'health_log' | 'reminders' | 'settings' | 'notifications';
+  | 'pet_profile' | 'health_log' | 'reminders' | 'settings' | 'notifications' | 'care_plan';
 
 export interface NutritionPlan {
   dailyCalories: string;
