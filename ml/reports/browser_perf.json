@@ -1,0 +1,13 @@
+{
+ "measured": "2026-12-15, Chrome, desktop Apple silicon; see browser_perf.md for the method",
+ "before_commit": "61c6529",
+ "image_latency_ms": {
+  "breeds": { "before": { "load": 293, "first_photo": 257, "cold_total": 551, "warm_median": 218 }, "after_preload_on_pick": { "click_to_result_first_photo": 241, "warm_median": 200 } },
+  "skin": { "before": { "load": 192, "first_photo": 943, "cold_total": 1135, "warm_median": 956 }, "after_preload_on_pick": { "click_to_result_first_photo": 719, "warm_median": 808 } }
+ },
+ "entry_chunk_kb": { "before": { "min": 629.21, "gzip": 200.88 }, "after": { "min": 478.41, "gzip": 152.71 } },
+ "dashboard_ready_ms": {
+  "cpu4x": { "before": [113, 111], "after": [95, 105] },
+  "cpu4x_fast4g": { "before": [654, 640], "after": [586, 594] }
+ }
+}
