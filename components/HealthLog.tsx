@@ -41,13 +41,13 @@ export const HealthLog: React.FC<{ pet: Pet; now: Date }> = ({ pet, now }) => {
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-8 py-6 lg:py-10">
-      <PageHeader icon={<ClipboardIcon />} title="Health Log" subtitle={`${pet.name}'s medications, vaccinations, vet visits and meals, kept on this device.`} />
+      <PageHeader icon={<ClipboardIcon />} title="Health records" subtitle={`${pet.name}'s medicines, vaccinations, vet visits and meals, kept on this device.`} />
 
-      <div className="flex gap-1 overflow-x-auto rounded-2xl bg-slate-100 p-1 mb-6 w-full sm:w-fit" role="tablist" aria-label="Health records">
+      <div className="flex gap-1 overflow-x-auto rounded-full bg-raised border border-slate-200 p-1 mb-6 w-full sm:w-fit" role="tablist" aria-label="Health records">
         {TABS.map((t, i) => (
           <button key={t.id} id={`tab-${t.id}`} role="tab" aria-selected={tab === t.id} aria-controls={`panel-${t.id}`} tabIndex={tab === t.id ? 0 : -1}
             onClick={() => setTab(t.id)} onKeyDown={e => onKey(e, i)}
-            className={`h-11 px-4 shrink-0 rounded-xl text-sm font-semibold transition inline-flex items-center gap-2 ${tab === t.id ? 'bg-surface shadow-soft text-indigo-700' : 'text-slate-600 hover:text-slate-900'}`}>
+            className={`press h-10 px-4 shrink-0 rounded-full text-sm font-semibold inline-flex items-center gap-2 ${tab === t.id ? 'bg-surface shadow-lift text-slate-900' : 'text-slate-600 hover:text-slate-900'}`}>
             {t.label}
             {counts[t.id] ? <span className="min-w-5 h-5 px-1.5 rounded-full bg-slate-200 text-slate-700 text-xs grid place-items-center tabular-nums">{counts[t.id]}</span> : null}
           </button>
@@ -89,7 +89,7 @@ export const HealthLog: React.FC<{ pet: Pet; now: Date }> = ({ pet, now }) => {
             }}
             rowActions={r => (
               <button onClick={async () => { await update('medications', r.id, { lastGivenAt: new Date().toISOString() }); toast({ title: `${r.name} marked as given`, tone: 'success' }); }}
-                className="h-10 px-3 rounded-lg text-sm font-semibold text-indigo-700 hover:bg-indigo-50 inline-flex items-center gap-1.5">
+                className="h-10 px-3 rounded-lg text-sm font-semibold text-brand-700 hover:bg-brand-50 inline-flex items-center gap-1.5">
                 <CheckIcon className="w-4 h-4" />Given
               </button>
             )}
