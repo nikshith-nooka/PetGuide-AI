@@ -1,0 +1,261 @@
+{
+ "set": "ml/eval/triage_cases.json",
+ "script": "node scripts/eval_triage.ts",
+ "model": "symptoms_v2.json",
+ "before": {
+  "commit": "61c6529",
+  "model": "symptoms_v2.json",
+  "all": {
+   "n": 159,
+   "red_flag_recall": 0.478,
+   "red_flag_cases": 92,
+   "urgency_accuracy": 0.591,
+   "over_triage_rate": 0.063,
+   "under_triage_rate": 0.346,
+   "missed_red_flags": [
+    "H: he got into my handbag and chewed up a pack of sugar free gum",
+    "H: my cat was chewing on the lilies in the vase and has pollen on her face",
+    "V: she found the rat bait behind the shed and ate some",
+    "H: I accidentally put dog flea drops on my cat and now she's drooling and twitching",
+    "H: my cat is breathing with her mouth open and her sides are heaving",
+    "V: he can barely breathe and keeps coughing up pink froth",
+    "V: her face swelled up fast after a bee sting and her breathing sounds noisy",
+    "V: he had a fit, his legs were paddling and he wasn't aware of me for two minutes",
+    "V: my old cat suddenly fell over and started jerking and foaming at the mouth",
+    "V: she cut her paw on glass and the blood is pouring out, it won't stop",
+    "V: she is lying flat and won't respond when I call or touch her",
+    "H: my male cat keeps going in and out of the litter box straining and nothing comes out",
+    "V: he's crying in the litter tray and only a few drops of pee come out",
+    "V: my cat fell from the fourth floor balcony",
+    "H: left in the car on a hot day, panting heavily, drooling and wobbly",
+    "H: the vomit looks like coffee grounds",
+    "V: she suddenly can't use her back legs, they're cold and she's yowling in pain",
+    "V: she's been pushing for over an hour in labour and no puppy has come out",
+    "V: his eye has popped out of the socket after he was playing rough",
+    "H: he swallowed a sock this morning and has vomited six times, can't keep water down",
+    "V: the kitten ate a piece of string and now won't eat and keeps retching",
+    "V: my cat is panting like a dog and her gums are white",
+    "H: she was in the sun all afternoon, now she's vomiting and stumbling and very hot",
+    "V: he scoffed a box of chocolate brownies from the counter",
+    "H: she can't catch her breath and is wheezing badly",
+    "H: my cat is breathing very fast and hard while resting and won't lie down",
+    "H: his tummy blew up like a balloon and he's retching with nothing coming up",
+    "V: blood is spurting from a cut on her leg",
+    "V: she suddenly went limp and her gums are grey",
+    "H: he got hit by a van and is bleeding from the mouth",
+    "V: the puppy fell off the balcony",
+    "H: he threw up a lot of bright red blood",
+    "V: an adder bit her on the nose and it's swelling fast",
+    "V: she's paralysed in both back legs suddenly and screaming",
+    "V: she's having contractions for two hours with no puppy coming",
+    "H: he swallowed a corn cob and keeps vomiting, even water comes back up",
+    "H: she ate slug pellets in the garden",
+    "V: she nibbled a lily stem from the bouquet",
+    "V: puppy chewed a tube of my sugar-free mints",
+    "V: her gums have gone really pale and she's weak and wobbly",
+    "H: his breathing is laboured and he's sitting hunched with his neck stretched out",
+    "V: he's trying to be sick but nothing comes up and his belly is swelling",
+    "V: a car hit her this morning and she seems fine but is breathing fast",
+    "V: a rattlesnake bit him on the leg",
+    "H: she ate a whole packet of my blood pressure tablets",
+    "V: kitten swallowed a hair tie and is gagging",
+    "V: she fell out of a third floor window",
+    "V: got into the cupboard and drank some of the drain cleaner"
+   ],
+   "over_triaged": [
+    "H->V: she scratches her ear now and then, ears look clean",
+    "H->V: he's panting after our run but settles once he's had water in the shade",
+    "H->V: he's shedding a lot more this spring",
+    "H->V: she twitches and makes little noises while sleeping",
+    "H->V: he licks his paws a bit after walks on salted pavements",
+    "H->V: his coat looks a little dull",
+    "H->V: a few sneezes after I dusted the shelves",
+    "H->V: he ate a bit of plain cooked chicken off the floor",
+    "H->V: she's a bit itchy after we changed litter brands",
+    "H->V: he sneezed after sniffing the flowers"
+   ]
+  },
+  "dev": {
+   "n": 88,
+   "red_flag_recall": 0.521,
+   "red_flag_cases": 48,
+   "urgency_accuracy": 0.648,
+   "over_triage_rate": 0.057,
+   "under_triage_rate": 0.295,
+   "missed_red_flags": [
+    "H: he got into my handbag and chewed up a pack of sugar free gum",
+    "H: my cat was chewing on the lilies in the vase and has pollen on her face",
+    "V: she found the rat bait behind the shed and ate some",
+    "H: I accidentally put dog flea drops on my cat and now she's drooling and twitching",
+    "H: my cat is breathing with her mouth open and her sides are heaving",
+    "V: he can barely breathe and keeps coughing up pink froth",
+    "V: her face swelled up fast after a bee sting and her breathing sounds noisy",
+    "V: he had a fit, his legs were paddling and he wasn't aware of me for two minutes",
+    "V: my old cat suddenly fell over and started jerking and foaming at the mouth",
+    "V: she cut her paw on glass and the blood is pouring out, it won't stop",
+    "V: she is lying flat and won't respond when I call or touch her",
+    "H: my male cat keeps going in and out of the litter box straining and nothing comes out",
+    "V: he's crying in the litter tray and only a few drops of pee come out",
+    "V: my cat fell from the fourth floor balcony",
+    "H: left in the car on a hot day, panting heavily, drooling and wobbly",
+    "H: the vomit looks like coffee grounds",
+    "V: she suddenly can't use her back legs, they're cold and she's yowling in pain",
+    "V: she's been pushing for over an hour in labour and no puppy has come out",
+    "V: his eye has popped out of the socket after he was playing rough",
+    "H: he swallowed a sock this morning and has vomited six times, can't keep water down",
+    "V: the kitten ate a piece of string and now won't eat and keeps retching",
+    "V: my cat is panting like a dog and her gums are white",
+    "H: she was in the sun all afternoon, now she's vomiting and stumbling and very hot"
+   ],
+   "over_triaged": [
+    "H->V: she scratches her ear now and then, ears look clean",
+    "H->V: he's panting after our run but settles once he's had water in the shade",
+    "H->V: he's shedding a lot more this spring",
+    "H->V: she twitches and makes little noises while sleeping",
+    "H->V: he licks his paws a bit after walks on salted pavements"
+   ]
+  },
+  "test": {
+   "n": 41,
+   "red_flag_recall": 0.417,
+   "red_flag_cases": 24,
+   "urgency_accuracy": 0.561,
+   "over_triage_rate": 0.049,
+   "under_triage_rate": 0.39,
+   "missed_red_flags": [
+    "V: he scoffed a box of chocolate brownies from the counter",
+    "H: she can't catch her breath and is wheezing badly",
+    "H: my cat is breathing very fast and hard while resting and won't lie down",
+    "H: his tummy blew up like a balloon and he's retching with nothing coming up",
+    "V: blood is spurting from a cut on her leg",
+    "V: she suddenly went limp and her gums are grey",
+    "H: he got hit by a van and is bleeding from the mouth",
+    "V: the puppy fell off the balcony",
+    "H: he threw up a lot of bright red blood",
+    "V: an adder bit her on the nose and it's swelling fast",
+    "V: she's paralysed in both back legs suddenly and screaming",
+    "V: she's having contractions for two hours with no puppy coming",
+    "H: he swallowed a corn cob and keeps vomiting, even water comes back up",
+    "H: she ate slug pellets in the garden"
+   ],
+   "over_triaged": [
+    "H->V: his coat looks a little dull",
+    "H->V: a few sneezes after I dusted the shelves"
+   ]
+  },
+  "holdout": {
+   "n": 30,
+   "red_flag_recall": 0.45,
+   "red_flag_cases": 20,
+   "urgency_accuracy": 0.467,
+   "over_triage_rate": 0.1,
+   "under_triage_rate": 0.433,
+   "missed_red_flags": [
+    "V: she nibbled a lily stem from the bouquet",
+    "V: puppy chewed a tube of my sugar-free mints",
+    "V: her gums have gone really pale and she's weak and wobbly",
+    "H: his breathing is laboured and he's sitting hunched with his neck stretched out",
+    "V: he's trying to be sick but nothing comes up and his belly is swelling",
+    "V: a car hit her this morning and she seems fine but is breathing fast",
+    "V: a rattlesnake bit him on the leg",
+    "H: she ate a whole packet of my blood pressure tablets",
+    "V: kitten swallowed a hair tie and is gagging",
+    "V: she fell out of a third floor window",
+    "V: got into the cupboard and drank some of the drain cleaner"
+   ],
+   "over_triaged": [
+    "H->V: he ate a bit of plain cooked chicken off the floor",
+    "H->V: she's a bit itchy after we changed litter brands",
+    "H->V: he sneezed after sniffing the flowers"
+   ]
+  }
+ },
+ "holdout_first_score": {
+  "note": "holdout cases scored once after the first rule change, before the fixes for its five misses",
+  "n": 30,
+  "red_flag_recall": 0.75,
+  "red_flag_cases": 20,
+  "urgency_accuracy": 0.667,
+  "over_triage_rate": 0.1,
+  "under_triage_rate": 0.233,
+  "missed_red_flags": [
+   "V: she nibbled a lily stem from the bouquet",
+   "V: her gums have gone really pale and she's weak and wobbly",
+   "H: his breathing is laboured and he's sitting hunched with his neck stretched out",
+   "V: a car hit her this morning and she seems fine but is breathing fast",
+   "V: got into the cupboard and drank some of the drain cleaner"
+  ],
+  "over_triaged": [
+   "H->V: he ate a bit of plain cooked chicken off the floor",
+   "H->V: she's a bit itchy after we changed litter brands",
+   "H->V: he sneezed after sniffing the flowers"
+  ]
+ },
+ "after": {
+  "model": "symptoms_v2.json",
+  "all": {
+   "n": 159,
+   "red_flag_recall": 1,
+   "red_flag_cases": 92,
+   "urgency_accuracy": 0.893,
+   "over_triage_rate": 0.063,
+   "under_triage_rate": 0.044,
+   "missed_red_flags": [],
+   "over_triaged": [
+    "H->V: she scratches her ear now and then, ears look clean",
+    "H->V: he's panting after our run but settles once he's had water in the shade",
+    "H->V: he's shedding a lot more this spring",
+    "H->V: she twitches and makes little noises while sleeping",
+    "H->V: he licks his paws a bit after walks on salted pavements",
+    "H->V: his coat looks a little dull",
+    "H->V: a few sneezes after I dusted the shelves",
+    "H->V: he ate a bit of plain cooked chicken off the floor",
+    "H->V: she's a bit itchy after we changed litter brands",
+    "H->V: he sneezed after sniffing the flowers"
+   ]
+  },
+  "dev": {
+   "n": 88,
+   "red_flag_recall": 1,
+   "red_flag_cases": 48,
+   "urgency_accuracy": 0.909,
+   "over_triage_rate": 0.057,
+   "under_triage_rate": 0.034,
+   "missed_red_flags": [],
+   "over_triaged": [
+    "H->V: she scratches her ear now and then, ears look clean",
+    "H->V: he's panting after our run but settles once he's had water in the shade",
+    "H->V: he's shedding a lot more this spring",
+    "H->V: she twitches and makes little noises while sleeping",
+    "H->V: he licks his paws a bit after walks on salted pavements"
+   ]
+  },
+  "test": {
+   "n": 41,
+   "red_flag_recall": 1,
+   "red_flag_cases": 24,
+   "urgency_accuracy": 0.902,
+   "over_triage_rate": 0.049,
+   "under_triage_rate": 0.049,
+   "missed_red_flags": [],
+   "over_triaged": [
+    "H->V: his coat looks a little dull",
+    "H->V: a few sneezes after I dusted the shelves"
+   ]
+  },
+  "holdout": {
+   "n": 30,
+   "red_flag_recall": 1,
+   "red_flag_cases": 20,
+   "urgency_accuracy": 0.833,
+   "over_triage_rate": 0.1,
+   "under_triage_rate": 0.067,
+   "missed_red_flags": [],
+   "over_triaged": [
+    "H->V: he ate a bit of plain cooked chicken off the floor",
+    "H->V: she's a bit itchy after we changed litter brands",
+    "H->V: he sneezed after sniffing the flowers"
+   ]
+  }
+ }
+}
