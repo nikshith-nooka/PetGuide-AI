@@ -14,19 +14,20 @@ A pet care app that runs entirely in your browser. Breed recognition, skin-photo
 | Welcome | `/` | The intro video, then sign-in |
 | Sign in | `/` | Create a local account, log in, or continue without one |
 | Add a pet | `/add-pet` | Short onboarding: name and species, then breed (typed, or found from a photo), age, weight, care needs. Every step after the name can be skipped and edited later |
-| Home | `/dashboard` | The pet's ID tag, my pets, quick actions, today's care, care recommendations, recent updates, what's coming up and recent activity |
-| Pet profile | `/pet-profile` | Details, photo, activity level and care needs, weight log with a chart, breed facts, care history, backup and remove |
+| Home | `/dashboard` | The pet's ID tag, my pets, quick actions, today's care, the top of the care plan, recent updates, what's coming up and recent activity |
+| Care plan | `/care-plan` | Routines for this pet, each with the reason and the care note or breed note it comes from. Add one to reminders or set it aside; see what PetGuide knows about the pet and reset it |
+| Pet profile | `/pet-profile` | Details, photo, activity level and care needs, weight log with a chart and a gentle flag on fast change, breed facts, care history, backup and remove |
 | Health records | `/health-log` | Medications (with dose times), vaccinations, vet visits and meals |
 | Reminders | `/reminders` | One-off or repeating reminders, plus everything currently due |
 | Vets and appointments | `/vet-finder` | Upcoming vet appointments you enter, saved clinics, emergency steps and map-search links (the one part that needs internet) |
 | Symptom checker | `/symptom-checker` | Describe symptoms in your own words; a text classifier plus emergency keyword rules give an urgency level. The pet's age is taken into account |
 | Skin scanner | `/skin-scanner` | Photo check for common skin conditions with top-3 confidence; low-confidence results are labelled unsure |
-| Vet assistant | `/vet-assistant` | Searches a built-in set of care notes (diet, grooming, toxic foods, training) |
+| Vet assistant | `/vet-assistant` | Searches a built-in set of care notes (diet, grooming, toxic foods, training), understands everyday words and ranks notes for the pet's species |
 | Nutrition | `/nutrition-planner` | Daily calories (RER x life-stage factor) and portions, prefilled from the profile |
 | Grooming | `/grooming-guides` | Step-by-step guides for the pet's coat type |
 | Lost and found | `/lost-and-found` | Printable poster prefilled with the pet's name, breed, photo and microchip |
 | Pet library | `/pet-library` | Care profiles for 66 species and breeds |
-| Notifications | `/notifications` | Everything that needs doing for all your pets, and what changed recently |
+| Notifications | `/notifications` | Everything for all your pets, grouped into overdue, today and coming up, with mark done and snooze; then what changed recently |
 | Settings | `/settings` | Your name, light / dark / device theme, notification permission, backup and restore, log out, delete account |
 | Data and models | `/data-and-model` | Test accuracy of each model and the labels you've corrected, exportable for retraining |
 
@@ -38,18 +39,28 @@ The app never diagnoses. Every health screen says it is general information, and
 - Each account gets its own database, so logging out and back in shows exactly that person's pets. Continuing without an account uses a guest database; when you then create an account, you can bring the guest pets into it.
 - What you enter in onboarding is used: life stage and activity set the nutrition defaults, care needs and breed pick the care recommendations, age adds a warning sign in the symptom checker for very young and old pets (`lib/personalize.ts`, tested in `scripts/check.ts`).
 
+### Care plan
+
+`lib/carePlan.ts` builds each pet's plan from its species, breed, age, weights, care needs, records and reminders: vaccination gaps and overdue boosters, flea, tick and worm prevention, tooth brushing, coat care for the breed's coat type, nail trims, exercise, check-ups (twice a year for seniors) and weigh-ins.
+
+- **Every item says why** ("Because Luna is a 14-year-old Persian cat…") **and where the advice comes from**: a sentence quoted word for word from the built-in care notes (`data/vetKnowledge.ts`), or the breed notes in `data/breeds.ts`. A test builds the plan for every breed and life stage and fails if any citation no longer matches its note.
+- **Add reminder** creates a real reminder; **Not for us** hides the item. A matching reminder you already have marks an item as in place.
+- **It learns from you.** An overdue reminder in an area moves that area up; three or more completed reminders move it down. *What PetGuide knows about <pet>* lists what the plan was built from, what you added and what you hid, with a reset.
+- The answers are stored per pet in the `carePrefs` table, so they are in backups and removed by *Delete all my data* and when the pet is removed.
+- There is no healthy-weight band on the weight chart: the breed notes in the repository don't include weight ranges, and PetGuide doesn't invent them.
+
 ### Alerts
 
 Alert rules are pure functions in `lib/alerts.ts`, tested with fixed dates. They run when the app opens and every minute while it is open:
 
 - a medication dose or reminder is due (overdue after an hour)
 - a vaccination is due within 14 days or overdue
-- weight changed by more than 10% within 30 days
+- weight changed by more than 10% within 30 days, or by more than 2% a week over at least two weeks (faster than the slow loss the care notes recommend)
 - no weight logged for 30 days
 - the same symptom category came up 3 or more times in 7 days
 - an Emergency result in the last 24 hours shows a red banner with the saved vet's phone number
 
-Alerts appear in the bell, as a toast, on the dashboard's Today card and, if you allow it, as a browser notification when the tab is in the background. **Notifications only fire while PetGuide is open in a tab.** There is no server, so nothing can wake the app when it's closed.
+Alerts appear in the bell, as a toast, on the dashboard's Today card, in the notifications centre (overdue, today, coming up; snooze for an hour or until tomorrow, except emergencies) and, if you allow it, as a browser notification when the tab is in the background. **Notifications only fire while PetGuide is open in a tab.** There is no server, so nothing can wake the app when it's closed.
 
 ## Getting started
 
@@ -68,7 +79,8 @@ No environment variables are needed to run the app. The trained models are commi
 |---|---|
 | `npm run dev` | Development server with hot reload |
 | `npm run lint` | Type-check (`tsc --noEmit`) |
-| `npm test` | Unit checks (same as `npm run check`): symptom model, nutrition maths, retrieval, validation, alert rules, routes, onboarding, personalisation, accounts, a two-pet journey with logout and login, database CRUD, cascade delete and undo, migration, backup checksum, and the intro guard |
+| `npm test` | Unit checks (same as `npm run check`): symptom model, every emergency description in the triage set, nutrition maths, retrieval, validation, alert rules, notification groups, weight rules, the care plan and its citations, routes, onboarding, personalisation, accounts, a two-pet journey with logout and login, database CRUD, cascade delete and undo, migration, backup checksum, and the intro guard |
+| `npm run eval` | Scores the symptom checker and the vet assistant on their labelled sets (`ml/eval/`) |
 | `npm run build` | Production build in `dist/` |
 | `npm run preview` | Serve the production build (the service worker only registers here, not in dev) |
 
@@ -108,7 +120,7 @@ All records live in one IndexedDB database. Everything goes through `lib/db.ts`,
 - **Transactions.** Multi-table writes run in one transaction: a create plus its audit entry, a cascade delete, a migration, an import.
 - **Referential integrity.** A record can't point at a pet that doesn't exist. Deleting a pet also deletes everything that belongs to it, and the delete can be undone.
 - **Audit log.** An append-only `audit` table records every create, update, delete, import and migration.
-- **Versioned schema.** The schema is versioned with Dexie (`version(1)`). Changes add a new version with an upgrade function; old versions are never edited.
+- **Versioned schema.** The schema is versioned with Dexie (now `version(2)`, which added `carePrefs`). Changes add a new version; old versions are never edited. Backups from version 1 still restore.
 - **Backups.** A backup is a JSON file with the schema version and a SHA-256 checksum over canonical (sorted-key) JSON. On restore the app checks the format, version and checksum, then every row and every pet reference. It shows a dry-run preview of what would be added or replaced before writing anything.
 - **Migration.** On first run, data from the earlier localStorage version is copied into the database once, then the old keys are removed.
 - **No made-up data.** The only exception is an optional, clearly labelled sample pet you can load from the empty profile screen.
@@ -118,12 +130,14 @@ All records live in one IndexedDB database. Everything goes through `lib/db.ts`,
 ```
 App.tsx                 intro, sign-in, routes, database bootstrap, alerts loop
 components/             screens and shared UI (ui.tsx, Shell.tsx, RecordSection.tsx)
-lib/                    db, schema, alerts, models, nutrition, retrieval, offline content builders
+lib/                    db, schema, alerts, care plan, models, nutrition, retrieval, offline content builders
 data/                   breed facts, care notes, grooming guides, skin-condition care text
 public/models/          trained models and their metadata
 public/media/           welcome video and images
 public/sw.js            offline cache
 scripts/check.ts        unit checks (npm run check)
+scripts/eval_*.ts       triage and vet assistant evaluation (npm run eval)
+ml/eval/                labelled owner descriptions and questions
 ml/                     training, evaluation and export scripts (Python)
 docs/architecture.svg   architecture diagram
 ```
@@ -180,6 +194,26 @@ mean per-class accuracy, fp32.
   the two differ by under 0.1 point for our models.
 - Details are in [`ml/model_cards/`](ml/model_cards), and the datasets, licences and provenance in
   [`ml/DATASETS.md`](ml/DATASETS.md) and [`LICENSE-DATA.md`](LICENSE-DATA.md).
+
+**Symptom checker and vet assistant, measured** (`npm run eval`; sets in `ml/eval/`, written by hand, not real
+owners). Details and the caveats in [`ml/reports/triage_eval.md`](ml/reports/triage_eval.md) and
+[`ml/reports/assistant_eval.md`](ml/reports/assistant_eval.md).
+
+| | before | after |
+|---|---|---|
+| Red-flag recall, 92 emergency descriptions | 47.8% | **100%** (a held-back set scored 75% before its misses were fixed) |
+| Urgency accuracy, 159 descriptions | 59.1% | **89.3%** |
+| Over-triage / under-triage | 6.3% / 34.6% | 6.3% / **4.4%** |
+| Vet assistant top-1 / top-3, 88 questions | 89.8% / 94.3% | **95.5% / 100%** |
+| Vet assistant answers that show a right note | 86.4% | **95.5%** |
+
+`npm test` fails if any emergency description in the set stops escalating.
+
+**In the browser** ([`ml/reports/browser_perf.md`](ml/reports/browser_perf.md)): the scanners start loading the
+model when a photo is picked, so the first result after pressing the button took 241 ms instead of 551 ms (breeds)
+and 719 ms instead of 1,135 ms (skin) locally; warm runs are about 0.2 s and 0.8 s. The entry bundle went from
+629 kB to 478 kB (201 to 153 kB gzip), and home is usable in about 590 ms instead of 650 ms with 4x CPU and Fast 4G
+throttling.
 
 **Pipeline** (`bash ml/run_pipeline.sh` runs all of it):
 
