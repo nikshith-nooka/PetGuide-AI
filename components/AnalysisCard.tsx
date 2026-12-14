@@ -12,7 +12,7 @@ const TITLES: Record<UrgencyLevel, string> = {
 export const AnalysisCard: React.FC<{ analysis: AnalysisResult }> = ({ analysis }) => {
   const u = URGENCY[analysis.urgencyLevel] ?? URGENCY[UrgencyLevel.HomeCare];
   return (
-    <div className="w-full rounded-3xl border border-slate-200 bg-surface overflow-hidden text-sm animate-rise">
+    <div className="w-full rounded-2xl border border-slate-200 bg-surface overflow-hidden text-sm animate-rise">
       <div className={`p-5 border-b ${u.panel}`}>
         <UrgencyChip level={analysis.urgencyLevel} />
         <h3 className="mt-3 text-lg font-bold text-slate-900">{TITLES[analysis.urgencyLevel]}</h3>
@@ -24,7 +24,7 @@ export const AnalysisCard: React.FC<{ analysis: AnalysisResult }> = ({ analysis 
       </div>
       <div className="p-5 space-y-5 text-slate-700">
         <section className="flex gap-3">
-          <LightBulbIcon className="h-5 w-5 text-indigo-600 shrink-0 mt-0.5" />
+          <LightBulbIcon className="h-5 w-5 text-brand-600 shrink-0 mt-0.5" />
           <div>
             <h4 className="font-semibold text-slate-900 mb-1">What to do</h4>
             <p className="text-slate-600 whitespace-pre-wrap leading-relaxed">{analysis.recommendations}</p>
