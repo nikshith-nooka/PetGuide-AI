@@ -32,3 +32,6 @@ ml/.venv/
 __pycache__/
 ml/checkpoints/
 
+
+# Archify working files (diagram sources and receipts); the exported diagram is docs/architecture.svg
+.archify/
