@@ -1,31 +1,33 @@
-// Small shared UI pieces used across screens.
+// The design system's shared pieces: page header, card, button, form field, chips, skeleton, empty state,
+// modal / bottom sheet, confirm dialog and toasts. Colours come from the tokens in tailwind.config.js + index.css.
 // PageHeader takes onBack for API symmetry, but navigation lives in the shell (sidebar / tab bar), so it isn't rendered.
 import React from 'react';
 import { UrgencyLevel, Prediction } from '../types';
 import { ShieldCheckIcon, ExclamationCircleIcon, ShieldAlertIcon } from './icons/InfoIcons';
+import { CloseIcon } from './icons/ActionIcons';
 
 type Icon = React.ReactElement<{ className?: string }>;
 
 export const PageHeader: React.FC<{ icon: Icon; tile?: string; title: string; subtitle?: React.ReactNode; onBack?: () => void; actions?: React.ReactNode }> =
-  ({ icon, tile = 'bg-indigo-100 text-indigo-700', title, subtitle, actions }) => (
-    <header className="flex items-start gap-4 mb-6">
-      <span className={`w-12 h-12 shrink-0 rounded-2xl grid place-items-center ${tile}`}>{React.cloneElement(icon, { className: 'w-6 h-6' })}</span>
+  ({ icon, tile = 'bg-brand-100 text-brand-700', title, subtitle, actions }) => (
+    <header className="flex items-start gap-4 mb-6 sm:mb-8">
+      <span className={`hidden sm:grid w-12 h-12 shrink-0 rounded-2xl place-items-center ${tile}`}>{React.cloneElement(icon, { className: 'w-6 h-6' })}</span>
       <div className="flex-1 min-w-0">
-        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">{title}</h1>
-        {subtitle && <p className="text-slate-500 mt-1">{subtitle}</p>}
+        <h1 className="font-display text-[1.75rem] leading-tight sm:text-4xl font-bold tracking-[-0.02em] text-slate-900">{title}</h1>
+        {subtitle && <p className="text-slate-600 mt-1.5 max-w-2xl">{subtitle}</p>}
       </div>
       {actions}
     </header>
   );
 
 export const ModelBadge: React.FC<{ children?: React.ReactNode }> = ({ children = 'On-device model' }) => (
-  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-xs font-semibold text-indigo-700">
-    <span className="w-1.5 h-1.5 rounded-full bg-indigo-500" aria-hidden="true" />
+  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-brand-50 text-xs font-semibold text-brand-700">
+    <span className="w-1.5 h-1.5 rounded-full bg-brand-500" aria-hidden="true" />
     {children}
   </span>
 );
 
-export const ConfidenceRing: React.FC<{ value: number; size?: number; tone?: string; label?: string }> = ({ value, size = 96, tone = 'text-indigo-500', label }) => {
+export const ConfidenceRing: React.FC<{ value: number; size?: number; tone?: string; label?: string }> = ({ value, size = 96, tone = 'text-brand-500', label }) => {
   const r = 40, c = 2 * Math.PI * r;
   return (
     <div className="relative shrink-0" style={{ width: size, height: size }} role="img" aria-label={`${label ?? 'Confidence'} ${Math.round(value * 100)}%`}>
@@ -34,7 +36,7 @@ export const ConfidenceRing: React.FC<{ value: number; size?: number; tone?: str
         <circle cx="50" cy="50" r={r} fill="none" strokeWidth="9" stroke="currentColor" strokeLinecap="round"
           className={`${tone} ring-draw`} strokeDasharray={c} style={{ strokeDashoffset: c * (1 - value) }} />
       </svg>
-      <span className="absolute inset-0 grid place-items-center text-xl font-extrabold text-slate-900">{Math.round(value * 100)}%</span>
+      <span className="absolute inset-0 grid place-items-center font-display text-xl font-bold text-slate-900 tabular-nums">{Math.round(value * 100)}%</span>
     </div>
   );
 };
@@ -49,7 +51,7 @@ export const ConfidenceBars: React.FC<{ predictions: Prediction[]; labelOf?: (l:
           <span className="tabular-nums text-slate-500">{Math.round(p.prob * 100)}%</span>
         </div>
         <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
-          <div className={`h-full rounded-full origin-left animate-grow ${i === 0 && !muted ? 'bg-indigo-500' : 'bg-slate-300'}`}
+          <div className={`h-full rounded-full origin-left animate-grow ${i === 0 && !muted ? 'bg-brand-500' : 'bg-slate-300'}`}
             style={{ width: `${Math.max(2, Math.round(p.prob * 100))}%`, animationDelay: `${i * 80}ms` }} />
         </div>
       </li>
@@ -78,9 +80,9 @@ export const ConfirmControl: React.FC<{ question: React.ReactNode; onYes: () => 
   <div className="flex flex-wrap items-center gap-3">
     <span className="text-sm text-slate-600">{question}</span>
     <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1" role="group">
-      <button onClick={onYes} className="h-9 px-4 rounded-lg text-sm font-semibold text-slate-700 hover:bg-surface hover:text-green-700 hover:shadow-soft transition">Yes</button>
+      <button onClick={onYes} className="press h-9 px-4 rounded-lg text-sm font-semibold text-slate-700 hover:bg-surface hover:text-green-700 hover:shadow-soft transition">Yes</button>
       <button onClick={onCorrect} aria-pressed={correcting}
-        className={`h-9 px-4 rounded-lg text-sm font-semibold transition ${correcting ? 'bg-surface shadow-soft text-indigo-700' : 'text-slate-700 hover:bg-surface hover:shadow-soft'}`}>
+        className={`h-9 px-4 rounded-lg text-sm font-semibold transition ${correcting ? 'bg-surface shadow-lift text-slate-900' : 'text-slate-700 hover:bg-surface hover:shadow-soft'}`}>
         No, correct it
       </button>
     </div>
@@ -89,14 +91,14 @@ export const ConfirmControl: React.FC<{ question: React.ReactNode; onYes: () => 
 
 export const TypingDots: React.FC = () => (
   <div className="inline-flex items-center gap-1 px-4 py-3 rounded-2xl rounded-bl-md bg-slate-100" role="status" aria-label="Thinking">
-    {[0, 1, 2].map(i => <span key={i} className="w-2 h-2 rounded-full bg-slate-400 animate-bounce" style={{ animationDelay: `${i * -0.15}s` }} />)}
+    {[0, 1, 2].map(i => <span key={i} className="w-2 h-2 rounded-full bg-slate-400 animate-pulse" style={{ animationDelay: `${i * -0.15}s` }} />)}
   </div>
 );
 
 export const Chips: React.FC<{ items: string[]; onPick: (s: string) => void }> = ({ items, onPick }) => (
   <div className="flex flex-wrap gap-2">
     {items.map(s => (
-      <button key={s} onClick={() => onPick(s)} className="min-h-[2.75rem] px-4 rounded-full border border-slate-200 bg-surface text-sm text-slate-700 hover:border-indigo-300 hover:text-indigo-700 hover:bg-indigo-50 transition">
+      <button key={s} onClick={() => onPick(s)} className="press min-h-[2.75rem] px-4 rounded-full border border-slate-200 bg-surface text-sm text-slate-700 hover:border-brand-300 hover:text-brand-700 hover:bg-brand-50 text-left">
         {s}
       </button>
     ))}
@@ -104,13 +106,13 @@ export const Chips: React.FC<{ items: string[]; onPick: (s: string) => void }> =
 );
 
 export const Card: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({ className = '', ...rest }) => (
-  <div className={`rounded-3xl border shadow-soft ${/\bbg-/.test(className) ? '' : 'bg-surface'} ${/\bborder-[a-z]/.test(className) ? '' : 'border-slate-200'} ${className}`} {...rest} />
+  <div className={`rounded-2xl border ${/\bbg-/.test(className) ? '' : 'bg-surface'} ${/\bborder-[a-z]/.test(className) ? '' : 'border-slate-200'} ${className}`} {...rest} />
 );
 
 // ---------- forms ----------
 
 export const inputCls = (invalid?: boolean) =>
-  `w-full h-11 px-3.5 rounded-xl bg-surface border text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 transition-colors ${invalid ? 'border-red-400 focus:ring-red-500/20' : 'border-slate-300 focus:border-indigo-500 focus:ring-indigo-500/20'}`;
+  `w-full h-11 px-3.5 rounded-xl bg-surface border text-slate-800 placeholder:text-slate-500 focus:outline-none focus:ring-4 transition-colors ${invalid ? 'border-red-400 focus:ring-red-500/20' : 'border-slate-300 focus:border-brand-500 focus:ring-brand-500/20'}`;
 
 /** Label + control + inline error. The control gets id, aria-invalid and aria-describedby. */
 export const Field: React.FC<{ id: string; label: string; error?: string; hint?: string; className?: string; children: React.ReactElement<Record<string, unknown>> }> =
@@ -123,36 +125,38 @@ export const Field: React.FC<{ id: string; label: string; error?: string; hint?:
     </div>
   );
 
-export const Button: React.FC<React.ButtonHTMLAttributes<HTMLButtonElement> & { tone?: 'primary' | 'secondary' | 'danger' | 'ghost' }> =
+export const Button: React.FC<React.ButtonHTMLAttributes<HTMLButtonElement> & { tone?: 'primary' | 'secondary' | 'danger' | 'ghost' | 'quietDanger' }> =
   ({ tone = 'primary', className = '', ...rest }) => {
     const tones = {
-      primary: 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-soft',
-      secondary: 'bg-slate-100 text-slate-800 hover:bg-slate-200',
+      primary: 'bg-brand-600 text-white hover:bg-brand-500 dark:hover:bg-brand-400',
+      secondary: 'bg-raised text-slate-800 hover:bg-slate-200 border border-slate-200',
       danger: 'bg-red-600 text-white hover:bg-red-700',
-      ghost: 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
+      ghost: 'text-slate-700 hover:bg-raised hover:text-slate-900',
+      quietDanger: 'text-red-700 hover:bg-red-50 hover:text-red-800',
     };
-    return <button className={`inline-flex items-center justify-center gap-2 h-11 px-5 rounded-xl font-semibold transition active:scale-[.98] disabled:opacity-50 disabled:pointer-events-none ${tones[tone]} ${className}`} {...rest} />;
+    return <button className={`press inline-flex items-center justify-center gap-2 h-11 px-5 rounded-full font-semibold disabled:opacity-50 disabled:pointer-events-none ${tones[tone]} ${className}`} {...rest} />;
   };
 
 export const Skeleton: React.FC<{ className?: string }> = ({ className = 'h-4 w-full' }) => (
-  <div className={`animate-pulse rounded-xl bg-slate-200/80 ${className}`} aria-hidden="true" />
+  <div className={`animate-pulse rounded-xl bg-slate-200/70 ${className}`} aria-hidden="true" />
 );
 
 export const EmptyState: React.FC<{ icon: Icon; title: string; children?: React.ReactNode; action?: React.ReactNode }> = ({ icon, title, children, action }) => (
   <div className="text-center py-10 px-4">
-    <span className="mx-auto w-14 h-14 rounded-2xl bg-slate-100 text-slate-500 grid place-items-center">{React.cloneElement(icon, { className: 'w-7 h-7' })}</span>
-    <p className="mt-4 font-semibold text-slate-900">{title}</p>
-    {children && <p className="mt-1 text-sm text-slate-500 max-w-sm mx-auto">{children}</p>}
+    <span className="mx-auto w-14 h-14 rounded-full bg-peach-100 text-peach-700 grid place-items-center">{React.cloneElement(icon, { className: 'w-7 h-7' })}</span>
+    <p className="mt-4 font-display text-lg font-semibold text-slate-900">{title}</p>
+    {children && <p className="mt-1 text-sm text-slate-600 max-w-sm mx-auto">{children}</p>}
     {action && <div className="mt-5">{action}</div>}
   </div>
 );
 
 const reducedMotion = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** Counts from the previous value to `value` over ~600 ms (instantly with reduced motion). */
+/** Counts from the previous value to `value` over ~600 ms (instantly with reduced motion). The first render
+ *  shows the real value: counting up from 0 made a 12 kg dog read as 10.6 kg for half a second. */
 export function useCountUp(value: number, decimals = 0) {
   const [shown, setShown] = React.useState(value);
-  const from = React.useRef(0);
+  const from = React.useRef(value);
   React.useEffect(() => {
     if (reducedMotion()) { setShown(value); from.current = value; return; }
     const start = performance.now(), a = from.current;
@@ -188,9 +192,10 @@ export const Modal: React.FC<{ open: boolean; onClose: () => void; title: string
   return (
     <dialog ref={ref} onCancel={e => { e.preventDefault(); onClose(); }} aria-labelledby="modal-title"
       onClick={e => { if (e.target === ref.current) onClose(); }}
-      className={`m-0 sm:m-auto mt-auto w-full max-w-none sm:max-w-lg rounded-t-3xl sm:rounded-3xl bg-surface text-slate-800 p-0 shadow-lift backdrop:bg-slate-950/40 backdrop:backdrop-blur-sm ${closing ? 'animate-sink backdrop:animate-fade-out' : 'animate-pop-in backdrop:animate-fade-in'}`}>
-      <div className="p-6 max-h-[85vh] overflow-y-auto">
-        <h2 id="modal-title" className="text-lg font-bold text-slate-900">{title}</h2>
+      className={`m-0 sm:m-auto mt-auto w-full max-w-none sm:max-w-lg rounded-t-3xl sm:rounded-2xl bg-surface text-slate-800 p-0 shadow-lift backdrop:bg-slate-950/40 ${closing ? 'animate-sink backdrop:animate-fade-out' : 'animate-sheet-in sm:animate-pop-in backdrop:animate-fade-in'}`}>
+      <div className="p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] max-h-[85vh] overflow-y-auto">
+        <span className="sm:hidden block mx-auto -mt-2 mb-4 w-10 h-1 rounded-full bg-slate-300" aria-hidden="true" />
+        <h2 id="modal-title" className="font-display text-xl font-semibold text-slate-900">{title}</h2>
         <div className="mt-3">{children}</div>
         {footer && <div className="mt-6 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">{footer}</div>}
       </div>
@@ -225,13 +230,15 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setItems(xs => [...xs.slice(-3), { ...t, id }]);
     setTimeout(() => dismiss(id), t.duration ?? (t.action ? 8000 : 5000));
   }, [dismiss]);
-  const tone = { default: 'bg-slate-900 text-white', success: 'bg-slate-900 text-white', warning: 'bg-amber-600 text-white', urgent: 'bg-red-600 text-white' };
+  const tone = { default: 'bg-brand-950 text-white', success: 'bg-brand-950 text-white', warning: 'bg-amber-700 text-white', urgent: 'bg-red-700 text-white' };
+  const dot = { default: '', success: 'bg-green-400', warning: 'bg-white', urgent: 'bg-white' };
   return (
     <ToastCtx.Provider value={push}>
       {children}
-      <div className="fixed z-[60] inset-x-3 bottom-24 lg:bottom-6 lg:left-auto lg:right-6 lg:w-96 flex flex-col gap-2 pointer-events-none" role="status" aria-live="polite">
+      <div className="fixed z-[60] inset-x-3 bottom-[calc(6rem+env(safe-area-inset-bottom))] lg:bottom-6 lg:left-auto lg:right-6 lg:w-96 flex flex-col gap-2 pointer-events-none" role="status" aria-live="polite">
         {items.map(t => (
-          <div key={t.id} className={`light-scope pointer-events-auto flex items-start gap-3 rounded-2xl px-4 py-3 shadow-lift ${tone[t.tone ?? 'default']} ${t.leaving ? 'animate-toast-out' : 'animate-toast-in'}`}>
+          <div key={t.id} className={`theme-light pointer-events-auto flex items-start gap-3 rounded-2xl px-4 py-3 shadow-lift ${tone[t.tone ?? 'default']} ${t.leaving ? 'animate-toast-out' : 'animate-toast-in'}`}>
+            {t.tone && t.tone !== 'default' && <span className={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${dot[t.tone]}`} aria-hidden="true" />}
             <div className="flex-1 min-w-0">
               <p className="font-semibold text-sm">{t.title}</p>
               {t.detail && <p className="text-sm opacity-85 mt-0.5">{t.detail}</p>}
@@ -239,7 +246,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             {t.action && (
               <button onClick={() => { t.action!.onClick(); dismiss(t.id); }} className="shrink-0 h-9 px-3 rounded-lg font-semibold text-sm bg-white/15 hover:bg-white/25">{t.action.label}</button>
             )}
-            <button onClick={() => dismiss(t.id)} aria-label="Dismiss" className="shrink-0 w-9 h-9 -mr-2 rounded-lg grid place-items-center hover:bg-white/15">×</button>
+            <button onClick={() => dismiss(t.id)} aria-label="Dismiss" className="shrink-0 w-9 h-9 -mr-2 rounded-lg grid place-items-center hover:bg-white/15"><CloseIcon className="w-4 h-4" /></button>
           </div>
         ))}
       </div>
