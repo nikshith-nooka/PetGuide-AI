@@ -17,10 +17,10 @@ export const WoundAnalysisCard: React.FC<WoundAnalysisCardProps> = ({ analysis, 
     { view: 'checker', label: 'Check symptoms', icon: <StethoscopeIcon /> },
   ];
   return (
-    <div className="rounded-3xl border border-slate-200 bg-surface shadow-soft overflow-hidden text-sm">
+    <div className="rounded-2xl border border-slate-200 bg-surface overflow-hidden text-sm">
       <div className="p-5 space-y-5">
         <section className="flex gap-3">
-          <LightBulbIcon className="h-5 w-5 text-indigo-600 shrink-0 mt-0.5" />
+          <LightBulbIcon className="h-5 w-5 text-brand-600 shrink-0 mt-0.5" />
           <div>
             <h4 className="font-semibold text-slate-900 mb-1">Care at home</h4>
             <p className="text-slate-600 whitespace-pre-wrap leading-relaxed">{analysis.careRecommendations}</p>
@@ -36,7 +36,7 @@ export const WoundAnalysisCard: React.FC<WoundAnalysisCardProps> = ({ analysis, 
         <div className="grid sm:grid-cols-3 gap-2">
           {next.map(n => (
             <button key={n.view} onClick={() => onSelectFeature(n.view)}
-              className={`h-11 rounded-xl font-semibold flex items-center justify-center gap-2 transition ${n.primary ? 'bg-indigo-600 text-white hover:bg-indigo-700' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}>
+              className={`h-11 rounded-xl font-semibold flex items-center justify-center gap-2 transition ${n.primary ? 'bg-brand-600 text-white hover:bg-brand-700' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}>
               {React.cloneElement(n.icon, { className: 'w-4 h-4' })}{n.label}
             </button>
           ))}
