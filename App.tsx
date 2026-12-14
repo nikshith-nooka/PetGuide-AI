@@ -1,31 +1,34 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { SymptomChecker } from './components/SymptomChecker';
 import { Welcome } from './components/Welcome';
-import { Auth } from './components/Auth';
 import { Dashboard } from './components/Dashboard';
-import { VirtualVetChatbot } from './components/VirtualVetChatbot';
-import { NutritionPlanner } from './components/NutritionPlanner';
-import { NearbyVetFinder } from './components/NearbyVetFinder';
-import { GroomingGuides } from './components/GroomingGuides';
-import { LostAndFound } from './components/LostAndFound';
-import { PetLibrary } from './components/PetLibrary';
-import { PetProfile } from './components/PetProfile';
-import { HealthLog } from './components/HealthLog';
-import { Reminders } from './components/Reminders';
-import { Settings } from './components/Settings';
-import { Notifications } from './components/Notifications';
 import { Shell, ShellSkeleton, PageSkeleton } from './components/Shell';
 import { useToast } from './components/ui';
 import { create, db, getSetting, migrateFromLocalStorage, setSetting, update, useDatabase } from './lib/db';
-import { computeAlerts, nextDue, type Alert } from './lib/alerts';
+import { computeAlerts, nextDue, upcomingReminders, type Alert } from './lib/alerts';
 import { PATHS, resolveView, viewFromPath, type View } from './lib/routes';
 import { GUEST, GUEST_DB, clearSession, getAccount, getSession, setSession, type AccountRec, type Session } from './lib/accounts';
 
-// The screens that run the image models load onnxruntime-web, so they (and it) are split out of the first download.
-const WoundScanner = lazy(() => import('./components/WoundScanner').then(m => ({ default: m.WoundScanner })));
-const DataAndModel = lazy(() => import('./components/DataAndModel').then(m => ({ default: m.DataAndModel })));
-const Onboarding = lazy(() => import('./components/Onboarding').then(m => ({ default: m.Onboarding })));
+// Home is in the first download; every other screen is its own chunk, fetched on first visit. The screens that run the
+// image models also pull in onnxruntime-web, which stays out of the first download.
+const named = <M extends Record<K, React.ComponentType<any>>, K extends keyof M>(load: () => Promise<M>, name: K) => lazy(() => load().then(m => ({ default: m[name] })));
+const Auth = named(() => import('./components/Auth'), 'Auth');
+const SymptomChecker = named(() => import('./components/SymptomChecker'), 'SymptomChecker');
+const VirtualVetChatbot = named(() => import('./components/VirtualVetChatbot'), 'VirtualVetChatbot');
+const NutritionPlanner = named(() => import('./components/NutritionPlanner'), 'NutritionPlanner');
+const NearbyVetFinder = named(() => import('./components/NearbyVetFinder'), 'NearbyVetFinder');
+const GroomingGuides = named(() => import('./components/GroomingGuides'), 'GroomingGuides');
+const LostAndFound = named(() => import('./components/LostAndFound'), 'LostAndFound');
+const PetLibrary = named(() => import('./components/PetLibrary'), 'PetLibrary');
+const PetProfile = named(() => import('./components/PetProfile'), 'PetProfile');
+const HealthLog = named(() => import('./components/HealthLog'), 'HealthLog');
+const Reminders = named(() => import('./components/Reminders'), 'Reminders');
+const Settings = named(() => import('./components/Settings'), 'Settings');
+const Notifications = named(() => import('./components/Notifications'), 'Notifications');
+const CarePlanScreen = named(() => import('./components/CarePlan'), 'CarePlanScreen');
+const WoundScanner = named(() => import('./components/WoundScanner'), 'WoundScanner');
+const DataAndModel = named(() => import('./components/DataAndModel'), 'DataAndModel');
+const Onboarding = named(() => import('./components/Onboarding'), 'Onboarding');
 
 const TITLES: Record<View, string> = {
   onboarding: 'Add your pet', dashboard: 'Home',
@@ -33,7 +36,7 @@ const TITLES: Record<View, string> = {
   nutrition: 'Nutrition', vet_finder: 'Vets and appointments', grooming: 'Grooming',
   lost_found: 'Lost and found', library: 'Pet library', data: 'Data and models',
   pet_profile: 'Pet profile', health_log: 'Health records', reminders: 'Reminders',
-  settings: 'Settings', notifications: 'Notifications',
+  settings: 'Settings', notifications: 'Notifications', care_plan: 'Care plan',
 };
 
 const MINUTE = 60_000;
@@ -108,7 +111,10 @@ const PetApp: React.FC<{ account: AccountRec | null; onLogout: () => void; onAcc
     ]);
     return { pets, weights, medications, vaccinations, reminders, symptomChecks, skinScans, vets };
   }, [migrated]);
-  const alerts = useMemo(() => (alertData ? computeAlerts(alertData, now) : []), [alertData, now]);
+  // Snoozed alerts (Notifications): alert id -> ISO time it comes back. Reminders are snoozed by moving their due time instead.
+  const snoozed = useLiveQuery(() => (migrated ? getSetting<Record<string, string>>('snoozed') : undefined), [migrated]);
+  const alerts = useMemo(() => (alertData ? computeAlerts(alertData, now).filter(a => a.level === 'urgent' || !(snoozed?.[a.id] && snoozed[a.id] > now.toISOString())) : []), [alertData, now, snoozed]);
+  const upcoming = useMemo(() => (alertData ? upcomingReminders(alertData.reminders, alertData.pets, now) : []), [alertData, now]);
   const petAlerts = useMemo(() => alerts.filter(a => a.petId === pet?.id), [alerts, pet]);
 
   // New alerts pop a toast; a system notification too when the tab is in the background and permission was given.
@@ -155,6 +161,21 @@ const PetApp: React.FC<{ account: AccountRec | null; onLogout: () => void; onAcc
     }
   }, [toast]);
 
+  const snoozeAlert = useCallback(async (a: Alert, until: Date) => {
+    const [kind, id] = a.id.split(':');
+    try {
+      if (kind === 'rem') await update('reminders', id, { dueAt: until.toISOString() });
+      else {
+        const cur = (await getSetting<Record<string, string>>('snoozed')) ?? {};
+        const live = Object.fromEntries(Object.entries(cur).filter(([, t]) => t > new Date().toISOString())); // drop expired entries
+        await setSetting('snoozed', { ...live, [a.id]: until.toISOString() });
+      }
+      toast({ title: 'Snoozed', detail: `Back ${until.toLocaleString(undefined, { weekday: 'short', hour: '2-digit', minute: '2-digit' })}.`, tone: 'success' });
+    } catch (e) {
+      toast({ title: 'Could not snooze', detail: (e as Error).message, tone: 'warning' });
+    }
+  }, [toast]);
+
   const selectPet = (id: string) => { setSetting('currentPetId', id); };
   const toDashboard = () => navigate('dashboard');
 
@@ -173,7 +194,7 @@ const PetApp: React.FC<{ account: AccountRec | null; onLogout: () => void; onAcc
     if (view === 'data') return <DataAndModel onBack={toDashboard} />;
     if (view === 'pet_profile') return <PetProfile pet={pet} pets={pets ?? []} now={now} navigate={(v: View) => navigate(v, { hasPet: true })} onSelectPet={selectPet} />;
     if (view === 'settings') return <Settings account={account} onLogout={onLogout} onAccountChange={onAccountChange} navigate={navigate} />;
-    if (view === 'notifications') return <Notifications alerts={alerts} pets={pets ?? []} onResolve={resolveAlert} navigate={navigate} />;
+    if (view === 'notifications') return <Notifications alerts={alerts} upcoming={upcoming} now={now} pets={pets ?? []} onResolve={resolveAlert} onSnooze={snoozeAlert} navigate={navigate} />;
     if (!pet) return null; // the guard is moving us to onboarding
 
     switch (view) {
@@ -186,6 +207,7 @@ const PetApp: React.FC<{ account: AccountRec | null; onLogout: () => void; onAcc
       case 'wound_scanner': return <WoundScanner pet={pet} onBack={toDashboard} onSelectFeature={navigate} />;
       case 'health_log': return <HealthLog pet={pet} now={now} />;
       case 'reminders': return <Reminders pet={pet} now={now} alerts={petAlerts} onResolve={resolveAlert} />;
+      case 'care_plan': return <CarePlanScreen pet={pet} now={now} onOpen={navigate} />;
       default:
         return <Dashboard pet={pet} pets={pets ?? []} now={now} alerts={petAlerts} onResolve={resolveAlert} onSelectFeature={navigate} onSelectPet={selectPet} onAddPet={() => navigate('onboarding')} />;
     }
@@ -225,7 +247,7 @@ const App: React.FC = () => {
   if (!session) {
     return stage === 'intro'
       ? <div className="min-h-screen text-slate-800"><Welcome onGetStarted={() => setStage('auth')} /></div>
-      : <Auth onSignedIn={signIn} />;
+      : <Suspense fallback={<ShellSkeleton />}><Auth onSignedIn={signIn} /></Suspense>;
   }
   if (!opened || opened.session !== session) return <ShellSkeleton />;
   return <PetApp key={opened.dbName} account={opened.account} onLogout={logOut} onAccountChange={() => setVersion(n => n + 1)} />;
