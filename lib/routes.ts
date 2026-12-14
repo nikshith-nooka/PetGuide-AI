@@ -22,6 +22,7 @@ export const PATHS: Record<View, string> = {
   reminders: '/reminders',
   settings: '/settings',
   notifications: '/notifications',
+  care_plan: '/care-plan',
 };
 
 // Old addresses from before onboarding replaced the photo-first profile builder.
