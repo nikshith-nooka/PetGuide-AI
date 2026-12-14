@@ -14,20 +14,20 @@ export function useBreedModel() {
   return { available: hq.available, mb: hq.bytes ? Math.round(hq.bytes / 1e6) : undefined, task, setTask };
 }
 
-/** `dark` for use on the photo-backed breed scan screen. */
-export const BreedModelToggle: React.FC<{ model: ReturnType<typeof useBreedModel>; dark?: boolean; disabled?: boolean }> = ({ model, dark, disabled }) => {
+
+export const BreedModelToggle: React.FC<{ model: ReturnType<typeof useBreedModel>; disabled?: boolean }> = ({ model, disabled }) => {
   if (!model.available) return null;
   const on = model.task === 'breeds_hq';
   // The whole card is the switch, so the touch target is large.
   return (
     <button type="button" role="switch" aria-checked={on} disabled={disabled} onClick={() => model.setTask(on ? 'breeds' : 'breeds_hq')}
-      className={`w-full flex items-start gap-3 rounded-2xl p-3 text-left transition-colors disabled:opacity-60 ${dark ? 'bg-white/10 border border-white/20 hover:bg-white/15' : 'bg-slate-50 border border-slate-200 hover:border-slate-300'}`}>
-      <span aria-hidden="true" className={`relative shrink-0 mt-0.5 w-11 h-6 rounded-full transition-colors ${on ? 'bg-indigo-500' : dark ? 'bg-white/30' : 'bg-slate-300'}`}>
+      className={`w-full flex items-start gap-3 rounded-2xl p-3 text-left transition-colors disabled:opacity-60 bg-raised border border-slate-200 hover:border-slate-300`}>
+      <span aria-hidden="true" className={`relative shrink-0 mt-0.5 w-11 h-6 rounded-full transition-colors ${on ? 'bg-brand-500' : 'bg-slate-300'}`}>
         <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${on ? 'translate-x-5' : ''}`} />
       </span>
       <span className="text-sm">
-        <span className={`block font-semibold ${dark ? 'text-white' : 'text-slate-900'}`}>High accuracy model</span>
-        <span className={`block ${dark ? 'text-slate-200' : 'text-slate-500'}`}>
+        <span className={`block font-semibold text-slate-900`}>High accuracy model</span>
+        <span className={`block text-slate-600`}>
           {model.mb ? `${model.mb} MB` : 'A large'} one-time download, then cached by the browser. Slower per photo, especially on phones.
         </span>
       </span>
