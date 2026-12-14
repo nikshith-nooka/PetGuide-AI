@@ -107,13 +107,13 @@ export function RecordSection<T extends TableName>(p: Props<T>) {
   return (
     <section aria-labelledby={`${p.table}-h`}>
       <div className="flex items-center justify-between gap-3 mb-3">
-        <h2 id={`${p.table}-h`} className="text-lg font-bold text-slate-900">{p.title}</h2>
+        <h2 id={`${p.table}-h`} className="font-display text-lg font-semibold text-slate-900">{p.title}</h2>
         <div className="flex items-center gap-2">
           {p.headerExtra}
           <Button onClick={() => start()} className="h-10 px-4"><PlusIcon className="w-4 h-4" />Add</Button>
         </div>
       </div>
-      <div className="rounded-3xl bg-surface border border-slate-200 shadow-soft">
+      <div className="rounded-2xl bg-surface border border-slate-200">
         {p.rows === undefined ? (
           <div className="p-5 space-y-3" aria-hidden="true">{[0, 1].map(i => <div key={i} className="h-12 rounded-xl bg-slate-200/80 animate-pulse" />)}</div>
         ) : p.rows.length === 0 ? (
