@@ -1,0 +1,62 @@
+{
+ "set": "ml/eval/assistant_questions.json",
+ "script": "node scripts/eval_retrieval.ts",
+ "before": {
+  "commit": "61c6529",
+  "main": {
+   "n": 66,
+   "top1": 0.864,
+   "top3": 0.924,
+   "answered_correctly": 0.833,
+   "top3_misses": [
+    "my dog is chubby what should I do -> Feeding puppies | Feeding an adult dog | Coughing and sneezing",
+    "how do I keep an indoor cat active -> Feeding cats | Introducing a new pet | Coughing and sneezing",
+    "caring for an old dog -> Cold weather | Travelling with pets | Hot weather and heatstroke",
+    "my cat threw up, what should I do -> Vaccinations for cats | Feeding cats | Litter box problems",
+    "what are signs my cat needs a vet right away -> Feeding cats | Small mammals: guinea pigs and hamsters | Coughing and sneezing"
+   ]
+  },
+  "holdout": {
+   "n": 22,
+   "top1": 1,
+   "top3": 1,
+   "answered_correctly": 0.955,
+   "top3_misses": []
+  }
+ },
+ "first_change": {
+  "note": "synonyms, species words dropped from the query, same-species boost; holdout scored once here",
+  "main": {
+   "n": 66,
+   "top1": 0.97,
+   "top3": 1,
+   "answered_correctly": 0.985,
+   "top3_misses": []
+  },
+  "holdout": {
+   "n": 22,
+   "top1": 0.955,
+   "top3": 0.955,
+   "answered_correctly": 0.864,
+   "top3_misses": [
+    "bringing a new puppy home to my older dog -> Vomiting and diarrhoea at home | Senior pet care | House training a puppy"
+   ]
+  }
+ },
+ "after": {
+  "main": {
+   "n": 66,
+   "top1": 0.955,
+   "top3": 1,
+   "answered_correctly": 0.97,
+   "top3_misses": []
+  },
+  "holdout": {
+   "n": 22,
+   "top1": 0.955,
+   "top3": 1,
+   "answered_correctly": 0.909,
+   "top3_misses": []
+  }
+ }
+}
