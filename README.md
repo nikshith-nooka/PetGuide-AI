@@ -1,6 +1,6 @@
 # PetGuide AI
 
-A pet care app that runs entirely in your browser. Breed recognition, skin-photo checks and symptom triage use small models that run on your device; your pet's profile, health log and reminders are stored only in your browser. No account, no API key, no server.
+A pet care app that runs entirely in your browser. Breed recognition, skin-photo checks and symptom triage use small models that run on your device; your pets' profiles, health records and reminders are stored only in your browser. Accounts are optional and local to the device. No API key, no server.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![CI](https://github.com/nikshith-nooka/PetGuide-AI/actions/workflows/ci.yml/badge.svg?branch=dev)](https://github.com/nikshith-nooka/PetGuide-AI/actions/workflows/ci.yml)
@@ -11,20 +11,32 @@ A pet care app that runs entirely in your browser. Breed recognition, skin-photo
 
 | Screen | Path | What happens |
 |---|---|---|
-| Create profile | `/create-profile` | Take or upload a photo; an on-device image model suggests the breed (or pick it by hand) |
-| Dashboard | `/dashboard` | Pet card with age, weight and profile completeness, today's alerts, quick actions, recent activity |
-| Pet profile | `/pet-profile` | Details, photo, birthday and age, weight log with a chart, health timeline, backup / restore / delete |
-| Health log | `/health-log` | Medications (with dose times), vaccinations, vet visits and meals |
+| Welcome | `/` | The intro video, then sign-in |
+| Sign in | `/` | Create a local account, log in, or continue without one |
+| Add a pet | `/add-pet` | Short onboarding: name and species, then breed (typed, or found from a photo), age, weight, care needs. Every step after the name can be skipped and edited later |
+| Home | `/dashboard` | The pet's ID tag, my pets, quick actions, today's care, care recommendations, recent updates, what's coming up and recent activity |
+| Pet profile | `/pet-profile` | Details, photo, activity level and care needs, weight log with a chart, breed facts, care history, backup and remove |
+| Health records | `/health-log` | Medications (with dose times), vaccinations, vet visits and meals |
 | Reminders | `/reminders` | One-off or repeating reminders, plus everything currently due |
-| Symptom checker | `/symptom-checker` | Describe symptoms in your own words; a text classifier plus emergency keyword rules give a triage level |
+| Vets and appointments | `/vet-finder` | Upcoming vet appointments you enter, saved clinics, emergency steps and map-search links (the one part that needs internet) |
+| Symptom checker | `/symptom-checker` | Describe symptoms in your own words; a text classifier plus emergency keyword rules give an urgency level. The pet's age is taken into account |
 | Skin scanner | `/skin-scanner` | Photo check for common skin conditions with top-3 confidence; low-confidence results are labelled unsure |
 | Vet assistant | `/vet-assistant` | Searches a built-in set of care notes (diet, grooming, toxic foods, training) |
-| Nutrition | `/nutrition-planner` | Daily calories (RER x life-stage factor) and portions; prefilled from the profile, plans can be saved |
+| Nutrition | `/nutrition-planner` | Daily calories (RER x life-stage factor) and portions, prefilled from the profile |
 | Grooming | `/grooming-guides` | Step-by-step guides for the pet's coat type |
-| Vet finder | `/vet-finder` | Saved clinics (offline) and map-search links (the one feature that needs internet) |
-| Lost & found | `/lost-and-found` | Printable poster prefilled with the pet's name, breed, photo and microchip |
+| Lost and found | `/lost-and-found` | Printable poster prefilled with the pet's name, breed, photo and microchip |
 | Pet library | `/pet-library` | Care profiles for 66 species and breeds |
-| Data & model | `/data-and-model` | Test accuracy of each model and the labels you've corrected, exportable for retraining |
+| Notifications | `/notifications` | Everything that needs doing for all your pets, and what changed recently |
+| Settings | `/settings` | Your name, light / dark / device theme, notification permission, backup and restore, log out, delete account |
+| Data and models | `/data-and-model` | Test accuracy of each model and the labels you've corrected, exportable for retraining |
+
+The app never diagnoses. Every health screen says it is general information, and the symptom checker and skin scanner list the signs that mean "go to a vet now".
+
+### Accounts and onboarding
+
+- Accounts live in a separate local database (`petguide-accounts`). Passwords are hashed with PBKDF2-SHA256 (210,000 iterations) and a random salt; nothing leaves the device. An account protects nothing from someone who has the device: it keeps several people's pets apart in one browser.
+- Each account gets its own database, so logging out and back in shows exactly that person's pets. Continuing without an account uses a guest database; when you then create an account, you can bring the guest pets into it.
+- What you enter in onboarding is used: life stage and activity set the nutrition defaults, care needs and breed pick the care recommendations, age adds a warning sign in the symptom checker for very young and old pets (`lib/personalize.ts`, tested in `scripts/check.ts`).
 
 ### Alerts
 
@@ -56,9 +68,11 @@ No environment variables are needed to run the app. The trained models are commi
 |---|---|
 | `npm run dev` | Development server with hot reload |
 | `npm run lint` | Type-check (`tsc --noEmit`) |
-| `npm run check` | Unit checks: symptom model, nutrition maths, retrieval, validation, alert rules, database CRUD, cascade delete and undo, migration, backup checksum |
+| `npm test` | Unit checks (same as `npm run check`): symptom model, nutrition maths, retrieval, validation, alert rules, routes, onboarding, personalisation, accounts, a two-pet journey with logout and login, database CRUD, cascade delete and undo, migration, backup checksum, and the intro guard |
 | `npm run build` | Production build in `dist/` |
 | `npm run preview` | Serve the production build (the service worker only registers here, not in dev) |
+
+CI runs the type check, unit checks, build and `npm audit --omit=dev --audit-level=high` on every push and pull request, with read-only permissions.
 
 The build is a static site. Any static host works as long as unknown paths fall back to `index.html` (the app uses real URLs like `/health-log`).
 
@@ -70,14 +84,14 @@ The build is a static site. Any static host works as long as unknown paths fall 
 
 | Part | Where | What it does |
 |---|---|---|
-| UI | `App.tsx`, `components/` | React 19 + Vite + Tailwind. One component per screen; routing is the History API in `App.tsx` (no router library) |
+| UI | `App.tsx`, `components/` | React 19 + Vite + Tailwind. One component per screen; routing is the History API (`lib/routes.ts`, no router library) |
 | Image models | `lib/imageModel.ts` | Fetches `<model>.json` and `<model>.onnx` once and runs them with onnxruntime-web (WASM) |
 | Symptom triage | `lib/symptomModel.ts` | Fetches `symptoms_v2.json` (falls back to `symptoms.json`), scores text in plain TypeScript, keyword red flags force Emergency |
 | Offline content | `lib/retrieval.ts`, `lib/nutrition.ts`, `data/` | BM25 search over built-in care notes; calorie and portion maths |
 | Alerts engine | `lib/alerts.ts` | Pure functions over the records, run on every data change and once a minute |
 | Local database | `lib/db.ts`, `lib/schema.ts` | IndexedDB via Dexie; validated, timestamped and audited writes (see below) |
 | Service worker | `public/sw.js` | Production only. Pages and `/models/` network-first with a cached fallback, other assets cache-first |
-| ML pipeline | `ml/` | Offline Python training; writes `public/models/`. Takes the feedback file exported from *Data & model* |
+| ML pipeline | `ml/` | Offline Python training; writes `public/models/`. Takes the feedback file exported from *Data and models* |
 
 ### Models are configured by their metadata
 
@@ -102,7 +116,7 @@ All records live in one IndexedDB database. Everything goes through `lib/db.ts`,
 ### Project layout
 
 ```
-App.tsx                 routes, database bootstrap, alerts loop
+App.tsx                 intro, sign-in, routes, database bootstrap, alerts loop
 components/             screens and shared UI (ui.tsx, Shell.tsx, RecordSection.tsx)
 lib/                    db, schema, alerts, models, nutrition, retrieval, offline content builders
 data/                   breed facts, care notes, grooming guides, skin-condition care text
@@ -113,6 +127,16 @@ scripts/check.ts        unit checks (npm run check)
 ml/                     training, evaluation and export scripts (Python)
 docs/architecture.svg   architecture diagram
 ```
+
+## Design
+
+- Warm off-white canvas, plum for actions, apricot for the pet's ID tag. Light and dark themes (Settings, or match the device).
+- Type: Bricolage Grotesque for headings, Atkinson Hyperlegible Next for text, both bundled with the app.
+- Phones get a bottom tab bar (Home, Records, Health, Care, More); wider screens get a sidebar.
+- Every screen has loading, empty and error states. Buttons and links have visible focus, and motion respects reduced-motion settings.
+- Tokens are CSS variables in `index.css`, mapped to Tailwind colours in `tailwind.config.js`.
+
+**The intro is frozen.** The welcome video screen (`components/Welcome.tsx`, `components/icons/PawPrintIcon.tsx`, `public/media/welcome.mp4`, `public/media/welcome-poster.jpg`, the `intro:start`/`intro:end` block in `index.css` and the `fade-in` animation in `tailwind.config.js`) is guarded by SHA-256 hashes in `scripts/check.ts`. Changing any of it fails the tests.
 
 ## Machine learning
 
@@ -174,7 +198,7 @@ writes its config and metrics to `ml/reports/runs/`.
 
 **Retraining with your corrections.**
 
-1. In the app, open *Data & model* and export your confirmed and corrected labels
+1. In the app, open *Data and models* and export your confirmed and corrected labels
    (`petguide-feedback.json`).
 2. Run `FEEDBACK=path/to/petguide-feedback.json SKIP_DOWNLOAD=1 bash ml/run_pipeline.sh`.
 3. Feedback items are added to the training split only, so test numbers stay comparable between retrains.
@@ -191,7 +215,7 @@ writes its config and metrics to `ml/reports/runs/`.
 
 ## Privacy
 
-Everything stays in your browser: profiles, photos, records, labels. Nothing is uploaded. **Download backup** on the profile page saves a copy, and **Delete all my data** wipes it all. The vet finder's map links open Google Maps or OpenStreetMap in a new tab, which sends your search (or location, if you choose "near me") to that site.
+Everything stays in your browser: profiles, photos, records, labels. Nothing is uploaded. **Download backup** in Settings saves a copy, and **Delete all my data** wipes it all. Pet photos you add are stored as small images in the same local database. The vet finder's map links open Google Maps or OpenStreetMap in a new tab, which sends your search (or location, if you choose "near me") to that site.
 
 ## Media credits
 
@@ -200,6 +224,8 @@ Everything stays in your browser: profiles, photos, records, labels. Nothing is 
 | `welcome.mp4`, `welcome-poster.jpg` | [Two poodles playing](https://commons.wikimedia.org/wiki/File:Two_poodles_playing.ogv) (Wikimedia Commons, originally on Flickr as "Theo 'n' Bruno at play!"). Re-encoded to H.264 at 1280 px with light denoising and no audio; the poster is a frame from the clip. | Living in Monrovia (A W) | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0) |
 | `collage-parrot.jpg` | [Ara ararauna portrait Rhodes](https://commons.wikimedia.org/wiki/File:Ara_ararauna_portrait_Rhodes.jpg) (Wikimedia Commons), resized to 1280 px | Jebulon | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | `collage-dog.jpg`, `collage-cat.jpg`, `collage-rabbit.jpg` | [Pexels](https://www.pexels.com/) photos 1108099, 45201 and 4001296, resized | Pexels contributors | [Pexels licence](https://www.pexels.com/license/) |
+
+The collage photos are also used on the sign-in screen and the species step of onboarding.
 
 The modified video is shared under the same CC BY-SA 2.0 licence as the original.
 
