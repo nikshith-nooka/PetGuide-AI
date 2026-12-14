@@ -9,6 +9,11 @@ import { UrgencyLevel } from '../types.ts';
 import * as store from '../lib/db.ts';
 import { ValidationError, ageOf, lifeStageOf, problems, type PetRec } from '../lib/schema.ts';
 import { computeAlerts, lastDoseDue, nextDue, type AlertInput } from '../lib/alerts.ts';
+import { resolveView, viewFromPath } from '../lib/routes.ts';
+import { birthDateFromAge, draftProblems, emptyDraft, petFromDraft, savePetFromDraft, weightKg, UNKNOWN_BREED } from '../lib/onboarding.ts';
+import { careTips, nutritionDefaults, triageContext } from '../lib/personalize.ts';
+import * as accounts from '../lib/accounts.ts';
+import { createHash } from 'node:crypto';
 
 // --- tokenizer matches scikit-learn: lowercase, 2+ word chars, plus bigrams
 assert.deepEqual(tokenize("My dog's ear, a bit RED"), ['my', 'dog', 'ear', 'bit', 'red', 'my dog', 'dog ear', 'ear bit', 'bit red']);
@@ -62,6 +67,18 @@ for (const t of [
 assert.deepEqual(findRedFlags('he has a mild itchy rash on his belly'), []);
 assert.equal(triage(model, 'mild flaky skin and some itching on her back').result.urgencyLevel, UrgencyLevel.HomeCare);
 assert.equal(triage(model, 'vomiting and has blood in stool, not eating').result.urgencyLevel, UrgencyLevel.VetVisitSoon);
+// an emergency never carries the reassuring "most mild cases settle" background text
+const choc = triage(model, 'my dog ate a whole bar of dark chocolate and vomited').result;
+assert.equal(choc.urgencyLevel, UrgencyLevel.Emergency);
+assert.ok(!/settle|mild/i.test(choc.detailedExplanation), choc.detailedExplanation);
+// the profile's life stage counts as a warning sign: a puppy with mild flaky skin goes to "see a vet soon"
+assert.equal(triage(model, 'mild flaky skin and some itching on her back', { lifeStage: 'young' }).result.urgencyLevel, UrgencyLevel.VetVisitSoon);
+assert.equal(triage(model, 'mild flaky skin and some itching on her back', { lifeStage: 'adult' }).result.urgencyLevel, UrgencyLevel.HomeCare);
+// A senior pet with vomiting is escalated, so the "most mild cases settle" reassurance must not appear.
+const oldVomit = triage(model, 'she has been vomiting since this morning', { lifeStage: 'senior' }).result;
+assert.equal(oldVomit.urgencyLevel, UrgencyLevel.VetVisitSoon);
+assert.ok(!/settle/i.test(oldVomit.detailedExplanation), 'escalated result must not reassure');
+assert.ok(/settle/i.test(triage(model, 'she has been vomiting since this morning', { lifeStage: 'adult' }).result.detailedExplanation));
 
 // --- nutrition: RER = 70 * kg^0.75
 assert.equal(Math.round(rer(10)), 394);
@@ -82,6 +99,7 @@ assert.match(search('is chocolate bad for dogs')[0].doc.topic, /toxic|poison/i);
 
 // --- age and life stage (fixed clock)
 const NOW = new Date(2026, 5, 15, 9, 0); // 15 Jun 2026 09:00 local
+const INTRO_CSS_SHA = '61504c879491c8ae3fb9a372fbf29b734e282c5a7289c8c3c3fc7fec63d8d265';
 assert.equal(ageOf('2024-06-15', NOW)?.text, '2 years');
 assert.equal(ageOf('2024-06-16', NOW)?.text, '1 yr 11 mo');
 assert.equal(ageOf('2026-03-01', NOW)?.text, '3 months');
@@ -125,7 +143,10 @@ const rem = { ...base, id: 'r1', petId: 'p1', title: 'Flea drops', type: 'medica
 assert.deepEqual(ids({ ...ok, reminders: [{ ...rem, dueAt: new Date(2026, 5, 15, 8, 30).toISOString() }] }), ['rem']);
 assert.deepEqual(ids({ ...ok, reminders: [{ ...rem, dueAt: new Date(2026, 5, 15, 9, 1).toISOString() }] }), [], 'not due yet');
 assert.deepEqual(ids({ ...ok, reminders: [{ ...rem, dueAt: new Date(2026, 5, 1).toISOString(), done: true }] }), [], 'done');
-assert.equal(new Date(nextDue(new Date(2026, 0, 31, 9).toISOString(), 'weekly')!).getDate(), 7);
+assert.equal(new Date(nextDue(new Date(2026, 0, 31, 9).toISOString(), 'weekly', new Date(2026, 0, 31, 10))!).getDate(), 7);
+// a daily reminder missed for a week comes back tomorrow morning, not as seven overdue copies
+assert.equal(nextDue(new Date(2026, 5, 8, 8).toISOString(), 'daily', NOW), new Date(2026, 5, 16, 8).toISOString());
+assert.equal(nextDue(new Date(2026, 5, 15, 8).toISOString(), 'weekly', NOW), new Date(2026, 5, 22, 8).toISOString());
 assert.equal(nextDue(NOW.toISOString(), 'none'), undefined);
 const vax = (id: string, date: string, nextDue: string) => ({ ...base, id, petId: 'p1', name: 'Rabies', date, nextDue });
 assert.deepEqual(ids({ ...ok, vaccinations: [vax('v1', '2025-06-25', '2026-06-25')] }), ['vax'], 'due in 10 days');
@@ -218,5 +239,117 @@ async function dbChecks() {
   assert.equal((await store.migrateFromLocalStorage(storage)).migrated, 0, 'idempotent');
 }
 await dbChecks();
+
+// --- routes: the guard sends a pet-less account to onboarding, never to a pet screen
+assert.equal(resolveView(null, false), 'onboarding');
+assert.equal(resolveView(null, true), 'dashboard');
+assert.equal(resolveView(viewFromPath('/health-log'), false), 'onboarding');
+assert.equal(resolveView(viewFromPath('/settings'), false), 'settings');
+assert.equal(viewFromPath('/create-profile'), 'onboarding', 'old address still works');
+assert.equal(viewFromPath('/reminders/'), 'reminders');
+assert.equal(viewFromPath('/nope'), null);
+
+// --- onboarding: answers become a pet record
+assert.equal(birthDateFromAge(2, 3, NOW), '2024-03-15');
+assert.equal(birthDateFromAge(0, 0, NOW), '2026-06-15');
+assert.equal(birthDateFromAge(1, 4, new Date(2026, 6, 31)), '2025-03-31');
+assert.equal(birthDateFromAge(0, 5, new Date(2026, 6, 31)), '2026-02-28', 'day clamped to the end of a short month');
+assert.equal(birthDateFromAge(50, 0, NOW), undefined);
+assert.equal(weightKg({ weight: '22', unit: 'lb' }), 9.98);
+assert.equal(weightKg({ weight: '4,5', unit: 'kg' }), 4.5);
+assert.equal(weightKg({ weight: '', unit: 'kg' }), undefined);
+assert.deepEqual(Object.keys(draftProblems(emptyDraft(), NOW)), ['name']);
+assert.deepEqual(Object.keys(draftProblems({ ...emptyDraft(), name: 'Rex', weight: '-3' }, NOW)), ['weight']);
+assert.deepEqual(Object.keys(draftProblems({ ...emptyDraft(), name: 'Rex', age: { mode: 'birthday', birthDate: '2027-01-01' } }, NOW)), ['age']);
+const fromDraft = petFromDraft({ ...emptyDraft(), name: ' Nala ', species: 'cat', breed: 'bengal', age: { mode: 'approx', years: 11, months: 0 }, neutered: 'yes', activity: 'low', needs: ['joints', 'joints'] }, NOW);
+assert.deepEqual(fromDraft, { name: 'Nala', species: 'cat', breed: 'Bengal', allergies: [], conditions: [], needs: ['joints'], lifespan: '12-16 years', birthDate: '2015-06-15', neutered: true, activity: 'low' });
+assert.equal(petFromDraft({ ...emptyDraft(), name: 'Pip' }, NOW).breed, UNKNOWN_BREED, 'breed is optional');
+
+// --- personalisation: the onboarding answers change what the app suggests
+const nala = { ...base, ...fromDraft } as PetRec;
+const facts = { hasWeight: true, daysSinceWeight: 3, hasVet: true, vaccinations: 2, medications: 0 };
+const tipIds = (p: PetRec, f = facts) => careTips(p, f, NOW, 20).map(t => t.id);
+assert.ok(tipIds(nala).includes('senior'), 'an 11-year-old cat gets the senior check-up tip');
+assert.ok(tipIds(nala).includes('joints'), 'the joints need is answered');
+assert.ok(!tipIds({ ...nala, needs: [] }).includes('joints'));
+assert.ok(tipIds({ ...nala, birthDate: '2026-04-01' }, { ...facts, vaccinations: 0 }).includes('young-vax'), 'a kitten without vaccinations');
+assert.deepEqual(careTips({ ...nala, needs: [] }, { hasWeight: false, hasVet: false, vaccinations: 0, medications: 0 }, NOW).map(t => t.id), ['weigh', 'senior', 'vet', 'breed'], 'most useful first, at most 4');
+assert.ok(tipIds({ ...nala, needs: ['meds'] }).includes('meds'));
+assert.ok(!tipIds({ ...nala, needs: ['meds'] }, { ...facts, medications: 1 }).includes('meds'), 'medicine already added');
+assert.ok(careTips(nala, facts, NOW, 20).every(t => !/diagnos(e|is) (of|that) your/i.test(t.body)));
+assert.deepEqual(nutritionDefaults(nala, 4.2, NOW), { species: 'cat', weightKg: 4.2, lifeStage: 'senior', neutered: true, activity: 'low', goal: 'maintain' });
+assert.equal(nutritionDefaults({ ...nala, needs: ['weight'] }, 6, NOW).goal, 'lose');
+assert.deepEqual(triageContext(nala, NOW), { lifeStage: 'senior' });
+
+// --- journey: account, two pets, records, reminders, recommendations, history, log out and back in
+async function journey() {
+  accounts.useAccountsDatabase(`acc-${Date.now()}`);
+  store.useDatabase(accounts.GUEST_DB + `-guest-${Date.now()}`);
+  assert.deepEqual(Object.keys(accounts.signUpProblems({ name: '', email: 'x', password: 'short' })), ['name', 'email', 'password']);
+  const acc = await accounts.createAccount({ name: 'Sam', email: 'Sam@Example.com', password: 'correct horse' });
+  assert.equal(acc.email, 'sam@example.com');
+  assert.notEqual(acc.hash, 'correct horse');
+  await assert.rejects(accounts.createAccount({ name: 'Sam', email: 'sam@example.com', password: 'another one' }), /already exists/);
+  await assert.rejects(accounts.logIn('sam@example.com', 'wrong password'), /don't match/);
+  const ls = new Map<string, string>();
+  const st = { getItem: (k: string) => ls.get(k) ?? null, setItem: (k: string, v: string) => void ls.set(k, v), removeItem: (k: string) => void ls.delete(k) };
+  accounts.setSession(st, acc.id);
+  store.useDatabase((await accounts.dbNameFor(accounts.getSession(st)!))!);
+
+  const rex = await savePetFromDraft({ ...emptyDraft(), name: 'Rex', species: 'dog', breed: 'Beagle', weight: '12', age: { mode: 'approx', years: 3, months: 0 } }, NOW);
+  const mia = await savePetFromDraft({ ...emptyDraft(), name: 'Mia', species: 'cat', needs: ['meds'] }, NOW);
+  assert.equal(await store.db.pets.count(), 2);
+  assert.equal(await store.getSetting('currentPetId'), mia.id, 'the newest pet becomes current');
+  assert.equal((await store.db.t('weights').where('petId').equals(rex.id).first())?.kg, 12, 'onboarding weight is the first weigh-in');
+  await store.create('vaccinations', { petId: rex.id, name: 'Rabies', date: '2025-06-25', nextDue: '2026-06-25' });
+  await store.create('medications', { petId: mia.id, name: 'Thyroid tablet', dose: '1/2 tablet', times: ['08:00'], everyNDays: 1, start: '2026-06-01' });
+  await store.create('reminders', { petId: rex.id, title: 'Vet: annual check-up', type: 'vet', dueAt: new Date(2026, 5, 15, 8, 30).toISOString(), repeat: 'none', done: false });
+  const data = { pets: await store.db.pets.toArray(), weights: await store.db.t('weights').toArray(), medications: await store.db.t('medications').toArray(),
+    vaccinations: await store.db.t('vaccinations').toArray(), reminders: await store.db.t('reminders').toArray(), symptomChecks: [], skinScans: [], vets: [] };
+  const due = computeAlerts(data, NOW).map(a => `${a.id.split(':')[0]}:${a.petId === rex.id ? 'rex' : 'mia'}`).sort();
+  assert.deepEqual(due, ['med:mia', 'rem:rex', 'vax:rex', 'wnone:mia'], due.join());
+  assert.ok(!tipIds(mia, { ...facts, medications: 1 }).includes('meds'));
+  const history = (await store.db.t('activity').toArray()).map(a => a.summary).sort();
+  assert.deepEqual(history, ['Added Mia', 'Added Rex, Beagle']);
+
+  // log out, log back in: same database, same pets
+  accounts.clearSession(st);
+  assert.equal(accounts.getSession(st), null);
+  const again = await accounts.logIn(' SAM@example.com ', 'correct horse');
+  store.useDatabase((await accounts.dbNameFor(again.id))!);
+  assert.deepEqual((await store.db.pets.toArray()).map(p => p.name).sort(), ['Mia', 'Rex']);
+
+  // a second account on the same device sees none of it; adopting guest data copies the guest pets in
+  store.useDatabase(accounts.GUEST_DB);
+  await store.deleteAllData();
+  await store.create('pets', { name: 'Guest dog', species: 'dog', breed: 'Pug', allergies: [], conditions: [] });
+  const kim = await accounts.createAccount({ name: 'Kim', email: 'kim@example.com', password: 'kim password' }, { adoptGuest: true });
+  store.useDatabase(kim.dbName);
+  assert.deepEqual((await store.db.pets.toArray()).map(p => p.name), ['Guest dog']);
+  await accounts.deleteAccount(kim.id);
+  assert.equal((await accounts.listAccounts()).length, 1);
+  store.useDatabase(accounts.GUEST_DB);
+  await store.deleteAllData();
+}
+await journey();
+
+// --- the intro (welcome video screen) is frozen: these files must not change. Update only on purpose.
+const INTRO: Record<string, string> = {
+  'components/Welcome.tsx': '6006c139f5dfd923ff0fca57027141779f857710f32a393ac52c9c0cd78fd225',
+  'components/icons/PawPrintIcon.tsx': '931804a5ea6b142aa5735cc1da51c2fe3c3f20a809e057bd9cf9b4dbda6f4a94',
+  'public/media/welcome.mp4': 'c8770f330bde77dbf2048da9bd9c9c3de27da724ed466eedc3246a332b0f5bc3',
+  'public/media/welcome-poster.jpg': 'f90f2b57c767dae383e90400ff510e92620dc0e3178573079c5114d239a78628',
+};
+for (const [f, want] of Object.entries(INTRO)) {
+  assert.equal(createHash('sha256').update(readFileSync(new URL(`../${f}`, import.meta.url))).digest('hex'), want, `intro file changed: ${f}`);
+}
+// ...and so are the shared styles it renders with: its token block in index.css and its fade-in animation.
+const css = readFileSync(new URL('../index.css', import.meta.url), 'utf8');
+const introCss = css.slice(css.indexOf('/* intro:start'), css.indexOf('/* intro:end */'));
+assert.ok(css.includes('/* intro:start') && introCss.length > 0, 'index.css intro block is missing');
+assert.equal(createHash('sha256').update(introCss).digest('hex'), INTRO_CSS_SHA, 'index.css intro block changed');
+const tw = (await import('../tailwind.config.js')).default;
+assert.deepEqual(tw.theme.extend.keyframes['fade-in'], { from: { opacity: '0' }, to: { opacity: '1' } });
+assert.equal(tw.theme.extend.animation['fade-in'], 'fade-in 0.4s ease-out both');
 
 console.log('check: all assertions passed');
