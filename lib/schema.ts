@@ -19,6 +19,8 @@ export interface PetRec extends Base {
   conditions: string[];
   microchip?: string;
   notes?: string;
+  activity?: 'low' | 'normal' | 'high'; // from onboarding; prefills the nutrition planner
+  needs?: string[]; // care needs picked in onboarding (ids from lib/onboarding.ts NEEDS)
 }
 export interface WeightRec extends Base { petId: string; date: string; kg: number }
 export interface MealRec extends Base { petId: string; date: string; food: string; grams?: number; kcal?: number }
@@ -99,6 +101,8 @@ export function fieldProblems<T extends TableName>(table: T, r: Partial<Tables[T
       req(Array.isArray(x.allergies) && Array.isArray(x.conditions), 'allergies and conditions must be lists', 'allergies');
       req(x.sex === undefined || ['male', 'female', 'unknown'].includes(x.sex), 'Sex must be male, female or unknown', 'sex');
       req(x.microchip === undefined || /^[0-9A-Za-z-]{0,23}$/.test(x.microchip), 'Microchip must be up to 23 letters or digits', 'microchip');
+      req(x.activity === undefined || ['low', 'normal', 'high'].includes(x.activity), 'Activity must be low, normal or high', 'activity');
+      req(x.needs === undefined || (Array.isArray(x.needs) && x.needs.length <= 12 && x.needs.every(n => nonEmpty(n, 40))), 'Care needs must be a short list', 'needs');
       req(x.photo === undefined || (typeof x.photo === 'string' && x.photo.startsWith('data:image/') && x.photo.length < 400_000), 'Photo must be a small image', 'photo');
       break;
     }
