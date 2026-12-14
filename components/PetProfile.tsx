@@ -1,30 +1,35 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Pet, FeatureView } from '../types';
+import { Pet } from '../types';
+import type { View } from '../lib/routes';
+import { NEEDS, needLabel } from '../lib/onboarding';
+import { CareTips, useCareHistory, timeAgo } from './Dashboard';
+import { PET_LIBRARY_DATA } from './pet-library-data';
 import {
   create, update, remove, restore, deletePet, deleteAllData, exportBackup, importBackup, setSetting, db, logActivity,
   type ImportPreview, type Snapshot,
 } from '../lib/db';
 import { ageOf, fieldProblems, ValidationError, type PetRec, type Species } from '../lib/schema';
-import { toDataUrl } from '../lib/imageModel';
+import { toDataUrl } from '../lib/photo';
 import { download } from '../lib/store';
 import { BREEDS } from '../data/breeds';
-import { PageHeader, Field, inputCls, Button, Card, Modal, ConfirmDialog, Skeleton, CountUp, useToast } from './ui';
+import { Field, inputCls, Button, Card, Modal, ConfirmDialog, Skeleton, CountUp, EmptyState, useToast } from './ui';
 import { PetAvatar } from './Shell';
-import { UserIcon, ScaleIcon, TrashIcon, ClockIcon, PlusIcon } from './icons/ShellIcons';
+import { UserIcon, ScaleIcon, TrashIcon, ClockIcon, PlusIcon, ClipboardIcon } from './icons/ShellIcons';
 import { DownloadIcon, UploadIcon, CameraIcon } from './icons/ActionIcons';
 import { today } from './RecordSection';
 
-type View = FeatureView | 'dashboard' | 'analyzer';
 type Draft = {
   name: string; species: Species; breed: string; birthDate: string; sex: '' | 'male' | 'female' | 'unknown'; neutered: '' | 'yes' | 'no';
   microchip: string; allergies: string; conditions: string; notes: string; photo?: string;
+  activity: '' | 'low' | 'normal' | 'high'; needs: string[];
 };
 
 const toDraft = (p?: Pet | null): Draft => ({
   name: p?.name ?? '', species: p?.species ?? 'dog', breed: p?.breed ?? '', birthDate: p?.birthDate ?? '', sex: p?.sex ?? '',
   neutered: p?.neutered === undefined ? '' : p.neutered ? 'yes' : 'no', microchip: p?.microchip ?? '',
   allergies: p?.allergies.join(', ') ?? '', conditions: p?.conditions.join(', ') ?? '', notes: p?.notes ?? '', photo: p?.photo,
+  activity: p?.activity ?? '', needs: p?.needs ?? [],
 });
 const list = (v: string) => v.split(',').map(s => s.trim()).filter(Boolean);
 const fromDraft = (d: Draft) => {
@@ -34,6 +39,7 @@ const fromDraft = (d: Draft) => {
     ...(breed && { lifespan: breed.lifespan }),
     birthDate: d.birthDate || undefined, sex: d.sex || undefined, neutered: d.neutered ? d.neutered === 'yes' : undefined,
     microchip: d.microchip.trim() || undefined, allergies: list(d.allergies), conditions: list(d.conditions), notes: d.notes.trim() || undefined, photo: d.photo,
+    activity: d.activity || undefined, needs: d.needs,
   };
 };
 
@@ -87,7 +93,7 @@ const PetForm: React.FC<{ pet?: Pet; onSaved: (p: PetRec) => void; onCancel?: ()
         <div className="flex flex-wrap gap-2">
           <Button type="button" tone="secondary" onClick={() => fileRef.current?.click()} className="h-10 px-4"><CameraIcon className="w-4 h-4" />{d.photo ? 'Change photo' : 'Add photo'}</Button>
           {d.photo && <Button type="button" tone="ghost" onClick={() => set('photo', undefined)} className="h-10 px-3">Remove</Button>}
-          <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={e => pickPhoto(e.target.files?.[0])} aria-label="Pet photo" />
+          <input name="photo" ref={fileRef} type="file" accept="image/*" className="hidden" onChange={e => pickPhoto(e.target.files?.[0])} aria-label="Pet photo" />
         </div>
       </div>
 
@@ -100,7 +106,7 @@ const PetForm: React.FC<{ pet?: Pet; onSaved: (p: PetRec) => void; onCancel?: ()
           <div className="inline-flex w-full rounded-xl bg-slate-100 p-1" role="radiogroup" aria-label="Species">
             {(['dog', 'cat', 'other'] as const).map(s => (
               <button type="button" key={s} role="radio" aria-checked={d.species === s} onClick={() => set('species', s)}
-                className={`flex-1 h-9 rounded-lg text-sm font-semibold capitalize transition ${d.species === s ? 'bg-surface shadow-soft text-indigo-700' : 'text-slate-600 hover:text-slate-900'}`}>{s}</button>
+                className={`flex-1 h-9 rounded-lg text-sm font-semibold capitalize transition ${d.species === s ? 'bg-surface shadow-lift text-slate-900' : 'text-slate-600 hover:text-slate-900'}`}>{s}</button>
             ))}
           </div>
         </fieldset>
@@ -130,6 +136,23 @@ const PetForm: React.FC<{ pet?: Pet; onSaved: (p: PetRec) => void; onCancel?: ()
         <Field id="pet-conditions" label="Ongoing conditions" hint="Separate with commas." className="sm:col-span-2">
           <input value={d.conditions} onChange={e => set('conditions', e.target.value)} className={inputCls()} placeholder="e.g. arthritis" />
         </Field>
+        <Field id="pet-activity" label="Activity level">
+          <select value={d.activity} onChange={e => set('activity', e.target.value as Draft['activity'])} className={inputCls()}>
+            <option value="">Not set</option><option value="low">Takes it easy</option><option value="normal">Normal</option><option value="high">Very active</option>
+          </select>
+        </Field>
+        <fieldset className="sm:col-span-2">
+          <legend className="block text-sm font-medium text-slate-700 mb-1.5">Care needs</legend>
+          <div className="flex flex-wrap gap-2">
+            {NEEDS.map(n => {
+              const on = d.needs.includes(n.id);
+              return (
+                <button type="button" key={n.id} aria-pressed={on} onClick={() => setD(x => ({ ...x, needs: x.needs.includes(n.id) ? x.needs.filter(y => y !== n.id) : [...x.needs, n.id] }))}
+                  className={`press min-h-[2.5rem] px-3.5 rounded-full border text-sm font-semibold ${on ? 'border-brand-600 bg-brand-600 text-white' : 'border-slate-300 bg-surface text-slate-700 hover:border-slate-400'}`}>{n.label}</button>
+              );
+            })}
+          </div>
+        </fieldset>
         <Field id="pet-notes" label="Notes" className="sm:col-span-2">
           <textarea value={d.notes} onChange={e => set('notes', e.target.value)} className={`${inputCls()} h-24 py-2.5`} />
         </Field>
@@ -169,9 +192,9 @@ const WeightChart: React.FC<{ points: { date: string; kg: number }[] }> = ({ poi
             <text x={P} y={y(v) - 6} className="fill-slate-500 text-[11px]">{v.toFixed(1)} kg</text>
           </g>
         ))}
-        <path d={area} className="fill-indigo-500/10 animate-fade-in" />
-        <path d={path} pathLength={1} className="line-draw stroke-indigo-600" fill="none" strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />
-        {points.map((p, i) => <circle key={i} cx={xs[i]} cy={y(p.kg)} r={4} className="fill-surface stroke-indigo-600 animate-fade-in" strokeWidth={2} style={{ animationDelay: `${300 + i * 40}ms` }}><title>{`${p.date}: ${p.kg} kg`}</title></circle>)}
+        <path d={area} className="fill-brand-500/10 animate-fade-in" />
+        <path d={path} pathLength={1} className="line-draw stroke-brand-600" fill="none" strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />
+        {points.map((p, i) => <circle key={i} cx={xs[i]} cy={y(p.kg)} r={4} className="fill-surface stroke-brand-600 animate-fade-in" strokeWidth={2} style={{ animationDelay: `${300 + i * 40}ms` }}><title>{`${p.date}: ${p.kg} kg`}</title></circle>)}
         <text x={P} y={H - 6} className="fill-slate-500 text-[11px]">{fmt(t0)}</text>
         <text x={W - P} y={H - 6} textAnchor="end" className="fill-slate-500 text-[11px]">{fmt(t1)}</text>
       </svg>
@@ -212,7 +235,7 @@ const WeightCard: React.FC<{ pet: Pet }> = ({ pet }) => {
   return (
     <Card className="p-5 sm:p-6" id="weight">
       <div className="flex items-start justify-between gap-3">
-        <div className="flex items-center gap-2"><ScaleIcon className="w-5 h-5 text-coral-500" /><h2 className="font-bold text-slate-900">Weight</h2></div>
+        <div className="flex items-center gap-2"><ScaleIcon className="w-5 h-5 text-peach-500" /><h2 className="font-bold text-slate-900">Weight</h2></div>
         {latest && (
           <div className="text-right">
             <p className="text-2xl font-extrabold text-slate-900 tabular-nums"><CountUp value={latest.kg} decimals={1} /> kg</p>
@@ -226,12 +249,12 @@ const WeightCard: React.FC<{ pet: Pet }> = ({ pet }) => {
           <input id="w-kg" value={kg} onChange={e => setKg(e.target.value)} inputMode="decimal" type="number" step="any" min="0" placeholder="Weight"
             className={inputCls(submitted && !!errors.kg)} aria-invalid={(submitted && !!errors.kg) || undefined} aria-describedby={submitted && errors.kg ? 'w-err' : undefined} />
         </div>
-        <select value={unit} onChange={e => setUnit(e.target.value as 'kg' | 'lb')} className={`${inputCls()} w-20`} aria-label="Unit"><option value="kg">kg</option><option value="lb">lb</option></select>
+        <select name="unit" value={unit} onChange={e => setUnit(e.target.value as 'kg' | 'lb')} className={`${inputCls()} w-20`} aria-label="Unit"><option value="kg">kg</option><option value="lb">lb</option></select>
         <div>
           <label htmlFor="w-date" className="sr-only">Date</label>
           <input id="w-date" type="date" value={date} max={today()} onChange={e => setDate(e.target.value)} className={inputCls(submitted && !!errors.date)} />
         </div>
-        <Button type="submit" className="w-20 px-0"><PlusIcon className="w-4 h-4" />Log</Button>
+        <Button type="submit" className="w-20 px-0">Log</Button>
       </form>
       {submitted && (errors.kg || errors.date) && <p id="w-err" className="mt-2 text-sm text-red-700 animate-fade-in">{errors.kg ?? errors.date}</p>}
       <div className="mt-5">
@@ -259,35 +282,22 @@ const WeightCard: React.FC<{ pet: Pet }> = ({ pet }) => {
   );
 };
 
-// ---------- health timeline ----------
+// ---------- care history ----------
 
-const Timeline: React.FC<{ pet: Pet }> = ({ pet }) => {
-  const items = useLiveQuery(async () => {
-    const q = <T extends 'weights' | 'vaccinations' | 'vetVisits' | 'symptomChecks' | 'skinScans' | 'medications' | 'plans'>(t: T) => db.t(t).where('petId').equals(pet.id).toArray();
-    const [w, v, vv, sc, sk, m, pl] = await Promise.all([q('weights'), q('vaccinations'), q('vetVisits'), q('symptomChecks'), q('skinScans'), q('medications'), q('plans')]);
-    return [
-      ...w.map(x => ({ id: x.id, at: x.date, kind: 'Weight', text: `${x.kg} kg`, dot: 'bg-indigo-500' })),
-      ...v.map(x => ({ id: x.id, at: x.date, kind: 'Vaccination', text: x.name, dot: 'bg-sky-500' })),
-      ...vv.map(x => ({ id: x.id, at: x.date, kind: 'Vet visit', text: `${x.reason} at ${x.clinic}`, dot: 'bg-violet-500' })),
-      ...sc.map(x => ({ id: x.id, at: x.createdAt, kind: 'Symptom check', text: `${x.category}: ${x.urgency}`, dot: x.urgency === 'Emergency' ? 'bg-red-500' : 'bg-coral-500' })),
-      ...sk.map(x => ({ id: x.id, at: x.createdAt, kind: 'Skin scan', text: `${x.label.replace(/_/g, ' ')}${x.urgency ? `: ${x.urgency}` : ''}`, dot: 'bg-coral-500' })),
-      ...m.map(x => ({ id: x.id, at: x.start, kind: 'Medication started', text: `${x.name}, ${x.dose}`, dot: 'bg-amber-500' })),
-      ...pl.map(x => ({ id: x.id, at: x.createdAt, kind: 'Nutrition plan', text: `${x.kcalPerDay} kcal a day`, dot: 'bg-green-500' })),
-    ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 25);
-  }, [pet.id]);
-
+const Timeline: React.FC<{ pet: Pet; now: Date }> = ({ pet, now }) => {
+  const items = useCareHistory(pet.id, 25);
   return (
     <Card className="p-5 sm:p-6">
-      <div className="flex items-center gap-2 mb-4"><ClockIcon className="w-5 h-5 text-coral-500" /><h2 className="font-bold text-slate-900">Health timeline</h2></div>
+      <div className="flex items-center gap-2 mb-4"><ClockIcon className="w-5 h-5 text-peach-600" /><h2 className="font-display text-lg font-semibold text-slate-900">Care history</h2></div>
       {items === undefined ? <div className="space-y-3"><Skeleton className="h-4 w-2/3" /><Skeleton className="h-4 w-1/2" /></div>
-        : items.length === 0 ? <p className="text-sm text-slate-500">Weights, vaccinations, vet visits, scans and symptom checks for {pet.name} will line up here.</p>
+        : items.length === 0 ? <p className="text-sm text-slate-600">Weights, vaccinations, vet visits, finished reminders, scans and symptom checks for {pet.name} will line up here.</p>
         : (
           <ol className="relative border-l-2 border-slate-200 ml-2 space-y-4">
-            {items.map((it, i) => (
-              <li key={it.id} className="pl-5 relative animate-rise" style={{ animationDelay: `${Math.min(i, 10) * 30}ms` }}>
+            {items.map(it => (
+              <li key={it.id} className="pl-5 relative">
                 <span className={`absolute -left-[7px] top-1.5 w-3 h-3 rounded-full ring-4 ring-surface ${it.dot}`} aria-hidden="true" />
                 <p className="text-sm text-slate-800"><span className="font-semibold">{it.kind}</span>: {it.text}</p>
-                <p className="text-xs text-slate-500 mt-0.5">{new Date(it.at.length === 10 ? it.at + 'T00:00:00' : it.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}</p>
+                <p className="text-xs text-slate-500 mt-0.5">{it.at.length === 10 ? new Date(it.at + 'T00:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : timeAgo(it.at, now)}</p>
               </li>
             ))}
           </ol>
@@ -298,24 +308,24 @@ const Timeline: React.FC<{ pet: Pet }> = ({ pet }) => {
 
 // ---------- your data: backup, restore, delete ----------
 
-const DataCard: React.FC<{ pet: Pet | null; navigate: (v: View) => void }> = ({ pet, navigate }) => {
+/** Backup, restore and delete-all (Settings); with a pet, just "remove this pet" (its profile). */
+export const DataCard: React.FC<{ pet?: Pet | null }> = ({ pet }) => {
   const toast = useToast();
   const fileRef = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<{ raw: unknown; result: ImportPreview; name: string } | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
-  const [confirm, setConfirm] = useState<'pet' | 'all' | null>(null);
-  const [lastConfirm, setLastConfirm] = useState<'pet' | 'all'>('pet');
+  const [confirm, setConfirm] = useState(false);
 
   const doExport = async () => {
     const b = await exportBackup();
     download(`petguide-backup-${b.exportedAt.slice(0, 10)}.json`, JSON.stringify(b, null, 1), 'application/json');
-    toast({ title: 'Backup downloaded', detail: 'It includes every pet, record and photo on this device.', tone: 'success' });
+    toast({ title: 'Backup downloaded', detail: 'It includes every pet, record and photo in this account.', tone: 'success' });
   };
   const pick = async (f?: File) => {
     if (!f) return;
     if (fileRef.current) fileRef.current.value = '';
     let raw: unknown;
-    try { raw = JSON.parse(await f.text()); } catch { return toast({ title: "That file isn't valid JSON", tone: 'warning' }); }
+    try { raw = JSON.parse(await f.text()); } catch { return toast({ title: 'That file isn\'t a PetGuide backup', detail: 'Choose the .json file you downloaded from Settings.', tone: 'warning' }); }
     setPreview({ raw, result: await importBackup(raw), name: f.name });
     setPreviewOpen(true);
   };
@@ -325,36 +335,50 @@ const DataCard: React.FC<{ pet: Pet | null; navigate: (v: View) => void }> = ({ 
     setPreviewOpen(false);
     toast(r.ok ? { title: 'Backup restored', tone: 'success' } : { title: 'Restore failed', detail: r.errors[0], tone: 'warning' });
   };
-  const ask = (c: 'pet' | 'all') => { setConfirm(c); setLastConfirm(c); };
   const doDelete = async () => {
-    const which = confirm;
-    setConfirm(null);
-    if (which === 'pet' && pet) {
+    setConfirm(false);
+    if (pet) {
       const snap: Snapshot = await deletePet(pet.id);
-      toast({ title: `Deleted ${pet.name}`, action: { label: 'Undo', onClick: async () => { await restore(snap); await setSetting('currentPetId', pet.id); } } });
-    }
-    if (which === 'all') {
+      toast({ title: `Removed ${pet.name}`, action: { label: 'Undo', onClick: async () => { await restore(snap); await setSetting('currentPetId', pet.id); } } });
+    } else {
       const b = await exportBackup();
       await deleteAllData(localStorage);
       toast({ title: 'All data deleted', action: { label: 'Undo', onClick: () => { importBackup(b, { dryRun: false }); } } });
-      navigate('pet_profile');
     }
   };
   const counts = Object.entries(preview?.result.counts ?? {}) as [string, { add: number; replace: number } | undefined][];
   const total = counts.reduce((n, [, c]) => n + (c?.add ?? 0) + (c?.replace ?? 0), 0);
 
+  const dialog = (
+    <ConfirmDialog open={confirm} onCancel={() => setConfirm(false)} onConfirm={doDelete}
+      title={pet ? `Remove ${pet.name}?` : 'Delete all your data?'}
+      confirmLabel={pet ? `Remove ${pet.name}` : 'Delete everything'}
+      body={pet
+        ? `This removes ${pet.name}'s profile and every weight, medicine, vaccination, visit, reminder, scan and plan that belongs to them. You can undo for a few seconds.`
+        : 'This removes every pet, record, saved label and setting in this account. Download a backup first if you might want it back. You can undo for a few seconds.'} />
+  );
+
+  if (pet) {
+    return (
+      <Card className="p-5 sm:p-6">
+        <h2 className="font-display text-lg font-semibold text-slate-900">Remove {pet.name}</h2>
+        <p className="text-sm text-slate-600 mt-1">Deletes this profile and all of its records. Your other pets aren't affected.</p>
+        <Button tone="quietDanger" className="mt-3 -ml-3" onClick={() => setConfirm(true)}><TrashIcon className="w-5 h-5" />Remove {pet.name}</Button>
+        {dialog}
+      </Card>
+    );
+  }
+
   return (
-    <Card className="p-5 sm:p-6">
-      <h2 className="font-bold text-slate-900">Your data</h2>
-      <p className="text-sm text-slate-500 mt-1">Everything is stored only in this browser. Download a backup to move it to another device or keep it safe.</p>
+    <div>
+      <p className="text-sm text-slate-600">Everything is stored only in this browser. Download a backup to keep it safe or move it to another device.</p>
       <div className="mt-4 flex flex-wrap gap-2">
         <Button tone="secondary" onClick={doExport}><DownloadIcon className="w-5 h-5" />Download backup</Button>
         <Button tone="secondary" onClick={() => fileRef.current?.click()}><UploadIcon className="w-5 h-5" />Restore from backup</Button>
-        <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" onChange={e => pick(e.target.files?.[0])} aria-label="Backup file" />
+        <input name="backup" ref={fileRef} type="file" accept="application/json,.json" className="hidden" onChange={e => pick(e.target.files?.[0])} aria-label="Backup file" />
       </div>
-      <div className="mt-5 pt-5 border-t border-slate-200 flex flex-wrap gap-2">
-        {pet && <Button tone="ghost" className="text-red-700 hover:bg-red-50 hover:text-red-800" onClick={() => ask('pet')}><TrashIcon className="w-5 h-5" />Delete {pet.name}</Button>}
-        <Button tone="ghost" className="text-red-700 hover:bg-red-50 hover:text-red-800" onClick={() => ask('all')}>Delete all my data</Button>
+      <div className="mt-5 pt-5 border-t border-slate-200">
+        <Button tone="quietDanger" className="-ml-3" onClick={() => setConfirm(true)}><TrashIcon className="w-5 h-5" />Delete all my data</Button>
       </div>
 
       <Modal open={previewOpen} onClose={() => setPreviewOpen(false)} title="Restore this backup?"
@@ -379,13 +403,8 @@ const DataCard: React.FC<{ pet: Pet | null; navigate: (v: View) => void }> = ({ 
           </div>
         ))}
       </Modal>
-      <ConfirmDialog open={!!confirm} onCancel={() => setConfirm(null)} onConfirm={doDelete}
-        title={lastConfirm === 'pet' ? `Delete ${pet?.name ?? 'this pet'}?` : 'Delete all your data?'}
-        confirmLabel={lastConfirm === 'pet' ? 'Delete pet' : 'Delete everything'}
-        body={lastConfirm === 'pet'
-          ? `This removes ${pet?.name}'s profile and every weight, medication, vaccination, visit, reminder, scan and plan that belongs to them. You can undo for a few seconds.`
-          : 'This removes every pet, record, saved label and setting from this browser. Download a backup first if you might want it back. You can undo for a few seconds.'} />
-    </Card>
+      {dialog}
+    </div>
   );
 };
 
@@ -407,64 +426,113 @@ async function loadSamplePet() {
   await logActivity('Profile', 'Loaded the sample pet', pet.id);
 }
 
+// ---------- breed details ----------
+
+const BreedCard: React.FC<{ pet: Pet }> = ({ pet }) => {
+  const b = BREEDS.find(x => x.name === pet.breed);
+  const lib = !b ? PET_LIBRARY_DATA.find(x => x.name.toLowerCase() === pet.breed.toLowerCase()) : undefined;
+  if (!b && !lib) return null;
+  return (
+    <Card className="p-5 sm:p-6">
+      <h2 className="font-display text-lg font-semibold text-slate-900">About the {pet.breed}</h2>
+      {b ? (
+        <dl className="mt-3 space-y-3 text-sm">
+          <div><dt className="font-semibold text-slate-900">Typical lifespan</dt><dd className="text-slate-700">{b.lifespan}</dd></div>
+          <div><dt className="font-semibold text-slate-900">Coat</dt><dd className="text-slate-700 capitalize">{b.coat}</dd></div>
+          <div><dt className="font-semibold text-slate-900">Eating</dt><dd className="text-slate-700">{b.eating}</dd></div>
+          <div><dt className="font-semibold text-slate-900">Home and exercise</dt><dd className="text-slate-700">{b.living}</dd></div>
+          <div><dt className="font-semibold text-slate-900">Seen more often in this breed</dt><dd className="text-slate-700">{b.predispositions.join(', ')}</dd></div>
+        </dl>
+      ) : (
+        <dl className="mt-3 space-y-3 text-sm">
+          <div><dt className="font-semibold text-slate-900">Temperament</dt><dd className="text-slate-700">{lib!.details.temperament}</dd></div>
+          <div><dt className="font-semibold text-slate-900">Care</dt><dd className="text-slate-700">{lib!.details.careRequirements}</dd></div>
+        </dl>
+      )}
+      <p className="mt-4 text-xs text-slate-500">Breed background, not a diagnosis of {pet.name}. Your vet knows {pet.name} best.</p>
+    </Card>
+  );
+};
+
 // ---------- screen ----------
 
-export const PetProfile: React.FC<{ pet: Pet | null; now: Date; navigate: (v: View) => void }> = ({ pet, now, navigate }) => {
+export const PetProfile: React.FC<{ pet: Pet | null; pets: Pet[]; now: Date; navigate: (v: View) => void; onSelectPet: (id: string) => void }> = ({ pet, pets, now, navigate, onSelectPet }) => {
   const toast = useToast();
-  const [adding, setAdding] = useState(false);
   const age = ageOf(pet?.birthDate, now);
 
-  if (!pet || adding) {
+  if (!pet) {
     return (
-      <div className="max-w-3xl mx-auto px-4 sm:px-8 py-6 lg:py-10 space-y-6">
-        <PageHeader icon={<UserIcon />} title={pet ? 'Add another pet' : 'Add your pet'} subtitle="Fill this in by hand, or scan a photo to recognise the breed." />
-        <Card className="p-5 sm:p-6">
-          <PetForm onSaved={p => { setSetting('currentPetId', p.id); setAdding(false); navigate('dashboard'); }} onCancel={pet ? () => setAdding(false) : undefined} />
+      <div className="max-w-2xl mx-auto px-4 sm:px-8 py-10">
+        <Card className="p-6 sm:p-8">
+          <EmptyState icon={<UserIcon />} title="No pets yet"
+            action={
+              <div className="flex flex-col sm:flex-row gap-2 justify-center">
+                <Button onClick={() => navigate('onboarding')}><PlusIcon className="w-4 h-4" />Add your pet</Button>
+                <Button tone="secondary" onClick={async () => { await loadSamplePet(); toast({ title: 'Sample pet loaded', detail: 'Biscuit is made-up data. Remove it from the profile when you are done.' }); navigate('dashboard'); }}>Load a sample pet</Button>
+              </div>
+            }>
+            Add your own pet, or look around with a made-up beagle. To bring back a backup, open Settings.
+          </EmptyState>
         </Card>
-        <div className="grid sm:grid-cols-2 gap-4">
-          <button onClick={() => navigate('analyzer')} className="text-left rounded-3xl bg-surface border border-slate-200 shadow-soft p-5 hover:shadow-lift hover:-translate-y-0.5 transition">
-            <CameraIcon className="w-6 h-6 text-indigo-600" />
-            <p className="mt-3 font-semibold text-slate-900">Scan a photo instead</p>
-            <p className="text-sm text-slate-500 mt-1">The on-device model suggests the breed.</p>
-          </button>
-          {!pet && (
-            <button onClick={async () => { await loadSamplePet(); toast({ title: 'Sample pet loaded', detail: 'Biscuit is made-up data. Delete it from the profile when you are done.' }); navigate('dashboard'); }}
-              className="text-left rounded-3xl border-2 border-dashed border-slate-300 p-5 hover:border-indigo-400 transition">
-              <span className="inline-block px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-semibold">Sample data</span>
-              <p className="mt-3 font-semibold text-slate-900">Load a sample pet</p>
-              <p className="text-sm text-slate-500 mt-1">A made-up beagle with a few weights, a vaccination and a reminder, to look around.</p>
-            </button>
-          )}
-        </div>
-        {!pet && <DataCard pet={null} navigate={navigate} />}
       </div>
     );
   }
 
+  const facts = [
+    pet.allergies.length ? ['Allergies', pet.allergies.join(', ')] : null,
+    pet.conditions.length ? ['Conditions', pet.conditions.join(', ')] : null,
+    pet.microchip ? ['Microchip', pet.microchip] : null,
+    pet.neutered !== undefined ? ['Neutered', pet.neutered ? 'Yes' : 'No'] : null,
+  ].filter(Boolean) as [string, string][];
+
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-8 py-6 lg:py-10">
-      <header className="flex flex-wrap items-center gap-4 mb-6">
-        <PetAvatar pet={pet} size="w-16 h-16 text-2xl" />
+    <div className="max-w-6xl mx-auto px-4 sm:px-8 py-6 lg:py-10 space-y-6">
+      {pets.length > 1 && (
+        <nav aria-label="Your pets" className="flex gap-2 overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
+          {pets.map(p => (
+            <button key={p.id} onClick={() => onSelectPet(p.id)} aria-current={p.id === pet.id ? 'true' : undefined}
+              className={`press shrink-0 flex items-center gap-2 h-11 pl-1.5 pr-4 rounded-full border text-sm font-semibold ${p.id === pet.id ? 'border-brand-600 bg-brand-50 text-brand-800' : 'border-slate-200 bg-surface text-slate-700 hover:border-slate-300'}`}>
+              <PetAvatar pet={p} size="w-8 h-8 text-sm" />{p.name}
+            </button>
+          ))}
+        </nav>
+      )}
+      <header className="flex flex-wrap items-center gap-5">
+        <PetAvatar pet={pet} size="w-20 h-20 sm:w-24 sm:h-24 text-3xl" />
         <div className="flex-1 min-w-0">
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 truncate">{pet.name}</h1>
-          <p className="text-slate-500">{[pet.breed, age && `${age.text} old`, pet.lifespan && `typical lifespan ${pet.lifespan}`].filter(Boolean).join(', ')}</p>
+          <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.02em] text-slate-900 truncate">{pet.name}</h1>
+          <p className="text-slate-600 mt-0.5">{[pet.breed, age && `${age.text} old`, pet.lifespan && `typical lifespan ${pet.lifespan}`].filter(Boolean).join(', ')}</p>
+          {(!!pet.needs?.length || facts.length > 0) && (
+            <ul className="mt-2 flex flex-wrap gap-1.5">
+              {(pet.needs ?? []).map(n => <li key={n} className="px-2.5 py-1 rounded-full bg-peach-100 text-peach-700 text-xs font-semibold">{needLabel(n)}</li>)}
+              {facts.map(([k, v]) => <li key={k} className="px-2.5 py-1 rounded-full bg-raised border border-slate-200 text-slate-700 text-xs"><span className="font-semibold">{k}:</span> {v}</li>)}
+            </ul>
+          )}
         </div>
-        <Button tone="secondary" className="hidden sm:inline-flex" onClick={() => setAdding(true)}><PlusIcon className="w-4 h-4" />Add a pet</Button>
+        <div className="flex gap-2">
+          <Button tone="secondary" onClick={() => navigate('health_log')}><ClipboardIcon className="w-4 h-4" />Records</Button>
+          <Button tone="secondary" onClick={() => navigate('onboarding')}><PlusIcon className="w-4 h-4" />Add a pet</Button>
+        </div>
       </header>
-      <div className="grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] gap-5 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] gap-5 items-start">
         <div className="space-y-5">
           <Card className="p-5 sm:p-6">
-            <h2 className="font-bold text-slate-900 mb-4">Details</h2>
+            <h2 className="font-display text-lg font-semibold text-slate-900 mb-4">Recommended for {pet.name}</h2>
+            <CareTips pet={pet} now={now} onOpen={v => navigate(v)} max={4} hide={['breed', 'weigh', 'reweigh']} />
+            <p className="mt-4 text-xs text-slate-500">General care based on the profile, not a diagnosis. If you're worried, call your vet.</p>
+          </Card>
+          <Card className="p-5 sm:p-6">
+            <h2 className="font-display text-lg font-semibold text-slate-900 mb-4">Details</h2>
             <PetForm key={pet.id} pet={pet} onSaved={() => {}} />
           </Card>
-          <DataCard pet={pet} navigate={navigate} />
+          <DataCard pet={pet} />
         </div>
         <div className="space-y-5 order-first lg:order-none">
           <WeightCard pet={pet} />
-          <Timeline pet={pet} />
+          <BreedCard pet={pet} />
+          <Timeline pet={pet} now={now} />
         </div>
       </div>
     </div>
   );
 };
-
