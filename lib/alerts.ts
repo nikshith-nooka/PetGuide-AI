@@ -85,7 +85,7 @@ export function computeAlerts(x: AlertInput, now: Date): Alert[] {
     if (days > 14) continue;
     out.push({ id: `vax:${v.id}:${v.nextDue}`, level: days < 0 ? 'warning' : 'info', petId: v.petId,
       title: days < 0 ? `${v.name} vaccination overdue` : `${v.name} vaccination due ${days === 0 ? 'today' : `in ${days} day${days === 1 ? '' : 's'}`}`,
-      detail: `${name(v.petId)}, due ${v.nextDue}`, action: 'health_log' });
+      detail: `${name(v.petId)}, due ${shortDate(v.nextDue)}`, action: 'health_log' });
   }
 
   for (const pet of x.pets) {
@@ -134,12 +134,16 @@ export function computeAlerts(x: AlertInput, now: Date): Alert[] {
   return out.sort((a, b) => rank[a.level] - rank[b.level]);
 }
 
-/** Next occurrence for a repeating reminder after it's marked done. */
-export function nextDue(dueAt: string, repeat: ReminderRec['repeat']): string | undefined {
+/** Next occurrence for a repeating reminder after it's marked done: the first one after `now`, so a reminder
+ *  that was missed for a week doesn't come straight back as overdue. */
+export function nextDue(dueAt: string, repeat: ReminderRec['repeat'], now = new Date()): string | undefined {
   if (repeat === 'none') return undefined;
   const d = new Date(dueAt);
-  if (repeat === 'daily') d.setDate(d.getDate() + 1);
-  if (repeat === 'weekly') d.setDate(d.getDate() + 7);
-  if (repeat === 'monthly') d.setMonth(d.getMonth() + 1);
+  const step = () => {
+    if (repeat === 'daily') d.setDate(d.getDate() + 1);
+    if (repeat === 'weekly') d.setDate(d.getDate() + 7);
+    if (repeat === 'monthly') d.setMonth(d.getMonth() + 1);
+  };
+  do step(); while (d <= now);
   return d.toISOString();
 }
