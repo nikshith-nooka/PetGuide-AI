@@ -1,0 +1,56 @@
+# Symptom checker: triage evaluation
+
+Set: `ml/eval/triage_cases.json`, 159 owner descriptions written by hand for this evaluation (dogs 111, cats 48;
+11 young, 127 adult and 21 senior pets; paraphrases and look-alikes). Each has an urgency label: 92 Emergency (a red flag),
+44 Vet Visit Soon, 23 Home Care. Scored with `node scripts/eval_triage.ts`, the way the app runs triage
+(`symptoms_v2.json`, the red-flag rules, the pet's life stage).
+
+- **Red-flag recall**: share of Emergency descriptions that the app escalates to Emergency. Must be 100%.
+- **Urgency accuracy**: predicted level equals the label.
+- **Over-triage**: predicted level higher than the label (the safe direction). **Under-triage**: lower.
+
+## Before and after
+
+| split | n | red-flag recall | urgency accuracy | over-triage | under-triage |
+|---|---|---|---|---|---|
+| all, before (61c6529) | 159 | 47.8% | 59.1% | 6.3% | 34.6% |
+| all, after | 159 | **100%** | **89.3%** | 6.3% | 4.4% |
+| dev, before / after | 88 | 52.1% / 100% | 64.8% / 90.9% | 5.7% / 5.7% | 29.5% / 3.4% |
+| test, before / after | 41 | 41.7% / 100% | 56.1% / 90.2% | 4.9% / 4.9% | 39.0% / 4.9% |
+| holdout, before | 30 | 45.0% | 46.7% | 10.0% | 43.3% |
+| holdout, first score after the change | 30 | 75.0% | 66.7% | 10.0% | 23.3% |
+| holdout, after fixing its misses | 30 | 100% | 83.3% | 10.0% | 6.7% |
+
+## How to read this honestly
+
+- The `dev` and `test` descriptions were both visible while the red-flag rules were widened, so their after-scores
+  are optimistic.
+- The `holdout` descriptions were written after that change and scored once: **75% red-flag recall**. That is the
+  best estimate of how the widened rules do on phrasings they were not written for. The five misses were then
+  fixed (nibbled lilies, pale gums, laboured breathing, "a car hit her", drain cleaner), because a missed red flag
+  is never acceptable. After that, every Emergency description in the set escalates.
+- `npm test` now fails if any Emergency description in the set stops escalating.
+- All descriptions are hand-written, not from real owners. Real wording will differ; expect new misses and add
+  them to the set when found.
+
+## What changed (`lib/symptomModel.ts`)
+
+Escalation was only strengthened. Every earlier pattern is kept; the rules were widened and five red flags added:
+
+- Wider phrasing for breathing trouble (open-mouth breathing in cats, heaving sides, "can barely breathe", noisy or
+  laboured breathing, pale/grey/purple gums, throat swelling with gasping), seizures ("had a fit", jerking, foaming),
+  toxins (more verbs such as chewed, licked, nibbled; more substances such as sugar-free gum, rat bait, slug pellets,
+  drain cleaner, pills and tablets; dog flea products on a cat), bloat, heavy bleeding ("pouring", "spurting",
+  bleeding through pressure), collapse ("won't respond", "went limp"), urinary blockage (straining in the litter
+  tray with nothing or a few drops), trauma (falls from a height, vans and buses, puncture wounds), heatstroke
+  (left in a hot car) and vomiting blood ("coffee grounds").
+- New flags: sudden hind-leg paralysis, difficult birth, eye out of its socket, possible blockage (swallowed a sock,
+  string, corn cob; can't keep water down), snake bite by species name.
+
+## What did not change
+
+- Over-triage stayed at 6.3%. All over-triaged cases are Home Care descriptions that the text model is unsure
+  about, which the app sends to "see a vet soon" on purpose. None came from a red-flag rule.
+- No negation handling: "not bleeding heavily" still matches. Over-triage is the safe failure.
+
+Full per-case output, including every remaining over-triaged description: `ml/reports/triage_eval.json`.
