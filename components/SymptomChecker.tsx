@@ -6,6 +6,7 @@ import { SendIcon } from './icons/SendIcon';
 import { StethoscopeIcon } from './icons/FeatureIcons';
 import { AnalysisCard } from './AnalysisCard';
 import { triage, loadSymptomModel, SymptomModel } from '../lib/symptomModel';
+import { triageContext } from '../lib/personalize';
 import { addFeedback, addHistory } from '../lib/store';
 import { PageHeader, ModelBadge, ConfirmControl, TypingDots, Chips, Modal, Button, UrgencyChip, EmptyState } from './ui';
 import { create, db } from '../lib/db';
@@ -31,7 +32,7 @@ const FeedbackRow: React.FC<{ msg: Message; classes: string[] }> = ({ msg, class
     <div className="space-y-2">
       <ConfirmControl question={<>Was <strong className="text-slate-800">{top.label}</strong> the right area?</>} onYes={() => save(top.label)} onCorrect={() => setPicking(true)} correcting={picking} />
       {picking && (
-        <select autoFocus defaultValue="" onChange={e => e.target.value && save(e.target.value)} aria-label="Correct category"
+        <select name="category" autoFocus defaultValue="" onChange={e => e.target.value && save(e.target.value)} aria-label="Correct category"
           className="h-11 px-3 rounded-xl border border-slate-300 bg-surface text-sm text-slate-800">
           <option value="" disabled>Pick the right area…</option>
           {classes.filter(c => c !== top.label).map(c => <option key={c} value={c}>{c}</option>)}
@@ -79,7 +80,7 @@ export const SymptomChecker: React.FC<SymptomCheckerProps> = ({ pet, onBack }) =
     setThinking(true);
     // The model answers in under a millisecond; a short pause keeps the exchange readable.
     setTimeout(() => {
-      const { result, predictions } = triage(model, text);
+      const { result, predictions } = triage(model, text, triageContext(pet));
       setMessages(prev => [...prev, { id: `${Date.now()}`, role: 'model', text: '', analysis: result, predictions, input: text }]);
       addHistory('Symptom check', `${result.urgencyLevel}: ${result.possibleIssues[0]}`, pet.id);
       create('symptomChecks', { petId: pet.id, input: text.slice(0, 2000), category: predictions[0].label, confidence: predictions[0].prob, urgency: result.urgencyLevel, issues: result.possibleIssues })
@@ -90,18 +91,18 @@ export const SymptomChecker: React.FC<SymptomCheckerProps> = ({ pet, onBack }) =
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-8 pt-6 flex flex-col h-[calc(100dvh-8rem)] lg:h-[100dvh] lg:pb-6">
-      <PageHeader icon={<StethoscopeIcon />} tile="bg-coral-100 text-coral-700" title="Symptom Checker" onBack={onBack}
+      <PageHeader icon={<StethoscopeIcon />} title="Symptom checker" onBack={onBack}
         actions={<Button tone="secondary" onClick={() => setShowPast(true)} className="shrink-0 px-3 sm:px-4" aria-label={`Past checks (${past?.length ?? 0})`}><ClockIcon className="w-5 h-5" /><span className="hidden sm:inline">Past checks</span></Button>}
         subtitle={<span className="inline-flex flex-wrap items-center gap-2">Describe it in your own words. <ModelBadge>Offline text model</ModelBadge></span>} />
-      <div className="flex-1 min-h-0 rounded-3xl bg-surface border border-slate-200 shadow-soft flex flex-col overflow-hidden">
+      <div className="flex-1 min-h-0 rounded-2xl bg-surface border border-slate-200 flex flex-col overflow-hidden">
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5" aria-live="polite">
           {messages.map(msg => msg.role === 'user' ? (
             <div key={msg.id} className="flex justify-end animate-rise">
-              <p className="max-w-[80%] px-4 py-3 rounded-2xl rounded-br-md bg-indigo-600 text-white text-sm whitespace-pre-wrap">{msg.text}</p>
+              <p className="max-w-[80%] px-4 py-3 rounded-2xl rounded-br-md bg-brand-600 text-white text-sm whitespace-pre-wrap">{msg.text}</p>
             </div>
           ) : (
             <div key={msg.id} className="flex items-start gap-3 animate-rise">
-              <span className="w-9 h-9 rounded-full bg-indigo-100 text-indigo-700 grid place-items-center shrink-0"><SparklesIcon className="w-5 h-5" /></span>
+              <span className="w-9 h-9 rounded-full bg-brand-100 text-brand-700 grid place-items-center shrink-0"><SparklesIcon className="w-5 h-5" /></span>
               <div className="min-w-0 flex-1 max-w-2xl space-y-3">
                 {msg.text && <p className="inline-block px-4 py-3 rounded-2xl rounded-tl-md bg-slate-100 text-slate-700 text-sm leading-relaxed">{msg.text}</p>}
                 {msg.analysis && <AnalysisCard analysis={msg.analysis} />}
@@ -111,7 +112,7 @@ export const SymptomChecker: React.FC<SymptomCheckerProps> = ({ pet, onBack }) =
           ))}
           {thinking && (
             <div className="flex items-start gap-3">
-              <span className="w-9 h-9 rounded-full bg-indigo-100 text-indigo-700 grid place-items-center shrink-0"><SparklesIcon className="w-5 h-5" /></span>
+              <span className="w-9 h-9 rounded-full bg-brand-100 text-brand-700 grid place-items-center shrink-0"><SparklesIcon className="w-5 h-5" /></span>
               <TypingDots />
             </div>
           )}
@@ -126,16 +127,17 @@ export const SymptomChecker: React.FC<SymptomCheckerProps> = ({ pet, onBack }) =
         </div>
         <form onSubmit={e => { e.preventDefault(); send(input); }} className="p-3 sm:p-4 border-t border-slate-200 flex items-center gap-2">
           <input
+            name="message"
             type="text"
             value={input}
             onChange={e => setInput(e.target.value)}
             placeholder={`Describe ${pet.name}'s symptoms`}
-            className="flex-1 h-12 px-4 rounded-2xl bg-slate-100 border border-transparent text-slate-800 placeholder:text-slate-500 focus:outline-none focus:border-indigo-400 focus:bg-surface transition"
+            className="flex-1 h-12 px-4 rounded-2xl bg-slate-100 border border-transparent text-slate-800 placeholder:text-slate-500 focus:outline-none focus:border-brand-400 focus:bg-surface transition"
             disabled={!model}
             aria-label="Describe the symptoms"
           />
           <button type="submit" disabled={!model || !input.trim() || thinking} aria-label="Send"
-            className="w-12 h-12 grid place-items-center rounded-2xl bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed transition">
+            className="w-12 h-12 grid place-items-center rounded-2xl bg-brand-600 text-white hover:bg-brand-700 disabled:opacity-40 disabled:cursor-not-allowed transition">
             <SendIcon className="w-5 h-5" />
           </button>
         </form>
