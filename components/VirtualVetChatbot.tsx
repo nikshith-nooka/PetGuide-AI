@@ -17,8 +17,8 @@ type ChatMsg = { id: string; role: 'user'; text: string } | { id: string; role: 
 
 const SUGGESTIONS = ['How often should I trim nails?', 'Is chocolate dangerous?', 'When are puppy vaccines due?', 'How do I clean ears?'];
 
-function answer(question: string): Reply {
-  const hits = search(question);
+function answer(question: string, species: Pet['species']): Reply {
+  const hits = search(question, 3, { species });
   const good = hits.length && hits[0].score >= MIN_SCORE ? [hits[0]] : [];
   const second = hits[1];
   if (good.length && second && second.score >= Math.max(MIN_SCORE, hits[0].score * 0.75)) good.push(second);
@@ -65,7 +65,7 @@ export const VirtualVetChatbot: React.FC<VirtualVetChatbotProps> = ({ pet, onBac
     setThinking(true);
     // Search is instant; a short pause keeps the exchange readable.
     setTimeout(() => {
-      setMessages(prev => [...prev, { id: `${Date.now()}`, role: 'bot', reply: answer(text) }]);
+      setMessages(prev => [...prev, { id: `${Date.now()}`, role: 'bot', reply: answer(text, pet.species) }]);
       setThinking(false);
     }, 300);
   };
