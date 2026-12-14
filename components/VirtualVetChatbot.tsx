@@ -40,7 +40,7 @@ const BotReply: React.FC<{ reply: Reply; onPick: (s: string) => void }> = ({ rep
       </div>
     ) : reply.hits.map((h, i) => (
       <article key={h.topic} className={`rounded-2xl rounded-tl-md border text-sm ${i === 0 ? 'bg-surface border-slate-200 shadow-soft' : 'bg-slate-50 border-slate-200'}`}>
-        <p className="px-4 pt-3 text-xs font-semibold text-indigo-700">{i === 0 ? 'From the notes' : 'Related'}: {h.topic}</p>
+        <p className="px-4 pt-3 text-xs font-semibold text-brand-700">{i === 0 ? 'From the notes' : 'Related'}: {h.topic}</p>
         <p className="px-4 pb-4 pt-1 text-slate-700 leading-relaxed whitespace-pre-wrap">{h.text}</p>
       </article>
     ))}
@@ -70,13 +70,13 @@ export const VirtualVetChatbot: React.FC<VirtualVetChatbotProps> = ({ pet, onBac
     }, 300);
   };
 
-  const avatar = <span className="w-9 h-9 rounded-full bg-indigo-100 text-indigo-700 grid place-items-center shrink-0"><ChatBubbleIcon className="w-5 h-5" /></span>;
+  const avatar = <span className="w-9 h-9 rounded-full bg-brand-100 text-brand-700 grid place-items-center shrink-0"><ChatBubbleIcon className="w-5 h-5" /></span>;
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-8 pt-6 flex flex-col h-[calc(100dvh-8rem)] lg:h-[100dvh] lg:pb-6">
-      <PageHeader icon={<ChatBubbleIcon />} tile="bg-coral-100 text-coral-700" title="Vet Assistant" onBack={onBack}
+      <PageHeader icon={<ChatBubbleIcon />} title="Vet assistant" onBack={onBack}
         subtitle={<span className="inline-flex flex-wrap items-center gap-2">Answers come from {TOPICS.length} built-in care notes. <ModelBadge>Offline search</ModelBadge></span>} />
-      <div className="flex-1 min-h-0 rounded-3xl bg-surface border border-slate-200 shadow-soft flex flex-col overflow-hidden">
+      <div className="flex-1 min-h-0 rounded-2xl bg-surface border border-slate-200 flex flex-col overflow-hidden">
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5" aria-live="polite">
           <div className="flex items-start gap-3">
             {avatar}
@@ -89,7 +89,7 @@ export const VirtualVetChatbot: React.FC<VirtualVetChatbotProps> = ({ pet, onBac
           </div>
           {messages.map(m => m.role === 'user' ? (
             <div key={m.id} className="flex justify-end animate-rise">
-              <p className="max-w-[80%] px-4 py-3 rounded-2xl rounded-br-md bg-indigo-600 text-white text-sm">{m.text}</p>
+              <p className="max-w-[80%] px-4 py-3 rounded-2xl rounded-br-md bg-brand-600 text-white text-sm">{m.text}</p>
             </div>
           ) : (
             <div key={m.id} className="flex items-start gap-3 animate-rise">
@@ -103,15 +103,16 @@ export const VirtualVetChatbot: React.FC<VirtualVetChatbotProps> = ({ pet, onBac
         <p className="px-4 sm:px-6 pb-2 text-xs text-slate-500">General information only, not a substitute for a vet.</p>
         <form onSubmit={e => { e.preventDefault(); send(input); }} className="p-3 sm:p-4 pt-0 sm:pt-0 flex items-center gap-2">
           <input
+            name="message"
             type="text"
             value={input}
             onChange={e => setInput(e.target.value)}
             placeholder={`Ask about ${pet.name}`}
-            className="flex-1 h-12 px-4 rounded-2xl bg-slate-100 border border-transparent text-slate-800 placeholder:text-slate-500 focus:outline-none focus:border-indigo-400 focus:bg-surface transition"
+            className="flex-1 h-12 px-4 rounded-2xl bg-slate-100 border border-transparent text-slate-800 placeholder:text-slate-500 focus:outline-none focus:border-brand-400 focus:bg-surface transition"
             aria-label="Your question"
           />
           <button type="submit" disabled={!input.trim() || thinking} aria-label="Send"
-            className="w-12 h-12 grid place-items-center rounded-2xl bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed transition">
+            className="w-12 h-12 grid place-items-center rounded-2xl bg-brand-600 text-white hover:bg-brand-700 disabled:opacity-40 disabled:cursor-not-allowed transition">
             <SendIcon className="w-5 h-5" />
           </button>
         </form>
