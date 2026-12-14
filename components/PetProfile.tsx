@@ -3,13 +3,15 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { Pet } from '../types';
 import type { View } from '../lib/routes';
 import { NEEDS, needLabel } from '../lib/onboarding';
-import { CareTips, useCareHistory, timeAgo } from './Dashboard';
+import { useCareHistory, timeAgo } from './Dashboard';
+import { CarePlanList } from './CarePlan';
 import { PET_LIBRARY_DATA } from './pet-library-data';
 import {
   create, update, remove, restore, deletePet, deleteAllData, exportBackup, importBackup, setSetting, db, logActivity,
   type ImportPreview, type Snapshot,
 } from '../lib/db';
-import { ageOf, fieldProblems, ValidationError, type PetRec, type Species } from '../lib/schema';
+import { ageOf, fieldProblems, fmtKg, kgDecimals, ValidationError, type PetRec, type Species } from '../lib/schema';
+import { weightTrend } from '../lib/alerts';
 import { toDataUrl } from '../lib/photo';
 import { download } from '../lib/store';
 import { BREEDS } from '../data/breeds';
@@ -185,16 +187,16 @@ const WeightChart: React.FC<{ points: { date: string; kg: number }[] }> = ({ poi
   const fmt = (ms: number) => new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
   return (
     <figure>
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img" aria-label={`Weight from ${points[0].kg} kg on ${points[0].date} to ${points[points.length - 1].kg} kg on ${points[points.length - 1].date}`}>
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img" aria-label={`Weight from ${fmtKg(points[0].kg)} on ${points[0].date} to ${fmtKg(points[points.length - 1].kg)} on ${points[points.length - 1].date}`}>
         {[k0 + pad, k1 - pad].map((v, i) => (
           <g key={i}>
             <line x1={P} x2={W - P} y1={y(v)} y2={y(v)} className="stroke-slate-200" strokeDasharray="4 4" />
-            <text x={P} y={y(v) - 6} className="fill-slate-500 text-[11px]">{v.toFixed(1)} kg</text>
+            <text x={P} y={y(v) - 6} className="fill-slate-500 text-[11px]">{fmtKg(v)}</text>
           </g>
         ))}
         <path d={area} className="fill-brand-500/10 animate-fade-in" />
         <path d={path} pathLength={1} className="line-draw stroke-brand-600" fill="none" strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />
-        {points.map((p, i) => <circle key={i} cx={xs[i]} cy={y(p.kg)} r={4} className="fill-surface stroke-brand-600 animate-fade-in" strokeWidth={2} style={{ animationDelay: `${300 + i * 40}ms` }}><title>{`${p.date}: ${p.kg} kg`}</title></circle>)}
+        {points.map((p, i) => <circle key={i} cx={xs[i]} cy={y(p.kg)} r={4} className="fill-surface stroke-brand-600 animate-fade-in" strokeWidth={2} style={{ animationDelay: `${300 + i * 40}ms` }}><title>{`${p.date}: ${fmtKg(p.kg)}`}</title></circle>)}
         <text x={P} y={H - 6} className="fill-slate-500 text-[11px]">{fmt(t0)}</text>
         <text x={W - P} y={H - 6} textAnchor="end" className="fill-slate-500 text-[11px]">{fmt(t1)}</text>
       </svg>
@@ -214,6 +216,7 @@ const WeightCard: React.FC<{ pet: Pet }> = ({ pet }) => {
   const errors = fieldProblems('weights', { petId: pet.id, id: 'x', createdAt: ts, updatedAt: ts, date, kg: kg.trim() ? Math.round(value * 100) / 100 : NaN });
   const latest = weights?.[weights.length - 1];
   const prev = weights?.[weights.length - 2];
+  const trend = weights ? weightTrend(weights) : undefined;
 
   const add = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -238,8 +241,8 @@ const WeightCard: React.FC<{ pet: Pet }> = ({ pet }) => {
         <div className="flex items-center gap-2"><ScaleIcon className="w-5 h-5 text-peach-500" /><h2 className="font-bold text-slate-900">Weight</h2></div>
         {latest && (
           <div className="text-right">
-            <p className="text-2xl font-extrabold text-slate-900 tabular-nums"><CountUp value={latest.kg} decimals={1} /> kg</p>
-            {prev && <p className="text-xs font-semibold text-slate-500">{latest.kg >= prev.kg ? '+' : ''}{(latest.kg - prev.kg).toFixed(1)} kg since {prev.date}</p>}
+            <p className="text-2xl font-extrabold text-slate-900 tabular-nums"><CountUp value={latest.kg} decimals={kgDecimals(latest.kg)} /> kg</p>
+            {prev && <p className="text-xs font-semibold text-slate-500">{latest.kg >= prev.kg ? '+' : '−'}{fmtKg(Math.abs(latest.kg - prev.kg), latest.kg)} since {prev.date}</p>}
           </div>
         )}
       </div>
@@ -263,6 +266,14 @@ const WeightCard: React.FC<{ pet: Pet }> = ({ pet }) => {
           : weights.length === 1 ? <p className="text-sm text-slate-500">One weigh-in so far. Log another to see a chart.</p>
           : <WeightChart points={weights} />}
       </div>
+      {trend?.fast && (
+        <div role="status" className="mt-3 rounded-2xl bg-amber-50 border border-amber-200 p-4 text-sm text-amber-900">
+          <p className="font-semibold">{pet.name}'s weight {trend.change > 0 ? 'went up' : 'went down'} {Math.round(Math.abs(trend.change) * 100)}% in {trend.days} days</p>
+          <p className="mt-1">{fmtKg(trend.first.kg)} on {trend.first.date} to {fmtKg(trend.last.kg)} on {trend.last.date}. That is faster than the slow, steady change vets usually aim for. If it wasn't planned, mention it to your vet, and go sooner if {pet.name} is also off food, drinking more or unusually tired.</p>
+          <p className="mt-2 text-xs">Care note: Overweight pets and weight loss · <q className="italic">aim for a slow loss of about 1-2% of body weight per week</q></p>
+        </div>
+      )}
+      {weights && weights.length > 1 && <p className="mt-3 text-xs text-slate-500">No ideal-weight band is drawn: PetGuide's breed notes don't include healthy weight ranges, so ask your vet what {pet.name}'s target should be.</p>}
       {weights && weights.length > 0 && (
         <details className="mt-3 group">
           <summary className="cursor-pointer text-sm font-semibold text-slate-600 hover:text-slate-900 h-11 flex items-center">All weigh-ins ({weights.length})</summary>
@@ -270,8 +281,8 @@ const WeightCard: React.FC<{ pet: Pet }> = ({ pet }) => {
             {[...weights].reverse().map(w => (
               <li key={w.id} className="flex items-center justify-between py-2">
                 <span className="text-slate-600">{w.date}</span>
-                <span className="flex items-center gap-2"><span className="font-semibold tabular-nums text-slate-900">{w.kg} kg</span>
-                  <button onClick={() => del(w.id, `${w.kg} kg on ${w.date}`)} className="w-10 h-10 grid place-items-center rounded-lg text-slate-500 hover:bg-red-50 hover:text-red-700" aria-label={`Delete ${w.kg} kg on ${w.date}`}><TrashIcon className="w-4 h-4" /></button>
+                <span className="flex items-center gap-2"><span className="font-semibold tabular-nums text-slate-900">{fmtKg(w.kg)}</span>
+                  <button onClick={() => del(w.id, `${fmtKg(w.kg)} on ${w.date}`)} className="w-10 h-10 grid place-items-center rounded-lg text-slate-500 hover:bg-red-50 hover:text-red-700" aria-label={`Delete ${fmtKg(w.kg)} on ${w.date}`}><TrashIcon className="w-4 h-4" /></button>
                 </span>
               </li>
             ))}
@@ -518,7 +529,7 @@ export const PetProfile: React.FC<{ pet: Pet | null; pets: Pet[]; now: Date; nav
         <div className="space-y-5">
           <Card className="p-5 sm:p-6">
             <h2 className="font-display text-lg font-semibold text-slate-900 mb-4">Recommended for {pet.name}</h2>
-            <CareTips pet={pet} now={now} onOpen={v => navigate(v)} max={4} hide={['breed', 'weigh', 'reweigh']} />
+            <CarePlanList pet={pet} now={now} onOpen={v => navigate(v)} />
             <p className="mt-4 text-xs text-slate-500">General care based on the profile, not a diagnosis. If you're worried, call your vet.</p>
           </Card>
           <Card className="p-5 sm:p-6">
