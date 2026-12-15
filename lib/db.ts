@@ -1,7 +1,7 @@
 // Local database (IndexedDB via Dexie). Every write is validated, timestamped and audited in the same transaction.
 import Dexie, { type Table } from 'dexie';
 import {
-  TABLES, PET_CHILDREN, validate, shapeProblem, ValidationError,
+  TABLES, PET_CHILDREN, validate, shapeProblem, knownFields, ValidationError,
   type TableName, type Tables, type PetRec, type SettingRec, type AuditRec, type FeedbackRec, type VetRec, type ActivityRec,
 } from './schema.ts';
 
@@ -66,9 +66,11 @@ export async function update<T extends TableName>(table: T, id: string, patch: P
   return db.transaction('rw', db.t(table), db.audit, async () => {
     const cur = await db.t(table).get(id);
     if (!cur) throw new ValidationError(['That record no longer exists']);
-    const rec = validate(table, { ...cur, ...patch, id, createdAt: cur.createdAt, updatedAt: nowIso() } as Partial<Tables[T]>);
+    // A field this version doesn't know (only possible in a record changed by hand) must not block the edit.
+    const { rec: known, dropped } = knownFields(table, cur);
+    const rec = validate(table, { ...known, ...patch, id, createdAt: cur.createdAt, updatedAt: nowIso() } as Partial<Tables[T]>);
     await db.t(table).put(rec);
-    await audit(table, id, 'update', Object.keys(patch).join(','));
+    await audit(table, id, 'update', Object.keys(patch).join(',') + (dropped.length ? `; dropped unknown ${dropped.join(',')}`.slice(0, 200) : ''));
     return rec;
   });
 }
@@ -188,7 +190,8 @@ export async function sha256(text: string) {
 
 export async function exportBackup(): Promise<Backup> {
   const data: Backup['data'] = {};
-  for (const t of TABLES) data[t] = await db.t(t).toArray();
+  // Only known fields, so a backup this app makes is always one it can restore.
+  for (const t of TABLES) data[t] = (await db.t(t).toArray()).map(r => knownFields(t, r).rec);
   return { app: 'petguide', schemaVersion: SCHEMA_VERSION, exportedAt: nowIso(), checksum: await sha256(canonical(data)), data };
 }
 
