@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Pet, FeatureView } from '../types';
-import type { Alert } from '../lib/alerts';
+import { snoozeOptions, type Alert } from '../lib/alerts';
+import { TABS, tabOf } from '../lib/routes';
 import type { AccountRec } from '../lib/accounts';
 import { Skeleton } from './ui';
 import { PawPrintIcon } from './icons/PawPrintIcon';
@@ -39,12 +40,7 @@ export const NAV: NavGroup[] = [
   ] },
 ];
 
-const TABS: { label: string; view: ShellView; icon: Icon; covers: ShellView[] }[] = [
-  { label: 'Home', view: 'dashboard', icon: <HomeIcon />, covers: ['dashboard'] },
-  { label: 'Records', view: 'health_log', icon: <ClipboardIcon />, covers: ['health_log', 'reminders', 'vet_finder', 'care_plan'] },
-  { label: 'Health', view: 'checker', icon: <HeartIcon />, covers: ['checker', 'wound_scanner', 'chatbot'] },
-  { label: 'Care', view: 'nutrition', icon: <NutritionIcon />, covers: ['nutrition', 'grooming', 'library', 'lost_found'] },
-];
+const TAB_ICON: Record<(typeof TABS)[number]['label'], Icon> = { Home: <HomeIcon />, Records: <ClipboardIcon />, Health: <HeartIcon />, Care: <NutritionIcon /> };
 
 // Theme: 'light', 'dark' or follow the system (no key). index.html applies it before first paint.
 const THEME_KEY = 'petguide.theme';
@@ -73,9 +69,6 @@ export const PetAvatar: React.FC<{ pet: Pick<Pet, 'name' | 'photo'>; size?: stri
 
 const LEVEL_DOT: Record<Alert['level'], string> = { urgent: 'bg-red-500', warning: 'bg-amber-500', info: 'bg-brand-400' };
 
-/** Snooze targets: an hour from now, or 9:00 tomorrow. */
-const snoozeTimes = () => { const n = new Date(); return [['1 hour', new Date(n.getTime() + 3_600_000)], ['Tomorrow', new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1, 9)]] as const; };
-
 /** One alert row: used by the notifications centre, the dashboard and the reminders screen. */
 export const AlertRow: React.FC<{ alert: Alert; petName?: string; onOpen?: (v: FeatureView) => void; onResolve?: (a: Alert) => void; onSnooze?: (a: Alert, until: Date) => void }> = ({ alert: a, petName, onOpen, onResolve, onSnooze }) => {
   const kind = a.id.split(':')[0];
@@ -91,10 +84,10 @@ export const AlertRow: React.FC<{ alert: Alert; petName?: string; onOpen?: (v: F
               <CheckIcon className="w-4 h-4" />{kind === 'med' ? 'Mark given' : 'Mark done'}
             </button>
           )}
-          {onSnooze && a.level !== 'urgent' && snoozeTimes().map(([label, until]) => (
-            <button key={label} onClick={() => onSnooze(a, until)} aria-label={`Snooze ${a.title} until ${label === '1 hour' ? 'an hour from now' : 'tomorrow morning'}`}
+          {onSnooze && a.level !== 'urgent' && snoozeOptions(new Date()).map(o => (
+            <button key={o.label} onClick={() => onSnooze(a, o.until)} aria-label={`Snooze ${a.title} until ${o.spoken}`}
               className="press h-9 px-3.5 rounded-full text-sm font-semibold bg-raised border border-slate-200 text-slate-700 hover:bg-slate-200">
-              {label === '1 hour' ? 'Snooze 1 h' : 'Tomorrow'}
+              {o.label}
             </button>
           ))}
           {a.phone && <a href={`tel:${a.phone.replace(/[^\d+]/g, '')}`} className="press h-9 px-3.5 rounded-full text-sm font-semibold bg-red-600 text-white hover:bg-red-700 inline-flex items-center gap-1.5"><PhoneOutlineIcon className="w-4 h-4" />Call vet</a>}
@@ -278,17 +271,17 @@ export const Shell: React.FC<ShellProps> = ({ view, pet, pets, onSelectPet, navi
       <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-surface/95 backdrop-blur-md border-t border-slate-200 pb-[env(safe-area-inset-bottom)]" aria-label="Main">
         <div className="grid grid-cols-5 max-w-xl mx-auto">
           {TABS.map(t => {
-            const active = t.covers.includes(view);
+            const active = tabOf(view) === t.label;
             return (
               <button key={t.label} onClick={() => go(t.view)} aria-current={active ? 'page' : undefined}
                 className={`press h-[4.25rem] flex flex-col items-center justify-center gap-1 text-xs font-semibold ${active ? 'text-slate-900' : 'text-slate-500'}`}>
-                <span className={`w-14 h-8 grid place-items-center rounded-full transition-colors ${active ? 'bg-peach-100 text-peach-700' : ''}`}>{React.cloneElement(t.icon, { className: 'w-6 h-6' })}</span>
+                <span className={`w-14 h-8 grid place-items-center rounded-full transition-colors ${active ? 'bg-peach-100 text-peach-700' : ''}`}>{React.cloneElement(TAB_ICON[t.label], { className: 'w-6 h-6' })}</span>
                 {t.label}
               </button>
             );
           })}
           {(() => {
-            const active = !TABS.some(t => t.covers.includes(view));
+            const active = tabOf(view) === 'More';
             return (
               <button onClick={() => setMoreOpen(true)} aria-expanded={moreOpen} aria-haspopup="dialog"
                 className={`press h-[4.25rem] flex flex-col items-center justify-center gap-1 text-xs font-semibold ${active ? 'text-slate-900' : 'text-slate-500'}`}>
