@@ -13,7 +13,8 @@ const isolation = {
 
 // Files from public/ that belong to the offline app shell. The image models (.onnx) and their engine (.wasm) are
 // left out on purpose: they are 15-57 MB each, saved only when the owner uses or downloads them (lib/imageModel.ts).
-const SHELL_PUBLIC = ['/', '/manifest.webmanifest', '/icon.svg', '/media/welcome.mp4', '/media/welcome-poster.jpg',
+const SHELL_PUBLIC = ['/', '/manifest.webmanifest', '/icon.svg', '/icons/icon-192.png', '/icons/icon-512.png',
+  '/icons/maskable-512.png', '/icons/apple-touch-icon.png', '/media/welcome.mp4', '/media/welcome-poster.jpg',
   '/media/collage-dog.jpg', '/media/collage-cat.jpg', '/media/collage-rabbit.jpg',
   '/models/breeds.json', '/models/breeds_hq.json', '/models/skin.json', '/models/symptoms_v2.json'];
 
