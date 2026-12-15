@@ -7,6 +7,7 @@ import { PetAvatar, AlertRow } from './Shell';
 import { FirstAidIcon, StethoscopeIcon, VetIcon } from './icons/FeatureIcons';
 import { ClockIcon, ScaleIcon, PlusIcon, ClipboardIcon, CalendarIcon, ChevronRightIcon, HeartIcon, CheckIcon } from './icons/ShellIcons';
 import { Skeleton, CountUp, Card, EmptyState } from './ui';
+import { InstallCard } from './Offline';
 import { db } from '../lib/db';
 import { ageOf, fmtKg, kgDecimals } from '../lib/schema';
 import { CarePlanList } from './CarePlan';
@@ -151,6 +152,8 @@ export const Dashboard: React.FC<DashboardProps> = ({ pet, pets, now, alerts, on
           </button>
         )}
       </section>
+
+      <InstallCard />
 
       {/* My pets */}
       <section aria-labelledby="pets-h">
