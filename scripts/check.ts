@@ -8,10 +8,11 @@ import { search } from '../lib/retrieval.ts';
 import { UrgencyLevel } from '../types.ts';
 import * as store from '../lib/db.ts';
 import { ValidationError, ageOf, fmtKg, lifeStageOf, problems, type PetRec, type ReminderRec, type CarePrefRec } from '../lib/schema.ts';
-import { computeAlerts, groupAlerts, lastDoseDue, nextDue, upcomingReminders, weightTrend, type Alert, type AlertInput } from '../lib/alerts.ts';
+import { computeAlerts, groupAlerts, lastDoseDue, nextDue, snoozeOptions, upcomingReminders, weightTrend, type Alert, type AlertInput } from '../lib/alerts.ts';
 import { carePlan, describe, noteQuote, whatWeKnow, type PlanFacts } from '../lib/carePlan.ts';
 import { BREEDS } from '../data/breeds.ts';
-import { resolveView, viewFromPath } from '../lib/routes.ts';
+import { resolveView, viewFromPath, tabOf } from '../lib/routes.ts';
+import { BREED_ENTRIES, filterBreeds, similarBreeds } from '../lib/breedExplorer.ts';
 import { birthDateFromAge, draftProblems, emptyDraft, petFromDraft, savePetFromDraft, weightKg, UNKNOWN_BREED } from '../lib/onboarding.ts';
 import { careTips, nutritionDefaults, triageContext } from '../lib/personalize.ts';
 import * as accounts from '../lib/accounts.ts';
@@ -67,6 +68,18 @@ for (const t of [
   assert.equal(triage(model, t).result.urgencyLevel, UrgencyLevel.Emergency, t);
 }
 assert.deepEqual(findRedFlags('he has a mild itchy rash on his belly'), []);
+// negation: a sign the owner rules out in so many words doesn't escalate; anything less certain still does
+assert.deepEqual(findRedFlags("small cut on his paw, it's not bleeding heavily"), []);
+assert.deepEqual(findRedFlags('he has not had a seizure, he twitches when he dreams'), []);
+assert.deepEqual(findRedFlags('no signs of bloat, his belly is soft'), []);
+assert.match(triage(model, "small cut on his paw, it's not bleeding heavily").result.recommendations, /no sign of: heavy bleeding/);
+for (const t of ['he is not breathing properly', "my dog isn't breathing", 'she doesn\u2019t respond when I touch her', "I'm not sure if he ate chocolate",
+  "I don't think she ate the grapes", "he didn't eat the chocolate, he ate the raisins", "he's no longer bleeding heavily but very weak",
+  "she isn't eating and can't stand up", 'no, he is having a seizure', 'he has never had a seizure before but tonight he was paddling']) {
+  assert.equal(triage(model, t).result.urgencyLevel, UrgencyLevel.Emergency, `negation must not hide: ${t}`);
+}
+// customer-facing copy: no machine-learning words
+assert.ok(!/classifier|text model|retrain/i.test(JSON.stringify(triage(model, 'red itchy rash on his belly').result)));
 assert.equal(triage(model, 'mild flaky skin and some itching on her back').result.urgencyLevel, UrgencyLevel.HomeCare);
 assert.equal(triage(model, 'vomiting and has blood in stool, not eating').result.urgencyLevel, UrgencyLevel.VetVisitSoon);
 // an emergency never carries the reassuring "most mild cases settle" background text
@@ -109,7 +122,8 @@ assert.equal(search('what foods are poisonous', 3, { species: 'dog' })[0].doc.to
   const v2Path = new URL('../public/models/symptoms_v2.json', import.meta.url);
   const shipped: SymptomModel = existsSync(v2Path) ? JSON.parse(readFileSync(v2Path, 'utf8')) : model;
   const { cases } = JSON.parse(readFileSync(new URL('../ml/eval/triage_cases.json', import.meta.url), 'utf8')) as { cases: [string, string, 'young' | 'adult' | 'senior', string, string][] };
-  for (const [, , stage, want, text] of cases) {
+  const negation = JSON.parse(readFileSync(new URL('../ml/eval/triage_negation.json', import.meta.url), 'utf8')).cases as typeof cases;
+  for (const [, , stage, want, text] of [...cases, ...negation]) {
     if (want === 'E') assert.equal(triage(shipped, text, { lifeStage: stage }).result.urgencyLevel, UrgencyLevel.Emergency, `red flag missed: ${text}`);
   }
 }
@@ -165,6 +179,21 @@ assert.equal(new Date(nextDue(new Date(2026, 0, 31, 9).toISOString(), 'weekly', 
 assert.equal(nextDue(new Date(2026, 5, 8, 8).toISOString(), 'daily', NOW), new Date(2026, 5, 16, 8).toISOString());
 assert.equal(nextDue(new Date(2026, 5, 15, 8).toISOString(), 'weekly', NOW), new Date(2026, 5, 22, 8).toISOString());
 assert.equal(nextDue(NOW.toISOString(), 'none'), undefined);
+// quarterly repeats every 3 months (adult deworming), skipping missed quarters
+assert.equal(nextDue(new Date(2026, 2, 10, 9).toISOString(), 'quarterly', NOW), new Date(2026, 8, 10, 9).toISOString());
+assert.deepEqual(problems('reminders', { ...base, ...rem, repeat: 'quarterly', dueAt: NOW.toISOString() }, NOW), []);
+// snooze "until morning": after midnight it is 9:00 today, after 9:00 it is 9:00 tomorrow, and the label says which
+{
+  const early = snoozeOptions(new Date(2026, 5, 15, 0, 30))[1], late = snoozeOptions(new Date(2026, 5, 15, 10))[1];
+  assert.equal(early.until.getTime(), new Date(2026, 5, 15, 9).getTime());
+  assert.match(early.label, /^Today /); assert.match(early.spoken, /this morning/);
+  assert.equal(late.until.getTime(), new Date(2026, 5, 16, 9).getTime());
+  assert.match(late.label, /^Tomorrow /);
+}
+// the phone tab bar: the pet profile lights up Records, not More; every screen lights up at most one tab
+assert.equal(tabOf('pet_profile'), 'Records');
+assert.equal(tabOf('breeds'), 'Care');
+assert.equal(tabOf('settings'), 'More');
 const vax = (id: string, date: string, nextDue: string) => ({ ...base, id, petId: 'p1', name: 'Rabies', date, nextDue });
 assert.deepEqual(ids({ ...ok, vaccinations: [vax('v1', '2025-06-25', '2026-06-25')] }), ['vax'], 'due in 10 days');
 assert.deepEqual(ids({ ...ok, vaccinations: [vax('v1', '2025-07-15', '2026-07-15')] }), [], 'due in 30 days');
@@ -335,6 +364,7 @@ assert.equal(weightTrend([wi('2026-06-14', 10)]), undefined);
   const none: PlanFacts = { weights: [], vaccinations: [], reminders: [], vetVisits: [], medications: 0, hasVet: true };
   assert.equal(describe(luna, NOW), 'Luna is a 14-year-old Persian cat');
   const plan = carePlan(luna, none, [], NOW);
+  assert.equal(plan.find(i => i.id === 'worms')?.reminder?.repeat, 'quarterly', 'adult deworming repeats every 3 months, not once');
   const senior = plan.find(i => i.id === 'senior-checkup')!;
   assert.ok(senior && /14-year-old Persian cat/.test(senior.why) && senior.source.label === 'Care note: Senior pet care' && /Twice-yearly/.test(senior.source.quote!), 'a senior cat gets a sourced six-monthly check-up');
   assert.equal(plan.find(i => i.id === 'coat')?.reminder?.repeat, 'daily', 'a long coat gets daily combing');
@@ -417,6 +447,22 @@ async function journey() {
   await store.deleteAllData();
 }
 await journey();
+
+// --- breed explorer: every dog and cat breed in the notes, nothing guessed
+{
+  assert.ok(BREED_ENTRIES.length >= 50 && new Set(BREED_ENTRIES.map(b => b.id)).size === BREED_ENTRIES.length, 'unique breeds');
+  for (const b of BREEDS) assert.ok(BREED_ENTRIES.some(e => e.id === b.id && e.recognised), b.name);
+  const chi = BREED_ENTRIES.find(b => b.name === 'Chihuahua')!;
+  assert.notEqual(chi.size?.value, 'large', 'size comes from a phrase about the dog, not "large eyes"');
+  assert.equal(BREED_ENTRIES.find(b => b.name === 'Yorkshire Terrier')?.size?.value, 'small');
+  for (const b of BREED_ENTRIES) for (const f of [b.size, b.energy]) if (f) assert.ok(f.quote && b.notes.some(n => n.text.includes(f.quote!)), `${b.name}: quote is in the notes`);
+  const lib = BREED_ENTRIES.find(b => b.name === 'Golden Retriever')!;
+  assert.equal(lib.coat, undefined, 'library-only breeds have no coat field: shown as missing');
+  assert.ok(filterBreeds({ species: 'cat' }).every(b => b.species === 'cat'));
+  assert.ok(filterBreeds({ need: 'breathing' }).some(b => b.name === 'Pug'));
+  const like = similarBreeds('samoyed');
+  assert.ok(like.length > 0 && like.every(r => r.breed.species === 'dog' && r.reasons.length > 0));
+}
 
 // --- the intro (welcome video screen) is frozen: these files must not change. Update only on purpose.
 const INTRO: Record<string, string> = {
