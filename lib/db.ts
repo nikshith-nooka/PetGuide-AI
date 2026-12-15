@@ -1,7 +1,7 @@
 // Local database (IndexedDB via Dexie). Every write is validated, timestamped and audited in the same transaction.
 import Dexie, { type Table } from 'dexie';
 import {
-  TABLES, PET_CHILDREN, validate, ValidationError,
+  TABLES, PET_CHILDREN, validate, shapeProblem, ValidationError,
   type TableName, type Tables, type PetRec, type SettingRec, type AuditRec, type FeedbackRec, type VetRec, type ActivityRec,
 } from './schema.ts';
 
@@ -194,18 +194,45 @@ export async function exportBackup(): Promise<Backup> {
 
 export interface ImportPreview { ok: boolean; errors: string[]; counts: Partial<Record<TableName, { add: number; replace: number }>> }
 
-/** Verifies format, version, checksum and every row. With dryRun (the default) nothing is written. */
+/** Largest backup file accepted, and most records in one. Far above a real backup (photos are small JPEGs). */
+export const MAX_BACKUP_BYTES = 50_000_000;
+const MAX_ROWS = 50_000;
+const BACKUP_KEYS = ['app', 'schemaVersion', 'exportedAt', 'checksum', 'data'];
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && Object.getPrototypeOf(v) === Object.prototype;
+
+/** A backup file's text as JSON, or why it was refused (too large, not JSON). Check the file size before reading it too. */
+export function parseBackup(text: string): { raw: unknown } | { error: string } {
+  if (text.length > MAX_BACKUP_BYTES) return { error: 'This file is too large to be a PetGuide backup' };
+  try { return { raw: JSON.parse(text) }; } catch { return { error: 'This file isn\'t a PetGuide backup' }; }
+}
+
+/** Verifies the format (only known fields, types and lengths), version, checksum and every row, then writes all of it
+ *  in one transaction or nothing. With dryRun (the default) nothing is written. */
 export async function importBackup(raw: unknown, { dryRun = true } = {}): Promise<ImportPreview> {
+  const fail = (e: string): ImportPreview => ({ ok: false, errors: [e], counts: {} });
+  if (!isObj(raw) || raw.app !== 'petguide' || !isObj(raw.data)) return fail('This is not a PetGuide backup file');
+  const extra = Object.keys(raw).find(k => !BACKUP_KEYS.includes(k));
+  if (extra !== undefined) return fail(`Unexpected field in the backup: "${extra.slice(0, 40)}"`);
+  const b = raw as unknown as Backup;
+  if (typeof b.schemaVersion !== 'number' || !READABLE_VERSIONS.includes(b.schemaVersion)) return fail(`Backup is schema version ${String(b.schemaVersion).slice(0, 10)}; this app reads version ${SCHEMA_VERSION}`);
+  if (typeof b.checksum !== 'string' || typeof b.exportedAt !== 'string' || Number.isNaN(Date.parse(b.exportedAt))) return fail('The backup is missing its date or checksum');
+  const unknownTable = Object.keys(b.data).find(k => !(TABLES as string[]).includes(k));
+  if (unknownTable !== undefined) return fail(`Unknown kind of record in the backup: "${unknownTable.slice(0, 40)}"`);
   const errors: string[] = [];
-  const b = raw as Backup;
-  if (!b || b.app !== 'petguide' || typeof b.data !== 'object') return { ok: false, errors: ['This is not a PetGuide backup file'], counts: {} };
-  if (!READABLE_VERSIONS.includes(b.schemaVersion)) return { ok: false, errors: [`Backup is schema version ${b.schemaVersion}; this app reads version ${SCHEMA_VERSION}`], counts: {} };
-  if ((await sha256(canonical(b.data))) !== b.checksum) return { ok: false, errors: ['Checksum mismatch: the file was changed or is damaged'], counts: {} };
+  let total = 0;
+  for (const t of TABLES) {
+    const rows = b.data[t] ?? [];
+    if (!Array.isArray(rows)) return fail(`${t}: not a list`);
+    total += rows.length;
+    if (total > MAX_ROWS) return fail(`The backup has more than ${MAX_ROWS} records`);
+    rows.forEach((r, i) => { const p = shapeProblem(t, r); if (p) errors.push(`${t}[${i}]: ${p}`); });
+  }
+  if (errors.length) return { ok: false, errors: errors.slice(0, 20), counts: {} };
+  if ((await sha256(canonical(b.data))) !== b.checksum) return fail('Checksum mismatch: the file was changed or is damaged');
   const counts: ImportPreview['counts'] = {};
   const petIds = new Set([...(b.data.pets ?? []) as PetRec[], ...await db.pets.toArray()].map(p => p.id));
   for (const t of TABLES) {
     const rows = (b.data[t] ?? []) as { id: string; petId?: string }[];
-    if (!Array.isArray(rows)) { errors.push(`${t}: not a list`); continue; }
     const existing = new Set((await db.t(t).bulkGet(rows.map(r => r.id))).filter(Boolean).map(r => r!.id));
     counts[t] = { add: rows.length - existing.size, replace: existing.size };
     rows.forEach((r, i) => {
@@ -224,17 +251,22 @@ export async function importBackup(raw: unknown, { dryRun = true } = {}): Promis
   return { ok: true, errors: [], counts };
 }
 
-/** "Delete all my data": this database and the PetGuide keys in localStorage, except who is signed in and the theme. */
+/** "Delete all my data": this database, the PetGuide keys in localStorage (except who is signed in and the theme) and
+ *  in sessionStorage, and any caches named in `cacheNames` (Settings passes the saved image models when ticked). */
 const KEEP_KEYS = ['petguide.session', 'petguide.theme'];
-export async function deleteAllData(storage?: Pick<Storage, 'removeItem' | 'key' | 'length'>) {
+type Keyed = Pick<Storage, 'removeItem' | 'key' | 'length'>;
+export async function deleteAllData(storage?: Keyed, o: { session?: Keyed; cacheNames?: string[] } = {}) {
   await db.transaction('rw', [...TABLES.map(t => db.t(t)), db.settings, db.audit], async () => {
     for (const t of TABLES) await db.t(t).clear();
     await db.settings.clear();
     await db.audit.clear();
   });
-  if (storage) {
+  const wipe = (st: Keyed, keep: string[]) => {
     const keys: string[] = [];
-    for (let i = 0; i < storage.length; i++) { const k = storage.key(i); if (k?.startsWith('petguide.') && !KEEP_KEYS.includes(k)) keys.push(k); }
-    keys.forEach(k => storage.removeItem(k));
-  }
+    for (let i = 0; i < st.length; i++) { const k = st.key(i); if (k?.startsWith('petguide.') && !keep.includes(k)) keys.push(k); }
+    keys.forEach(k => st.removeItem(k));
+  };
+  if (storage) wipe(storage, KEEP_KEYS);
+  if (o.session) wipe(o.session, []);
+  if (o.cacheNames?.length && typeof caches !== 'undefined') await Promise.all(o.cacheNames.map(n => caches.delete(n)));
 }
