@@ -13,6 +13,8 @@ import { carePlan, describe, noteQuote, whatWeKnow, type PlanFacts } from '../li
 import { BREEDS } from '../data/breeds.ts';
 import { resolveView, viewFromPath, tabOf } from '../lib/routes.ts';
 import { BREED_ENTRIES, filterBreeds, similarBreeds } from '../lib/breedExplorer.ts';
+import { GUIDES, askAbout, findGuides } from '../lib/guides.ts';
+import { lostPetPoster } from '../lib/offline.ts';
 import { birthDateFromAge, draftProblems, emptyDraft, petFromDraft, savePetFromDraft, weightKg, UNKNOWN_BREED } from '../lib/onboarding.ts';
 import { careTips, nutritionDefaults, triageContext } from '../lib/personalize.ts';
 import * as accounts from '../lib/accounts.ts';
@@ -462,6 +464,24 @@ await journey();
   assert.ok(filterBreeds({ need: 'breathing' }).some(b => b.name === 'Pug'));
   const like = similarBreeds('samoyed');
   assert.ok(like.length > 0 && like.every(r => r.breed.species === 'dog' && r.reasons.length > 0));
+}
+
+// --- care guides: every note has a topic, the species filter keeps notes for any pet, and "ask" lands on the note
+{
+  for (const t of ['nutrition', 'grooming', 'dental', 'parasites', 'vaccinations', 'behaviour', 'senior', 'first-aid'] as const) assert.ok(findGuides({ topic: t }).length > 0, t);
+  const catGuides = findGuides({ species: 'cat' });
+  assert.ok(catGuides.every(g => !g.species || g.species === 'cat') && catGuides.some(g => g.doc.topic === 'Fleas and ticks'));
+  assert.ok(findGuides({ q: 'ticks' }).some(g => g.doc.topic === 'Fleas and ticks'));
+  for (const g of GUIDES) assert.equal(search(askAbout(g), 1, { species: g.species })[0]?.doc.topic, g.doc.topic, `ask lands on ${g.doc.topic}`);
+}
+
+// --- lost poster: only the contact details the owner chose
+{
+  const rex = { ...base, name: 'Rex', species: 'dog', breed: 'Beagle', microchip: '981000123', allergies: [], conditions: [] } as PetRec;
+  const phoneOnly = lostPetPoster(rex, { lastSeen: 'Elm Park', markings: 'white chest', phone: '555 0100', microchip: false });
+  assert.match(phoneOnly, /PLEASE call 555 0100/); assert.match(phoneOnly, /Markings: white chest/);
+  assert.ok(!phoneOnly.includes('981000123') && !phoneOnly.includes('@'), 'microchip and email left off when not chosen');
+  assert.match(lostPetPoster(rex, { lastSeen: 'x', email: 'jo@example.com', microchip: true }), /email jo@example\.com[\s\S]*|981000123/);
 }
 
 // --- the intro (welcome video screen) is frozen: these files must not change. Update only on purpose.
