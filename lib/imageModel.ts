@@ -7,6 +7,7 @@
 import * as ort from 'onnxruntime-web/wasm';
 import type { Prediction } from '../types';
 import { getModelFiles, type ImageTask } from './modelCache';
+import { decodePhoto } from './photo';
 
 export type { ImageTask } from './modelCache';
 export { modelInfo } from './modelCache';
@@ -72,7 +73,7 @@ function toTensor(img: ImageBitmap, meta: ModelMeta): ort.Tensor {
 
 export async function classifyImage(task: ImageTask, file: Blob, onProgress?: (fraction: number) => void) {
   const { session, meta } = await loadModel(task, onProgress);
-  const bmp = await createImageBitmap(file);
+  const bmp = await decodePhoto(file); // type, size and dimension checks first
   const t0 = performance.now();
   // use the graph's own tensor names so re-exported models work unchanged
   const out = await session.run({ [session.inputNames[0]]: toTensor(bmp, meta) });
