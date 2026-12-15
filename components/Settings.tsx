@@ -4,6 +4,7 @@ import type { View } from '../lib/routes';
 import { AccountError, deleteAccount, renameAccount, type AccountRec } from '../lib/accounts';
 import { useTheme, type ThemePref } from './Shell';
 import { DataCard } from './PetProfile';
+import { OfflineSettings } from './Offline';
 import { Button, Card, ConfirmDialog, Field, PageHeader, inputCls, useToast } from './ui';
 import { SettingsIcon, SunIcon, MoonIcon, LogoutIcon, ChevronRightIcon, BellIcon } from './icons/ShellIcons';
 
@@ -98,6 +99,10 @@ export const Settings: React.FC<{ account: AccountRec | null; onLogout: () => vo
             {perm === 'default' && <Button className="mt-3" onClick={askPermission}>Turn on notifications</Button>}
           </div>
         </div>
+      </Section>
+
+      <Section id="s-offline" title="Offline and storage">
+        <OfflineSettings />
       </Section>
 
       <Section id="s-data" title="Your data">
