@@ -1,9 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { PageHeader, Button, Card, Field, inputCls, useToast } from './ui';
 import { Pet } from '../types';
 import { SearchIcon } from './icons/FeatureIcons';
 import { SparklesIcon } from './icons/SparklesIcon';
 import { FOUND_PET_CHECKLIST, lostPetPoster } from '../lib/offline';
+import { toDataUrl } from '../lib/photo';
 
 interface LostAndFoundProps {
   pet: Pet;
@@ -12,7 +13,8 @@ interface LostAndFoundProps {
 
 type ActiveTab = 'lost' | 'found';
 
-/** Draws the poster on a canvas (white, red border, photo, text) so it can be saved or shared as an image. */
+/** Draws the poster on a canvas (white, red border, photo, text) so it can be saved or shared as an image. All text,
+ *  including what the owner typed, is drawn with fillText: it is painted as text, never parsed as markup. */
 async function posterImage(text: string, photo: string | null): Promise<Blob> {
   const W = 1240, H = 1754, pad = 80; // A4 at 150 dpi
   const c = document.createElement('canvas'); c.width = W; c.height = H;
@@ -55,8 +57,12 @@ export const LostAndFound: React.FC<LostAndFoundProps> = ({ pet, onBack }) => {
   const [posterText, setPosterText] = useState('');
   const toast = useToast();
 
-  // A cancelled file picker gives no file: keep the photo already on the poster.
-  const pickPhoto = (f?: File) => { if (f) setPhoto(URL.createObjectURL(f)); };
+  // A cancelled file picker gives no file: keep the photo already on the poster. A new photo is checked and shrunk
+  // on this device like every other photo (lib/photo.ts).
+  const pickPhoto = async (f?: File) => {
+    if (!f) return;
+    try { setPhoto(await toDataUrl(f, 900)); } catch (e) { toast({ title: 'That photo couldn\'t be used', detail: (e as Error).message, tone: 'warning' }); }
+  };
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(posterText);
@@ -80,8 +86,6 @@ export const LostAndFound: React.FC<LostAndFoundProps> = ({ pet, onBack }) => {
       await navigator.share({ files: [file], title: `Lost: ${pet.name}`, text: posterText });
     } catch (e) { if ((e as Error).name !== 'AbortError') toast({ title: 'Couldn\'t share', detail: 'Save the image and share it from your photos instead.', tone: 'warning' }); }
   };
-
-  useEffect(() => () => { if (photo?.startsWith('blob:')) URL.revokeObjectURL(photo); }, [photo]);
 
   const handleGeneratePoster = (e: React.FormEvent) => {
     e.preventDefault();
