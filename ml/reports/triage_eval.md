@@ -70,6 +70,26 @@ respond"). 21 are Emergency.
   match still escalates, and the four existing sets scored exactly the same as before.
 - Remaining over-triage is on purpose: the negative sits inside the matched phrase ("gums are not pale", "isn't
   panting"), or the word is an emergency anyway ("rat poison"). When unsure, PetGuide escalates.
-- One case is under-triaged by the text model (a torn nail labelled "see a vet soon", predicted home care).
+- One case was under-triaged by the text model (a torn nail labelled "see a vet soon", predicted home care). Fixed
+  below.
+
+## Torn or broken nail
+
+A torn or broken nail usually needs a vet to trim or treat it even after the bleeding stops, but the text model read
+"he's not bleeding heavily, the torn nail stopped after I held pressure" as home care. A new warning sign,
+*Torn or broken nail* ("torn nail", "broken claw", "nail is split", "ripped dewclaw"...), raises the result to
+"see a vet soon". It never lowers anything, and it doesn't match nails that are only long ("her nails are long and
+click on the floor" stays home care).
+
+| set | n | red-flag recall | urgency accuracy | over-triage | under-triage |
+|---|---|---|---|---|---|
+| negation, before (0f51a7f) | 41 | 100% | 75.6% | 22.0% | 2.4% |
+| negation, after | 41 | 100% | **78.0%** | 22.0% | **0%** |
+| all 159, before / after | 159 | 100% / 100% | 89.3% / 89.3% | 6.3% / 6.3% | 4.4% / 4.4% |
+
+- No description in any set became over-triaged; dev, test and holdout scored exactly as before.
+- This was written after seeing the case it fixes, so the negation "after" number is optimistic: one case moved.
+- The seven under-triaged descriptions left in the main set (skin, eye, urinary and appetite cases the text model
+  reads as home care) are not nail cases and are unchanged. A keyword rule for each would be fitted to the set.
 
 Full per-case output, including every remaining over-triaged description: `ml/reports/triage_eval.json`.
