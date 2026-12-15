@@ -37,6 +37,7 @@ const TITLES: Record<View, string> = {
   lost_found: 'Lost and found', library: 'Pet library', data: 'Data and models',
   pet_profile: 'Pet profile', health_log: 'Health records', reminders: 'Reminders',
   settings: 'Settings', notifications: 'Notifications', care_plan: 'Care plan',
+  breeds: 'Breed explorer', guides: 'Care guides',
 };
 
 const MINUTE = 60_000;
