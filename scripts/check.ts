@@ -11,11 +11,11 @@ import { cupsText, nutritionPlan, rer } from '../lib/nutrition.ts';
 import { search } from '../lib/retrieval.ts';
 import { UrgencyLevel } from '../types.ts';
 import * as store from '../lib/db.ts';
-import { ValidationError, ageOf, fmtKg, lifeStageOf, problems, type PetRec, type ReminderRec, type CarePrefRec } from '../lib/schema.ts';
+import { TABLES, ValidationError, ageOf, fmtKg, lifeStageOf, problems, type PetRec, type ReminderRec, type CarePrefRec } from '../lib/schema.ts';
 import { computeAlerts, groupAlerts, lastDoseDue, nextDue, snoozeOptions, upcomingReminders, weightTrend, type Alert, type AlertInput } from '../lib/alerts.ts';
 import { carePlan, describe, noteQuote, whatWeKnow, type PlanFacts } from '../lib/carePlan.ts';
 import { BREEDS } from '../data/breeds.ts';
-import { resolveView, viewFromPath, tabOf } from '../lib/routes.ts';
+import { resolveView, viewFromPath, tabOf, urlOf } from '../lib/routes.ts';
 import { BREED_ENTRIES, filterBreeds, similarBreeds } from '../lib/breedExplorer.ts';
 import { GUIDES, askAbout, findGuides } from '../lib/guides.ts';
 import { lostPetPoster } from '../lib/offline.ts';
@@ -307,6 +307,13 @@ assert.equal(resolveView(viewFromPath('/settings'), false), 'settings');
 assert.equal(viewFromPath('/create-profile'), 'onboarding', 'old address still works');
 assert.equal(viewFromPath('/reminders/'), 'reminders');
 assert.equal(viewFromPath('/nope'), null);
+// ...and the same under a sub-path (GitHub Pages: BASE_PATH=/PetGuide-AI/)
+assert.equal(urlOf('health_log'), '/health-log');
+assert.equal(urlOf('health_log', '/PetGuide-AI'), '/PetGuide-AI/health-log');
+assert.equal(viewFromPath('/PetGuide-AI/health-log', '/PetGuide-AI'), 'health_log');
+assert.equal(viewFromPath('/PetGuide-AI/', '/PetGuide-AI'), null, 'the base itself is the start page');
+assert.equal(viewFromPath('/PetGuide-AI', '/PetGuide-AI'), null);
+assert.equal(viewFromPath('/PetGuide-AIx/health-log', '/PetGuide-AI'), null, 'only a whole path segment is the base');
 
 // --- onboarding: answers become a pet record
 assert.equal(birthDateFromAge(2, 3, NOW), '2024-03-15');
@@ -580,8 +587,10 @@ const mapStorage = (m: Map<string, string>) => ({
     ['__proto__ field', JSON.parse(`{"app":"petguide","schemaVersion":2,"exportedAt":"${ts}","checksum":"x","data":{"pets":[{"__proto__":{"polluted":true}}]}}`), /unknown field "__proto__"/],
     ['wrong type', await make({ pets: [{ ...pet, neutered: 'yes' }] }), /neutered: must be true or false/],
     ['nested object in text', await make({ pets: [{ ...pet, notes: { a: 1 } }] }), /notes: must be text/],
-    ['over-long text', await make({ pets: [{ ...pet, notes: 'x'.repeat(5000) }] }), /notes: must be text up to 2000/],
-    ['huge list', await make({ pets: [{ ...pet, allergies: Array(500).fill('a') }] }), /allergies: must be a short list/],
+    ['over-long text', await make({ pets: [{ ...pet, breed: 'x'.repeat(5000) }] }), /breed: must be text up to 2000/],
+    ['over-long notes', await make({ pets: [{ ...pet, notes: 'x'.repeat(20_001) }] }), /notes: must be text up to 20000/],
+    ['huge list', await make({ pets: [{ ...pet, allergies: Array(500).fill('a') }] }), /allergies: must be a list of up to 50/],
+    ['huge list item', await make({ pets: [{ ...pet, allergies: ['a'.repeat(2001)] }] }), /allergies: must be a list of up to 50/],
     ['svg photo', await make({ pets: [{ ...pet, photo: 'data:image/svg+xml;base64,PHN2Zz4=' }] }), /photo: must be a small JPEG/],
     ['script url photo', await make({ pets: [{ ...pet, photo: 'javascript:alert(1)' }] }), /photo: must be a small JPEG/],
     ['oversized photo', await make({ pets: [{ ...pet, photo: `data:image/jpeg;base64,${'A'.repeat(400_000)}` }] }), /photo: must be a small JPEG/],
@@ -682,6 +691,86 @@ const mapStorage = (m: Map<string, string>) => ({
   const shell = cacheStore.get('petguide-shell-v2')!;
   assert.ok(shell.has('https://pet.test/assets/b.js') && !shell.has('https://pet.test/models/skin.onnx'), 'static files kept, model files left to the page');
   assert.ok(![...shell.keys()].some(k => !k.startsWith('/') && !k.startsWith('https://pet.test/')), 'nothing cross-origin cached');
+  // under a sub-path every page is the shell cached at the base
+  const asked: unknown[] = [];
+  const self2 = { __PRECACHE: ['/PetGuide-AI/'], __VERSION: 'v3', __BASE: '/PetGuide-AI/', addEventListener: (t: string, f: (e: unknown) => void) => { on[t] = f; }, skipWaiting() {}, clients: { claim: async () => {} } };
+  runInNewContext(src, { self: self2, caches: { ...fakeCaches, match: async (k: unknown, o: unknown) => { asked.push([k, o]); return 'shell'; } }, location: { origin: 'https://pet.test' }, URL, Response, fetch });
+  let page: unknown;
+  on.fetch({ request: { url: 'https://pet.test/PetGuide-AI/health-log', method: 'GET', mode: 'navigate', headers: new Headers() }, respondWith: (x: Promise<unknown>) => { page = x; } });
+  assert.equal(await page, 'shell');
+  assert.equal(JSON.stringify(asked[0]), JSON.stringify(['/PetGuide-AI/', { cacheName: 'petguide-shell-v3' }]), 'navigation served from the shell at the base');
+}
+
+// --- legacy data: everything older versions wrote opens, shows, edits, exports and restores (V2.6 regression check).
+// scripts/fixtures/legacy.json was produced by running the old versions' own lib/db.ts: the released main (3ac60de,
+// Dexie schema 1) and the last V2.4 commit (a71ab9e, schema 2: carePrefs, activity, needs, quarterly). It holds what
+// those versions accepted and V2.5 refused: notes and a kept symptom description over 2,000 characters.
+{
+  type Legacy = { dexieVersion: number; backup: store.Backup; raw: Record<string, { id: string }[]> };
+  const legacy = JSON.parse(readFileSync(new URL('./fixtures/legacy.json', import.meta.url), 'utf8')) as Record<'v1' | 'v24', Legacy>;
+  const V1 = { pets: 'id, name, species, updatedAt', weights: 'id, petId, date, [petId+date]', meals: 'id, petId, date', medications: 'id, petId, start',
+    vaccinations: 'id, petId, nextDue', vetVisits: 'id, petId, date', reminders: 'id, petId, dueAt, done', symptomChecks: 'id, petId, createdAt',
+    skinScans: 'id, petId, createdAt', breedScans: 'id, petId, createdAt', feedback: 'id, task, createdAt', vets: 'id, petId',
+    plans: 'id, petId, createdAt', activity: 'id, petId, createdAt', settings: 'key', audit: '++seq, table, recordId, at' };
+  const strip = (d: store.Backup['data']) => JSON.stringify(Object.fromEntries(Object.entries(d).map(([t, rows]) => [t, (rows as { updatedAt?: string }[]).map(({ updatedAt: _u, ...r }) => r)])));
+  for (const v of ['v1', 'v24'] as const) {
+    const { dexieVersion, backup, raw } = legacy[v];
+    assert.ok((raw.pets as unknown as PetRec[]).some(p => (p.notes?.length ?? 0) > 2000), 'fixture has the long notes');
+    // 1. the backup file that version exported restores, every record, unchanged
+    store.useDatabase(`legacy-file-${v}-${Date.now()}`);
+    const r = await store.importBackup(backup, { dryRun: false });
+    assert.ok(r.ok, `${v} backup restores: ${r.errors.join(' | ')}`);
+    for (const t of TABLES) assert.deepEqual(await store.db.t(t).toArray(), (backup.data[t] ?? []).sort((a, b) => ((a as { id: string }).id < (b as { id: string }).id ? -1 : 1)), `${v} ${t} restored as written`);
+    // 2. that version's database on disk: the current app opens (upgrades) it, reads every row as stored, edits every row
+    const name = `legacy-disk-${v}-${Date.now()}`;
+    const old = new Dexie(name);
+    old.version(1).stores(V1);
+    if (dexieVersion >= 2) old.version(2).stores({ carePrefs: 'id, petId, itemId' });
+    await old.open();
+    for (const [t, rows] of Object.entries(raw)) await old.table(t).bulkAdd(rows);
+    old.close();
+    const db = store.useDatabase(name);
+    await db.open();
+    assert.equal(db.verno, store.SCHEMA_VERSION, `${v} database upgraded`);
+    for (const t of TABLES) for (const row of raw[t] ?? []) {
+      assert.deepEqual(await db.t(t).get(row.id), row, `${v} ${t} reads back as stored`);
+      await store.update(t, row.id, {}); // throws if the record is refused
+    }
+    const pet = (raw.pets as unknown as PetRec[]).find(p => p.notes)!;
+    const edited = await store.update('pets', pet.id, { name: 'Biscuit II' });
+    assert.equal(edited.notes, pet.notes, `${v} editing the pet keeps its long notes`);
+    // 3. its export restores into a fresh database with nothing lost
+    const exp = await store.exportBackup();
+    store.useDatabase(`legacy-again-${v}-${Date.now()}`);
+    assert.ok((await store.importBackup(exp, { dryRun: false })).ok, `${v} export of legacy data restores`);
+    assert.equal(strip((await store.exportBackup()).data), strip(exp.data), `${v} round trip loses nothing`);
+  }
+  // a field no version wrote (a record changed by hand) never blocks an edit: left out, recorded in the audit log, not exported
+  const db = store.useDatabase(`legacy-unknown-${Date.now()}`);
+  const ts = NOW.toISOString();
+  await db.pets.add({ id: 'hand', createdAt: ts, updatedAt: ts, name: 'Pip', species: 'cat', breed: 'Mixed', allergies: [], conditions: [], favouriteToy: 'mouse', vetNotes: null } as unknown as PetRec);
+  assert.equal((await store.exportBackup()).data.pets?.some(p => 'favouriteToy' in (p as object)), false, 'unknown fields are not exported');
+  assert.equal((await store.update('pets', 'hand', { breed: 'Siamese' })).breed, 'Siamese');
+  assert.ok(!('favouriteToy' in (await db.pets.get('hand'))!), 'unknown field left out on edit');
+  assert.match((await db.audit.where('recordId').equals('hand').last())!.summary!, /dropped unknown favouriteToy/);
+  // ...and the strict restore checks still refuse hostile versions of a real legacy backup
+  const base = legacy.v1.backup;
+  const resign = async (data: store.Backup['data']) => ({ ...base, data, checksum: await store.sha256(store.canonical(data)) });
+  const withPet = (patch: Record<string, unknown>) => resign({ ...base.data, pets: [{ ...(base.data.pets![0] as object), ...patch }, ...base.data.pets!.slice(1)] });
+  const hostile: [string, unknown, RegExp][] = [
+    ['unknown field', await withPet({ isAdmin: true }), /unknown field "isAdmin"/],
+    ['__proto__', JSON.parse(JSON.stringify(await withPet({})).replace('"name":', '"__proto__":{"polluted":1},"name":')), /unknown field "__proto__"/],
+    ['wrong type', await withPet({ neutered: 'yes' }), /neutered: must be true or false/],
+    ['oversized notes', await withPet({ notes: 'x'.repeat(20_001) }), /notes: must be text up to 20000/],
+    ['script url photo', await withPet({ photo: 'javascript:alert(1)' }), /photo: must be a small JPEG/],
+  ];
+  store.useDatabase(`legacy-hostile-${Date.now()}`);
+  for (const [what, raw, why] of hostile) {
+    const r = await store.importBackup(raw, { dryRun: false });
+    assert.ok(!r.ok && r.errors.some(e => why.test(e)), `legacy ${what}: ${r.errors.join(' | ')}`);
+  }
+  assert.equal(await store.db.pets.count(), 0, 'hostile legacy files wrote nothing');
+  assert.equal(({} as Record<string, unknown>).polluted, undefined, 'no prototype pollution');
 }
 
 // --- the intro (welcome video screen) is frozen: these files must not change. Update only on purpose.
