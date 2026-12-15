@@ -256,6 +256,40 @@
     "H->V: she's a bit itchy after we changed litter brands",
     "H->V: he sneezed after sniffing the flowers"
    ]
+  },
+  "negation": {
+   "n": 41,
+   "red_flag_recall": 1,
+   "red_flag_cases": 21,
+   "urgency_accuracy": 0.756,
+   "over_triage_rate": 0.22,
+   "under_triage_rate": 0.024,
+   "missed_red_flags": [],
+   "over_triaged": [
+    "H->V: he has not had a seizure, he just twitches his legs when he dreams",
+    "H->V: she hasn't collapsed, she's just tired after a long hike",
+    "H->E: her gums are not pale, they're a healthy pink, she's eating and playing",
+    "H->V: she didn't throw up blood, just a bit of grass this morning",
+    "H->E: the cat isn't panting, she's just purring loudly on my lap",
+    "H->V: my dog didn't swallow the sock, I found it under the bed, he's fine",
+    "H->V: she has no swollen belly and is fine, she just ate grass and vomited once",
+    "H->V: he isn't unresponsive, just sleepy after his vaccine this morning",
+    "H->E: he didn't get into the rat poison, the box is still sealed on the shelf"
+   ]
   }
+ },
+ "negation_set": "ml/eval/triage_negation.json",
+ "negation_before": {
+  "note": "negation set scored before negation handling (ec08f56)",
+  "n": 41,
+  "red_flag_recall": 0.857,
+  "red_flag_cases": 21,
+  "urgency_accuracy": 0.463,
+  "over_triage_rate": 0.463,
+  "under_triage_rate": 0.073,
+  "missed_red_flags": [
+   "isn't breathing (2 cases)",
+   "doesn't respond (1 case)"
+  ]
  }
 }
