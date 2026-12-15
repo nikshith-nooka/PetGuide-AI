@@ -218,7 +218,7 @@ export const DataAndModel: React.FC<DataAndModelProps> = ({ onBack }) => {
               <ul className="space-y-1.5 text-sm">
                 {topConfusions(t.confusion_matrix).map(x => (
                   <li key={x.from + x.to} className="flex justify-between gap-3">
-                    <span className="text-slate-700">{pretty(x.from)} <span className="text-slate-400">read as</span> {pretty(x.to)}</span>
+                    <span className="text-slate-700">{pretty(x.from)} <span className="text-slate-500">read as</span> {pretty(x.to)}</span>
                     <span className="tabular-nums text-slate-500 shrink-0">{x.v} of {x.of}</span>
                   </li>
                 ))}
