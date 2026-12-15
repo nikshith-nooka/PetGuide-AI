@@ -178,6 +178,7 @@ export const CountUp: React.FC<{ value: number; decimals?: number }> = ({ value,
 /** Native <dialog> (focus trap, Escape) with an exit animation. Bottom sheet on phones, centred on larger screens. */
 export const Modal: React.FC<{ open: boolean; onClose: () => void; title: string; children: React.ReactNode; footer?: React.ReactNode }> = ({ open, onClose, title, children, footer }) => {
   const ref = React.useRef<HTMLDialogElement>(null);
+  const titleId = React.useId(); // unique per dialog: a screen can hold several, and each needs its own name
   const [closing, setClosing] = React.useState(false);
   React.useEffect(() => {
     const d = ref.current;
@@ -190,12 +191,12 @@ export const Modal: React.FC<{ open: boolean; onClose: () => void; title: string
     }
   }, [open]);
   return (
-    <dialog ref={ref} onCancel={e => { e.preventDefault(); onClose(); }} aria-labelledby="modal-title"
+    <dialog ref={ref} onCancel={e => { e.preventDefault(); onClose(); }} aria-labelledby={titleId}
       onClick={e => { if (e.target === ref.current) onClose(); }}
       className={`m-0 sm:m-auto mt-auto w-full max-w-none sm:max-w-lg rounded-t-3xl sm:rounded-2xl bg-surface text-slate-800 p-0 shadow-lift backdrop:bg-slate-950/40 ${closing ? 'animate-sink backdrop:animate-fade-out' : 'animate-sheet-in sm:animate-pop-in backdrop:animate-fade-in'}`}>
       <div className="p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] max-h-[85vh] overflow-y-auto">
         <span className="sm:hidden block mx-auto -mt-2 mb-4 w-10 h-1 rounded-full bg-slate-300" aria-hidden="true" />
-        <h2 id="modal-title" className="font-display text-xl font-semibold text-slate-900">{title}</h2>
+        <h2 id={titleId} className="font-display text-xl font-semibold text-slate-900">{title}</h2>
         <div className="mt-3">{children}</div>
         {footer && <div className="mt-6 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">{footer}</div>}
       </div>
