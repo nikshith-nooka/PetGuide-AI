@@ -28,7 +28,7 @@ export const BreedModelToggle: React.FC<{ model: ReturnType<typeof useBreedModel
       <span className="text-sm">
         <span className={`block font-semibold text-slate-900`}>High accuracy model</span>
         <span className={`block text-slate-600`}>
-          {model.mb ? `${model.mb} MB` : 'A large'} one-time download, then cached by the browser. Slower per photo, especially on phones.
+          {model.mb ? `${model.mb} MB` : 'A large'} one-time download, then saved for offline use. Slower per photo, especially on phones.
         </span>
       </span>
     </button>
