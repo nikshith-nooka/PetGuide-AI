@@ -65,7 +65,7 @@ export const LostAndFound: React.FC<LostAndFoundProps> = ({ pet, onBack }) => {
       toast({ title: 'Couldn\'t copy', detail: 'Select the poster text and copy it by hand.', tone: 'warning' });
     }
   };
-  const fileName = `lost-${pet.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`;
+  const fileName = `lost-${pet.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}.png`;
   const saveImage = async () => {
     try {
       const url = URL.createObjectURL(await posterImage(posterText, photo));
