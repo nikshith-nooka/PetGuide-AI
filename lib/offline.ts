@@ -74,21 +74,25 @@ export function buildNutritionPlan(input: NutritionInput): NutritionPlan {
 export const groomingGuides = (key: GroomingKey): GroomingGuide[] => GROOMING[key];
 
 // ---- Lost & found
-export function lostPetPoster(pet: Pet, lastSeen: string, contact: string, description = ''): string {
+export interface PosterOptions { lastSeen: string; markings?: string; phone?: string; email?: string; microchip?: boolean }
+
+/** Lost-pet poster text. Only the contact details the owner chose go on it; it never leaves the device. */
+export function lostPetPoster(pet: Pet, o: PosterOptions): string {
   const kind = pet.species === 'other' ? pet.breed : `${pet.breed} ${pet.species}`;
+  const contact = [o.phone?.trim() && `call ${o.phone.trim()}`, o.email?.trim() && `email ${o.email.trim()}`].filter(Boolean).join(' or ');
   return [
     `LOST ${pet.species === 'other' ? 'PET' : pet.species.toUpperCase()}`,
     '',
     `Have you seen ${pet.name.toUpperCase()}?`,
     '',
     `${pet.name} is a ${kind}.`,
-    description ? `Description: ${description}` : '',
-    `Last seen: ${lastSeen}`,
-    pet.microchip ? `Microchipped: ${pet.microchip}. Any vet or shelter can scan for free.` : '',
+    o.markings?.trim() ? `Markings: ${o.markings.trim()}` : '',
+    `Last seen: ${o.lastSeen.trim()}`,
+    o.microchip && pet.microchip ? `Microchipped: ${pet.microchip}. Any vet or shelter can scan for free.` : '',
     '',
-    `${pet.name} may be scared - please don't chase. Note where you saw them and call right away.`,
+    `${pet.name} may be scared - please don't chase. Note where you saw them and get in touch right away.`,
     '',
-    `PLEASE CALL / CONTACT: ${contact}`,
+    contact ? `PLEASE ${contact}` : '',
     'Any sighting helps. Thank you!',
   ].filter((l, i, a) => l !== '' || a[i - 1] !== '').join('\n');
 }
