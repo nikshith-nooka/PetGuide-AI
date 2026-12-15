@@ -16,9 +16,9 @@ import { PawPrintIcon } from './icons/PawPrintIcon';
 
 const STEPS = ['Name', 'Breed', 'Age', 'Weight', 'Needs', 'Done'] as const;
 const SPECIES: { id: Species; label: string; img: string }[] = [
-  { id: 'dog', label: 'Dog', img: '/media/collage-dog.jpg' },
-  { id: 'cat', label: 'Cat', img: '/media/collage-cat.jpg' },
-  { id: 'other', label: 'Something else', img: '/media/collage-rabbit.jpg' },
+  { id: 'dog', label: 'Dog', img: `${import.meta.env.BASE_URL}media/collage-dog.jpg` },
+  { id: 'cat', label: 'Cat', img: `${import.meta.env.BASE_URL}media/collage-cat.jpg` },
+  { id: 'other', label: 'Something else', img: `${import.meta.env.BASE_URL}media/collage-rabbit.jpg` },
 ];
 
 const breedOptions = (s: Species) => s === 'other'
