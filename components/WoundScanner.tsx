@@ -6,6 +6,7 @@ import { FirstAidIcon } from './icons/FeatureIcons';
 import { SparklesIcon } from './icons/SparklesIcon';
 import { WoundAnalysisCard } from './WoundAnalysisCard';
 import { classifyImage, loadModel, toDataUrl } from '../lib/imageModel';
+import { photoProblem } from '../lib/photo';
 import { ModelNotice } from './Offline';
 import { isSaved } from '../lib/modelCache';
 import { analyzeWound } from '../lib/offline';
@@ -59,11 +60,10 @@ export const WoundScanner: React.FC<WoundScannerProps> = ({ pet, onBack, onSelec
 
   const handleFileSelect = (file: File | null | undefined) => {
     if (!file) return;
-    const isImage = file.type.startsWith('image/') || /\.(jpe?g|png|gif|webp|bmp)$/i.test(file.name);
-    if (isImage) {
-      setImageFile(file);
-      loadModel('skin').catch(() => {}); // start the download while the owner looks at the photo; errors surface on Analyse
-    } else setError('Please select a valid image file (e.g., JPEG, PNG, GIF, WebP).');
+    const problem = photoProblem(file); // type and size, before anything is decoded
+    if (problem) { setError(problem); return; }
+    setImageFile(file);
+    loadModel('skin').catch(() => {}); // start the download while the owner looks at the photo; errors surface on Analyse
   };
 
   const stop = (e: React.DragEvent) => {
