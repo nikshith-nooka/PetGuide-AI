@@ -84,14 +84,16 @@ No environment variables are needed to run the app. The trained models are commi
 |---|---|
 | `npm run dev` | Development server with hot reload |
 | `npm run lint` | Type-check (`tsc --noEmit`) |
-| `npm test` | Unit checks (same as `npm run check`): symptom model, every emergency description in the triage set, nutrition maths, retrieval, validation, alert rules, notification groups, weight rules, the care plan and its citations, routes, onboarding, personalisation, accounts, a two-pet journey with logout and login, database CRUD, cascade delete and undo, migration, backup checksum, the security checks (password stored nowhere, wrong-password wait, 18 malicious backup files, script-tag names, no HTML sinks, photo checks, no uploads, delete-all leaves no trace, the service worker), and the intro guard |
+| `npm test` | Unit checks (same as `npm run check`): symptom model, every emergency description in the triage set, nutrition maths, retrieval, validation, alert rules, notification groups, weight rules, the care plan and its citations, routes, onboarding, personalisation, accounts, a two-pet journey with logout and login, database CRUD, cascade delete and undo, migration, backup checksum, data written by older versions (`scripts/fixtures/legacy.json`), the security checks (password stored nowhere, wrong-password wait, 18 malicious backup files, script-tag names, no HTML sinks, photo checks, no uploads, delete-all leaves no trace, the service worker), and the intro guard |
 | `npm run eval` | Scores the symptom checker and the vet assistant on their labelled sets (`ml/eval/`) |
-| `npm run build` | Production build in `dist/` |
+| `npm run build` | Production build in `dist/`. `BASE_PATH=/PetGuide-AI/ npm run build` builds for a sub-path such as GitHub Pages |
 | `npm run preview` | Serve the production build (the service worker and the Content Security Policy only apply here, not in dev) |
+| `npm run check:size` | Size budget for `dist/`: first visit, largest file, whole site |
+| `npm run smoke` | Headless Chrome over the built app: intro video, a photo check, a symptom check, an offline reload; fails on console errors, failed loads or CSP violations |
 
-CI runs the type check, unit checks, build and `npm audit --omit=dev --audit-level=high` on every push and pull request, with read-only permissions.
+CI runs on every push and pull request, with read-only permissions: type check, unit checks and `npm audit --omit=dev --audit-level=high`, the evals (failing below 100% red-flag recall), and a build for the GitHub Pages sub-path with the size budget, uploaded as an artifact and smoke-tested in headless Chrome. Dependabot proposes npm and Actions updates weekly, grouped, against `dev`.
 
-The build is a static site. Any static host works as long as unknown paths fall back to `index.html` (the app uses real URLs like `/health-log`).
+The build is a static site. Any static host works as long as unknown paths fall back to `index.html` (the app uses real URLs like `/health-log`). How to publish it on GitHub Pages, what Pages can't do, rollback and the optional nginx container are in [docs/deploy.md](docs/deploy.md). Nothing is deployed automatically.
 
 ## Offline and install
 
