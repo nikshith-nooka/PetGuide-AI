@@ -1,6 +1,9 @@
 // Local accounts. Each account gets its own IndexedDB database, so two people sharing a browser never see
-// each other's pets. Passwords are stored only as salted PBKDF2-SHA-256 hashes. There is no server: an
-// account lives in this browser, and a forgotten password can't be recovered (the data can, from a backup).
+// each other's pets in the app. Passwords are stored only as PBKDF2-SHA-256 hashes with a random salt per account,
+// compared in constant time, and repeated wrong passwords make the next try wait. There is no server: an account
+// lives in this browser, and a forgotten password can't be recovered (the data can, from a backup).
+// The pets' data is NOT encrypted: anyone who can open this browser's storage (developer tools, the profile folder)
+// can read it without the password. See docs/security.md.
 import Dexie, { type Table } from 'dexie';
 import { exportBackup, importBackup, useDatabase } from './db.ts';
 
@@ -13,6 +16,8 @@ export interface AccountRec {
   iterations: number;
   dbName: string;
   createdAt: string;
+  failedLogins?: number; // wrong passwords in a row
+  lockedUntil?: string; // ISO; no password is checked before then
 }
 
 /** Signed-in state: an account id, or 'guest' for the device's shared database. */
@@ -81,11 +86,33 @@ export async function createAccount(x: { name: string; email: string; password: 
   return acc;
 }
 
-export async function logIn(email: string, password: string): Promise<AccountRec> {
+/** Compares two hex digests without stopping at the first difference, so the time taken says nothing about how
+ *  much of a guess was right. */
+export function sameDigest(a: string, b: string): boolean {
+  let diff = a.length ^ b.length;
+  for (let i = 0; i < Math.max(a.length, b.length); i++) diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
+  return diff === 0;
+}
+
+/** Seconds to wait after `fails` wrong passwords in a row: none for the first 3, then 5 s doubling up to 15 minutes. */
+export const backoffSeconds = (fails: number) => (fails < 3 ? 0 : Math.min(5 * 2 ** (fails - 3), 900));
+
+const NO_MATCH = 'That email and password don\'t match an account on this device.';
+
+export async function logIn(email: string, password: string, now = new Date()): Promise<AccountRec> {
   const acc = await adb.accounts.where('email').equals(email.trim().toLowerCase()).first();
-  // Same message for an unknown email and a wrong password.
-  if (!acc || (await hashPassword(password, acc.salt, acc.iterations)) !== acc.hash) throw new AccountError({ form: 'That email and password don\'t match an account on this device.' });
-  return acc;
+  // Same message for an unknown email and a wrong password; an unknown email still pays for one hash.
+  if (!acc) { await hashPassword(password, '00'.repeat(16)); throw new AccountError({ form: NO_MATCH }); }
+  const wait = acc.lockedUntil ? Math.ceil((Date.parse(acc.lockedUntil) - now.getTime()) / 1000) : 0;
+  if (wait > 0) throw new AccountError({ form: `Too many wrong passwords. Try again in ${wait < 60 ? `${wait} seconds` : `${Math.ceil(wait / 60)} minutes`}.` });
+  if (!sameDigest(await hashPassword(password, acc.salt, acc.iterations), acc.hash)) {
+    const failedLogins = (acc.failedLogins ?? 0) + 1;
+    const lock = backoffSeconds(failedLogins);
+    await adb.accounts.update(acc.id, { failedLogins, lockedUntil: lock ? new Date(now.getTime() + lock * 1000).toISOString() : undefined });
+    throw new AccountError({ form: NO_MATCH });
+  }
+  if (acc.failedLogins) await adb.accounts.update(acc.id, { failedLogins: 0, lockedUntil: undefined });
+  return { ...acc, failedLogins: 0, lockedUntil: undefined };
 }
 
 export async function renameAccount(id: string, name: string) {
