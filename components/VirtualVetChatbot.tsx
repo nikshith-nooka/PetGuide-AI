@@ -6,6 +6,7 @@ import { ShieldAlertIcon } from './icons/InfoIcons';
 import { search, MIN_SCORE, TOPICS } from '../lib/retrieval';
 import { findRedFlags } from '../lib/symptomModel';
 import { PageHeader, ModelBadge, TypingDots, Chips } from './ui';
+import { ASK_KEY } from '../lib/routes';
 
 interface VirtualVetChatbotProps {
   pet: Pet;
@@ -70,12 +71,18 @@ export const VirtualVetChatbot: React.FC<VirtualVetChatbotProps> = ({ pet, onBac
     }, 300);
   };
 
+  // A question handed over from another screen (care guides): ask it once on arrival.
+  useEffect(() => {
+    const q = sessionStorage.getItem(ASK_KEY);
+    if (q) { sessionStorage.removeItem(ASK_KEY); send(q); }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   const avatar = <span className="w-9 h-9 rounded-full bg-brand-100 text-brand-700 grid place-items-center shrink-0"><ChatBubbleIcon className="w-5 h-5" /></span>;
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-8 pt-6 flex flex-col h-[calc(100dvh-8rem)] lg:h-[100dvh] lg:pb-6">
       <PageHeader icon={<ChatBubbleIcon />} title="Vet assistant" onBack={onBack}
-        subtitle={<span className="inline-flex flex-wrap items-center gap-2">Answers come from {TOPICS.length} built-in care notes. <ModelBadge>Offline search</ModelBadge></span>} />
+        subtitle={<span className="inline-flex flex-wrap items-center gap-2">Answers come from {TOPICS.length} built-in care notes. <ModelBadge>Works offline</ModelBadge></span>} />
       <div className="flex-1 min-h-0 rounded-2xl bg-surface border border-slate-200 flex flex-col overflow-hidden">
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5" aria-live="polite">
           <div className="flex items-start gap-3">
