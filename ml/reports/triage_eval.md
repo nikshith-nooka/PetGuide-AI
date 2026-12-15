@@ -51,6 +51,25 @@ Escalation was only strengthened. Every earlier pattern is kept; the rules were 
 
 - Over-triage stayed at 6.3%. All over-triaged cases are Home Care descriptions that the text model is unsure
   about, which the app sends to "see a vet soon" on purpose. None came from a red-flag rule.
-- No negation handling: "not bleeding heavily" still matches. Over-triage is the safe failure.
+
+## Negation
+
+Set: `ml/eval/triage_negation.json`, 41 descriptions where a warning sign is denied ("he's not bleeding heavily",
+"she hasn't collapsed") mixed with real emergencies phrased with a negative ("he isn't breathing", "she doesn't
+respond"). 21 are Emergency.
+
+| | n | red-flag recall | urgency accuracy | over-triage | under-triage |
+|---|---|---|---|---|---|
+| before (ec08f56) | 41 | 85.7% | 46.3% | 46.3% | 7.3% |
+| after | 41 | **100%** | **75.6%** | 22.0% | 2.4% |
+
+- The three misses before were real emergencies the rules didn't catch at all: "isn't breathing" (twice) and
+  "doesn't respond". The breathing and collapse rules now include those phrasings.
+- A warning sign counts as ruled out only when a negative word ("no", "not", "never", "without", "isn't",
+  "hasn't"...) comes up to three words before it. The result says which signs you ruled out. Every other
+  match still escalates, and the four existing sets scored exactly the same as before.
+- Remaining over-triage is on purpose: the negative sits inside the matched phrase ("gums are not pale", "isn't
+  panting"), or the word is an emergency anyway ("rat poison"). When unsure, PetGuide escalates.
+- One case is under-triaged by the text model (a torn nail labelled "see a vet soon", predicted home care).
 
 Full per-case output, including every remaining over-triaged description: `ml/reports/triage_eval.json`.
