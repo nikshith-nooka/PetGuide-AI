@@ -6,6 +6,8 @@ import { FirstAidIcon } from './icons/FeatureIcons';
 import { SparklesIcon } from './icons/SparklesIcon';
 import { WoundAnalysisCard } from './WoundAnalysisCard';
 import { classifyImage, loadModel, toDataUrl } from '../lib/imageModel';
+import { ModelNotice } from './Offline';
+import { isSaved } from '../lib/modelCache';
 import { analyzeWound } from '../lib/offline';
 import { addFeedback, addHistory } from '../lib/store';
 import { SKIN_CARE, WOUND_EMERGENCY_SIGNS } from '../data/skinCare';
@@ -28,6 +30,7 @@ export const WoundScanner: React.FC<WoundScannerProps> = ({ pet, onBack, onSelec
   const [predictions, setPredictions] = useState<Prediction[]>([]);
   const [feedbackSaved, setFeedbackSaved] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isCameraOpen, setIsCameraOpen] = useState(false);
   const [facingMode, setFacingMode] = useState<'environment' | 'user'>('environment');
@@ -99,7 +102,7 @@ export const WoundScanner: React.FC<WoundScannerProps> = ({ pet, onBack, onSelec
     setError(null);
     setAnalysis(null);
     try {
-      const out = await classifyImage('skin', imageFile);
+      const out = await classifyImage('skin', imageFile, setProgress);
       const result = analyzeWound(out.predictions, out.meta.unsure_below);
       setPredictions(out.predictions);
       setModelAcc(out.meta.test_accuracy ?? null);
@@ -109,7 +112,8 @@ export const WoundScanner: React.FC<WoundScannerProps> = ({ pet, onBack, onSelec
         .catch(e => console.error('Skin scan not saved', e));
     } catch (err) {
       console.error('Skin model failed:', err);
-      setError('The on-device skin model could not run on this image. Please try another photo.');
+      // Not saved yet and the download failed: say so plainly instead of blaming the photo.
+      setError(await isSaved('skin') ? 'PetGuide couldn\'t check this photo. Please try another one.' : 'The skin check needs a one-time download, and PetGuide couldn\'t reach the internet. Connect and try again, or save it for offline use in Settings.');
     } finally {
       setIsLoading(false);
     }
@@ -215,6 +219,7 @@ export const WoundScanner: React.FC<WoundScannerProps> = ({ pet, onBack, onSelec
               {isLoading ? 'Scanning…' : `Scan ${pet.name}'s skin`}
             </button>
           )}
+          {!analysis && <ModelNotice task="skin" progress={isLoading ? progress : null} />}
           {analysis && <button onClick={handleClear} className="w-full h-12 rounded-xl border border-slate-300 font-semibold text-slate-700 hover:bg-slate-50 transition">Scan another photo</button>}
           {error && <p className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl p-3" role="alert">{error}</p>}
         </Card>
