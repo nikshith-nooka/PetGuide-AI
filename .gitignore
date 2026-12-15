@@ -35,3 +35,8 @@ ml/checkpoints/
 
 # Archify working files (diagram sources and receipts); the exported diagram is docs/architecture.svg
 .archify/
+
+# Playwright output (npm run e2e); never committed
+test-results/
+playwright-report/
+blob-report/
