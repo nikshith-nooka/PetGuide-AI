@@ -12,23 +12,102 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# The models are committed (public/models, largest file 54 MiB, under GitHub's 100 MB limit), so a plain checkout has
+# everything the build needs and nothing is downloaded. Node 24: scripts/*.ts run as plain TypeScript (type stripping).
+env:
+  # Built for its GitHub Pages address (docs/deploy.md), so every push checks the sub-path build.
+  BASE_PATH: /PetGuide-AI/
+
 jobs:
-  app:
+  lint:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
-          # scripts/check.ts runs as plain TypeScript, which needs Node's built-in type stripping.
           node-version: 24
           cache: npm
       - run: npm ci
       - name: Type check
         run: npm run lint
+
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # Includes the legacy-data checks and the intro guard.
       - name: Unit tests
         run: npm test
-      - name: Build
-        run: npm run build
       - name: Dependency audit
         run: npm audit --omit=dev --audit-level=high
+
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Symptom checker and vet assistant scores
+        run: npm run eval
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Build
+        run: npm run build
+      - name: Size budget
+        run: npm run check:size
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist
+          retention-days: 14
+          if-no-files-found: error
+
+  smoke:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist
+      # Headless Chrome (preinstalled on the runner): intro video, a photo check, CSP violations, console errors,
+      # failed loads and an offline reload, all under BASE_PATH.
+      - name: Smoke test
+        run: npm run smoke
