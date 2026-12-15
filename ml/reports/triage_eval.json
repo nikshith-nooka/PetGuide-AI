@@ -291,5 +291,108 @@
    "isn't breathing (2 cases)",
    "doesn't respond (1 case)"
   ]
+ },
+ "torn_nail_rule": {
+  "change": "lib/symptomModel.ts: new warning sign 'Torn or broken nail' (raises Home Care to Vet Visit Soon)",
+  "before": {
+   "commit": "0f51a7f",
+   "all": {
+    "n": 159,
+    "red_flag_recall": 1,
+    "red_flag_cases": 92,
+    "urgency_accuracy": 0.893,
+    "over_triage_rate": 0.063,
+    "under_triage_rate": 0.044
+   },
+   "dev": {
+    "n": 88,
+    "red_flag_recall": 1,
+    "red_flag_cases": 48,
+    "urgency_accuracy": 0.909,
+    "over_triage_rate": 0.057,
+    "under_triage_rate": 0.034
+   },
+   "test": {
+    "n": 41,
+    "red_flag_recall": 1,
+    "red_flag_cases": 24,
+    "urgency_accuracy": 0.902,
+    "over_triage_rate": 0.049,
+    "under_triage_rate": 0.049
+   },
+   "holdout": {
+    "n": 30,
+    "red_flag_recall": 1,
+    "red_flag_cases": 20,
+    "urgency_accuracy": 0.833,
+    "over_triage_rate": 0.1,
+    "under_triage_rate": 0.067
+   },
+   "negation": {
+    "n": 41,
+    "red_flag_recall": 1,
+    "red_flag_cases": 21,
+    "urgency_accuracy": 0.756,
+    "over_triage_rate": 0.22,
+    "under_triage_rate": 0.024
+   }
+  },
+  "after": {
+   "all": {
+    "n": 159,
+    "red_flag_recall": 1,
+    "red_flag_cases": 92,
+    "urgency_accuracy": 0.893,
+    "over_triage_rate": 0.063,
+    "under_triage_rate": 0.044
+   },
+   "dev": {
+    "n": 88,
+    "red_flag_recall": 1,
+    "red_flag_cases": 48,
+    "urgency_accuracy": 0.909,
+    "over_triage_rate": 0.057,
+    "under_triage_rate": 0.034
+   },
+   "test": {
+    "n": 41,
+    "red_flag_recall": 1,
+    "red_flag_cases": 24,
+    "urgency_accuracy": 0.902,
+    "over_triage_rate": 0.049,
+    "under_triage_rate": 0.049
+   },
+   "holdout": {
+    "n": 30,
+    "red_flag_recall": 1,
+    "red_flag_cases": 20,
+    "urgency_accuracy": 0.833,
+    "over_triage_rate": 0.1,
+    "under_triage_rate": 0.067
+   },
+   "negation": {
+    "n": 41,
+    "red_flag_recall": 1,
+    "red_flag_cases": 21,
+    "urgency_accuracy": 0.78,
+    "over_triage_rate": 0.22,
+    "under_triage_rate": 0
+   }
+  },
+  "fixed": [
+   "V: he's not bleeding heavily, the torn nail stopped after I held pressure for five minutes"
+  ],
+  "new_over_triaged": [],
+  "after_over_triaged_negation": [
+   "H->V: he has not had a seizure, he just twitches his legs when he dreams",
+   "H->V: she hasn't collapsed, she's just tired after a long hike",
+   "H->E: her gums are not pale, they're a healthy pink, she's eating and playing",
+   "H->V: she didn't throw up blood, just a bit of grass this morning",
+   "H->E: the cat isn't panting, she's just purring loudly on my lap",
+   "H->V: my dog didn't swallow the sock, I found it under the bed, he's fine",
+   "H->V: she has no swollen belly and is fine, she just ate grass and vomited once",
+   "H->V: he isn't unresponsive, just sleepy after his vaccine this morning",
+   "H->E: he didn't get into the rat poison, the box is still sealed on the shelf"
+  ]
  }
 }
