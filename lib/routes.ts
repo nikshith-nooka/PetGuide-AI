@@ -45,7 +45,15 @@ export const ASK_KEY = 'petguide.ask';
 
 export const tabOf = (v: View) => TABS.find(t => t.covers.includes(v))?.label ?? 'More';
 
-export const viewFromPath = (path: string): View | null => {
+/** The site's base path without the trailing slash: '' at the root, '/PetGuide-AI' on GitHub Pages (BASE_PATH at build
+ *  time, see vite.config.ts). Plain node (the tests) has no Vite env, so it is ''. */
+const BASE = (import.meta.env?.BASE_URL ?? '/').replace(/\/$/, '');
+
+/** The address of a screen, under the base path. */
+export const urlOf = (v: View, base = BASE) => base + PATHS[v];
+
+export const viewFromPath = (path: string, base = BASE): View | null => {
+  if (base && (path === base || path.startsWith(`${base}/`))) path = path.slice(base.length);
   const p = path.replace(/\/+$/, '') || '/';
   return ALIASES[p] ?? (Object.keys(PATHS) as View[]).find(v => PATHS[v] === p) ?? null;
 };
