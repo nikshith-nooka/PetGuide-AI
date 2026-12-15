@@ -60,7 +60,7 @@ export const Auth: React.FC<{ onSignedIn: (s: Session) => void }> = ({ onSignedI
     <div className="min-h-screen bg-canvas lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
       {/* Photo panel: a band on phones, half the screen on desktop */}
       <div className="theme-light relative h-56 sm:h-72 lg:h-auto overflow-hidden">
-        <img src="/media/collage-dog.jpg" alt="" className="absolute inset-0 w-full h-full object-cover" />
+        <img src={`${import.meta.env.BASE_URL}media/collage-dog.jpg`} alt="" className="absolute inset-0 w-full h-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-t from-brand-950/80 via-brand-950/20 to-transparent" aria-hidden="true" />
         <div className="absolute bottom-0 inset-x-0 p-6 sm:p-10 text-white">
           <span className="inline-flex items-center gap-2.5">
