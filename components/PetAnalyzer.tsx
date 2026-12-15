@@ -7,7 +7,7 @@ import { UploadIcon, CameraIcon, CloseIcon, RefreshIcon } from './icons/ActionIc
 import { classifyImage, loadModel } from '../lib/imageModel';
 import { ModelNotice } from './Offline';
 import { isSaved } from '../lib/modelCache';
-import { toDataUrl } from '../lib/photo';
+import { photoProblem, toDataUrl } from '../lib/photo';
 import { addFeedback } from '../lib/store';
 import { breedById } from '../data/breeds';
 import { BreedModelToggle, useBreedModel } from './BreedModelToggle';
@@ -91,11 +91,10 @@ export const PetAnalyzer: React.FC<PetAnalyzerProps> = ({ onAnalysisComplete, on
 
   const handleFileSelect = (file: File | null | undefined) => {
     if (!file) return; // picker cancelled: keep whatever was there
-    const isImage = file.type.startsWith('image/') || /\.(jpe?g|png|gif|webp|bmp)$/i.test(file.name);
-    if (isImage) {
-      setImageFile(file);
-      loadModel(breedModel.task).catch(() => {}); // start the download while the owner looks at the photo; errors surface on Analyse
-    } else setError('That file isn\'t a photo. Choose a JPEG, PNG, GIF or WebP image.');
+    const problem = photoProblem(file); // type and size, before anything is decoded
+    if (problem) { setError(problem); return; }
+    setImageFile(file);
+    loadModel(breedModel.task).catch(() => {}); // start the download while the owner looks at the photo; errors surface on Analyse
   };
 
   const stop = (e: React.DragEvent) => { e.preventDefault(); e.stopPropagation(); };
