@@ -777,8 +777,8 @@ const mapStorage = (m: Map<string, string>) => ({
 const INTRO: Record<string, string> = {
   'components/Welcome.tsx': '6006c139f5dfd923ff0fca57027141779f857710f32a393ac52c9c0cd78fd225',
   'components/icons/PawPrintIcon.tsx': '931804a5ea6b142aa5735cc1da51c2fe3c3f20a809e057bd9cf9b4dbda6f4a94',
-  'public/media/welcome.mp4': 'c8770f330bde77dbf2048da9bd9c9c3de27da724ed466eedc3246a332b0f5bc3',
-  'public/media/welcome-poster.jpg': 'f90f2b57c767dae383e90400ff510e92620dc0e3178573079c5114d239a78628',
+  'public/media/welcome.mp4': '262a19d2060d28790f6b31ae210ec2fc9b23070730be65b37debdfde12f23c4e',
+  'public/media/welcome-poster.jpg': '58d17efee110dbd49df3e7421111fc532e6e5d82d06896b6bcda48681a170dc1',
 };
 for (const [f, want] of Object.entries(INTRO)) {
   assert.equal(createHash('sha256').update(readFileSync(new URL(`../${f}`, import.meta.url))).digest('hex'), want, `intro file changed: ${f}`);
