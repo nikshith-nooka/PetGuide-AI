@@ -1,5 +1,6 @@
 // After the intro: create a local account, log in, or carry on as a guest. Accounts live in this browser only;
-// each has its own database, so people sharing a device keep their pets apart.
+// each has its own database, so people sharing a device keep their pets apart. The data is not encrypted, and the
+// screen says so.
 import React, { useEffect, useState } from 'react';
 import { AccountError, GUEST, GUEST_DB, createAccount, listAccounts, logIn, signUpProblems, type Session } from '../lib/accounts';
 import { db, useDatabase } from '../lib/db';
@@ -76,6 +77,9 @@ export const Auth: React.FC<{ onSignedIn: (s: Session) => void }> = ({ onSignedI
           <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.02em] text-slate-900">{mode === 'signup' ? 'Create your account' : 'Welcome back'}</h1>
           <p className="mt-2 text-slate-600">
             {mode === 'signup' ? 'Your account and pets are saved in this browser. Nothing is sent to a server.' : 'Log in to see your pets on this device.'}
+          </p>
+          <p className="mt-2 text-sm text-slate-600">
+            Your password keeps your pets apart from other people who use PetGuide in this browser. It doesn't encrypt them: someone who can open this browser's stored files could still read them.
           </p>
 
           <div className="mt-6 inline-flex p-1 rounded-full bg-raised border border-slate-200" role="tablist" aria-label="Account">
