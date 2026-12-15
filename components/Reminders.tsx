@@ -10,7 +10,7 @@ import { AlertRow } from './Shell';
 import { ClockIcon, BellIcon, CheckIcon } from './icons/ShellIcons';
 
 const TYPES: [ReminderRec['type'], string][] = [['medication', 'Medication'], ['vaccination', 'Vaccination'], ['grooming', 'Grooming'], ['vet', 'Vet appointment'], ['other', 'Other']];
-const REPEATS: [ReminderRec['repeat'], string][] = [['none', 'Does not repeat'], ['daily', 'Every day'], ['weekly', 'Every week'], ['monthly', 'Every month']];
+const REPEATS: [ReminderRec['repeat'], string][] = [['none', 'Does not repeat'], ['daily', 'Every day'], ['weekly', 'Every week'], ['monthly', 'Every month'], ['quarterly', 'Every 3 months']];
 const label = (pairs: [string, string][], v: string) => pairs.find(p => p[0] === v)?.[1] ?? v;
 
 const inAnHour = () => { const d = new Date(Date.now() + 3_600_000); d.setSeconds(0, 0); return isoToLocal(d.toISOString()); };
