@@ -155,9 +155,23 @@ export function nextDue(dueAt: string, repeat: ReminderRec['repeat'], now = new 
     if (repeat === 'daily') d.setDate(d.getDate() + 1);
     if (repeat === 'weekly') d.setDate(d.getDate() + 7);
     if (repeat === 'monthly') d.setMonth(d.getMonth() + 1);
+    if (repeat === 'quarterly') d.setMonth(d.getMonth() + 3);
   };
   do step(); while (d <= now);
   return d.toISOString();
+}
+
+/** Snooze choices: an hour from now, and 9:00 the next morning. Between midnight and 9:00 the next morning is
+ *  later today, and the label says so. */
+export function snoozeOptions(now: Date): { label: string; spoken: string; until: Date }[] {
+  const nine = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 9);
+  const today = now < nine;
+  const until = today ? nine : new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 9);
+  const time = until.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  return [
+    { label: 'Snooze 1 h', spoken: 'an hour from now', until: new Date(now.getTime() + 3_600_000) },
+    { label: `${today ? 'Today' : 'Tomorrow'} ${time}`, spoken: `${time} ${today ? 'this morning' : 'tomorrow morning'}`, until },
+  ];
 }
 
 /** Open reminders due in the next `days` days, as alerts, so the notifications centre can list what's coming. */
