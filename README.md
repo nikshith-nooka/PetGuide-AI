@@ -1,13 +1,95 @@
 # PetGuide AI
 
-A pet care app that runs entirely in your browser. Breed recognition, skin-photo checks and symptom triage use small models that run on your device; your pets' profiles, health records and reminders are stored only in your browser. Accounts are optional and local to the device. No API key, no server.
+PetGuide keeps everything about your pet's care in one calm place: their profile, health records, weights, reminders
+and a care plan made for them. When something seems off, it helps you judge how urgent it is and points you to a vet
+when it matters. It works in your browser, keeps working without internet after the first visit, and keeps your pets'
+details on your own device.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![CI](https://github.com/nikshith-nooka/PetGuide-AI/actions/workflows/ci.yml/badge.svg?branch=dev)](https://github.com/nikshith-nooka/PetGuide-AI/actions/workflows/ci.yml)
 
-> PetGuide is for information only. It is not a substitute for a licensed veterinarian. The models make mistakes, and the app says how confident they are. If your pet has trouble breathing, collapses, has a seizure, may have eaten something toxic or is bleeding heavily, go to an emergency vet now.
+> **PetGuide gives general information, not a diagnosis. If you are worried about your pet, contact a vet.** If your pet
+> has trouble breathing, collapses, has a seizure, may have eaten something toxic or is bleeding heavily, go to an
+> emergency vet now. PetGuide can be wrong, and it says how sure it is.
 
-## What it does
+![PetGuide home screen on a desktop, showing the sample pet Biscuit with today's care, what is coming up and the care plan](docs/screenshots/desktop-light-dashboard.webp)
+
+## Features
+
+- **Your pet's profile and records.** Medicines with dose times, vaccinations, vet visits, meals and a weight chart that
+  gently flags a fast change.
+- **A care plan made for your pet.** Flea and worm prevention, teeth, coat, nails, exercise and check-ups, each with the
+  reason and the care note it comes from. Add any item to your reminders in one tap.
+- **Reminders and notifications.** Overdue, today and coming up, with snooze.
+- **Symptom checker.** Describe what you notice in your own words. PetGuide looks for emergency warning signs first and
+  tells you whether home care, a vet visit soon or a vet now fits best. Saying a sign is absent ("not vomiting") is
+  understood; when in doubt it errs towards the vet.
+- **Photo checks.** Find your dog's or cat's breed from a photo, or check a skin problem, on your device.
+- **Vet assistant and care guides.** Everyday questions answered from built-in care notes, with the note shown.
+- **Breed explorer.** 58 dog and cat breeds to filter, compare and match to yours.
+- **Lost-pet poster.** Made from your pet's profile, with only the contact details you choose; print, save or share it.
+- **Nutrition, grooming and a vet finder.** Daily portions, step-by-step grooming and links to vets near you.
+- **Accounts on this device.** Keep several people's pets apart, or carry on as a guest. Light and dark themes, and it
+  installs like an app.
+
+## Screenshots
+
+All screenshots show the clearly labelled sample pets "Biscuit (sample)" and "Mochi (sample)", whose details are made up.
+
+| Desktop | Phone |
+|---|---|
+| ![Care plan with reasons and quoted care notes](docs/screenshots/desktop-light-care-plan.webp) | ![Home screen on a phone](docs/screenshots/phone-light-dashboard.webp) |
+| ![Symptom checker with an emergency result telling the owner to go to a vet now](docs/screenshots/desktop-light-symptom-checker.webp) | ![Symptom checker on a phone, with an emergency result](docs/screenshots/phone-light-symptom-checker.webp) |
+| ![Pet profile with the weight chart](docs/screenshots/desktop-light-pet-profile.webp) | ![Reminders on a phone](docs/screenshots/phone-light-reminders.webp) |
+| ![Breed explorer with breeds like the sample beagle](docs/screenshots/desktop-light-breeds.webp) | ![Account screen on a phone](docs/screenshots/phone-light-signin.webp) |
+| ![Health records](docs/screenshots/desktop-light-health-log.webp) | ![Home screen on a phone, dark theme](docs/screenshots/phone-dark-dashboard.webp) |
+| ![Home screen, dark theme](docs/screenshots/desktop-dark-dashboard.webp) | ![Care plan on a phone, dark theme](docs/screenshots/phone-dark-care-plan.webp) |
+| ![Vet assistant answering which foods are toxic, dark theme](docs/screenshots/desktop-dark-vet-assistant.webp) | ![Notifications, dark theme](docs/screenshots/desktop-dark-notifications.webp) |
+
+## Privacy
+
+Nothing leaves your device unless you choose to send it. Profiles, photos, records and reminders are stored only in
+this browser; there is no server and no account in the cloud. You decide when something leaves: downloading a backup,
+saving or sharing a poster, or opening a map link (which sends your search to Google Maps or OpenStreetMap). The data is
+not encrypted, so anyone who can open this browser's storage can read it. Details are in [Privacy](#privacy-details)
+and the [threat model](docs/security.md).
+
+## Quick start
+
+```bash
+git clone https://github.com/nikshith-nooka/PetGuide-AI.git
+cd PetGuide-AI
+npm ci
+npm run dev          # http://localhost:3000
+```
+
+Node.js 22.18 or newer. No API key or environment variables. More commands are under [Getting started](#getting-started).
+
+## Measured, not claimed
+
+Every number here comes from a script in this repository, with the report it writes.
+
+| What | Result | How it was measured |
+|---|---|---|
+| Symptom checker: emergencies caught | **100%** of 92 emergency descriptions (47.8% before the warning-sign rules) | `npm run eval`, [triage report](ml/reports/triage_eval.md) |
+| Symptom checker: right urgency | **89.3%** of 159 descriptions; 4.4% rated less urgent than they should be | `npm run eval`, [triage report](ml/reports/triage_eval.md) |
+| Symptom checker: "not vomiting" vs "not breathing" | **100%** of emergencies caught, 78.0% right urgency, on 41 negated descriptions | `npm run eval`, [triage report](ml/reports/triage_eval.md) |
+| Vet assistant: a right care note shown | **95.5%** of 88 questions (top answer right 95.5%, in the top 3 100%) | `npm run eval`, [assistant report](ml/reports/assistant_eval.md) |
+| Breed from a photo | 94.6% on 3,669 test photos (right breed in the top 3: 99.4%) | `ml/evaluate.py`, [breed report](ml/reports/breeds.md) |
+| Skin photo check | 72.9% on 48 test photos; small data, treat as a rough guide | `ml/evaluate.py`, [skin report](ml/reports/skin.md) |
+| Speed in the browser | first breed result 241 ms after pressing the button, home usable in about 590 ms with 4x CPU and Fast 4G throttling | [browser report](ml/reports/browser_perf.md) |
+
+The description sets were written by hand, not by real owners; the reports list this and the other caveats.
+
+## Deploying
+
+The build is a static site: `npm run build` writes `dist/`, and any static host works if unknown paths fall back to
+`index.html`. [docs/deploy.md](docs/deploy.md) covers GitHub Pages under a sub-path (`BASE_PATH=/PetGuide-AI/`), what
+Pages can't do, rollback, and an optional nginx container. Nothing is deployed automatically.
+
+## For developers
+
+### Screens
 
 | Screen | Path | What happens |
 |---|---|---|
@@ -90,8 +172,9 @@ No environment variables are needed to run the app. The trained models are commi
 | `npm run preview` | Serve the production build (the service worker and the Content Security Policy only apply here, not in dev) |
 | `npm run check:size` | Size budget for `dist/`: first visit, largest file, whole site |
 | `npm run smoke` | Headless Chrome over the built app: intro video, a photo check, a symptom check, an offline reload; fails on console errors, failed loads or CSP violations |
+| `npm run e2e` | Playwright journeys (`e2e/`) on desktop and a Pixel 7 profile against the production build: the intro, accounts and the wrong-password wait, onboarding, records and weights, the care plan and snoozes, the symptom checker, the vet assistant, the breed explorer, the poster, a photo check, backup and restore, and offline use with the server stopped. Run `npx playwright install chromium` once first |
 
-CI runs on every push and pull request, with read-only permissions: type check, unit checks and `npm audit --omit=dev --audit-level=high`, the evals (failing below 100% red-flag recall), and a build for the GitHub Pages sub-path with the size budget, uploaded as an artifact and smoke-tested in headless Chrome. Dependabot proposes npm and Actions updates weekly, grouped, against `dev`.
+CI runs on every push and pull request, with read-only permissions: type check, unit checks and `npm audit --omit=dev --audit-level=high`, the evals (failing below 100% red-flag recall), and a build for the GitHub Pages sub-path with the size budget, uploaded as an artifact and smoke-tested in headless Chrome, and the Playwright journeys with a cached Chromium (the report is uploaded only when a test fails). Dependabot proposes npm and Actions updates weekly, grouped, against `dev`.
 
 The build is a static site. Any static host works as long as unknown paths fall back to `index.html` (the app uses real URLs like `/health-log`). How to publish it on GitHub Pages, what Pages can't do, rollback and the optional nginx container are in [docs/deploy.md](docs/deploy.md). Nothing is deployed automatically.
 
@@ -167,6 +250,8 @@ public/media/           welcome video and images
 public/sw.js            offline cache
 scripts/check.ts        unit checks (npm run check)
 scripts/eval_*.ts       triage and vet assistant evaluation (npm run eval)
+scripts/smoke.mjs       headless Chrome smoke test of the build (npm run smoke)
+e2e/                    Playwright journeys (npm run e2e)
 ml/eval/                labelled owner descriptions and questions
 ml/                     training, evaluation and export scripts (Python)
 docs/architecture.svg   architecture diagram
@@ -233,7 +318,7 @@ owners). Details and the caveats in [`ml/reports/triage_eval.md`](ml/reports/tri
 |---|---|---|
 | Red-flag recall, 92 emergency descriptions | 47.8% | **100%** (a held-back set scored 75% before its misses were fixed) |
 | Negation set, 41 descriptions ("not breathing" vs "not vomiting"): red-flag recall | 85.7% | **100%** |
-| Negation set: urgency accuracy / over-triage | 46.3% / 46.3% | **75.6% / 22.0%** |
+| Negation set: urgency accuracy / over-triage | 46.3% / 46.3% | **78.0% / 22.0%** (75.6% before the torn-nail rule) |
 | Urgency accuracy, 159 descriptions | 59.1% | **89.3%** |
 | Over-triage / under-triage | 6.3% / 34.6% | 6.3% / **4.4%** |
 | Vet assistant top-1 / top-3, 88 questions | 89.8% / 94.3% | **95.5% / 100%** |
@@ -279,25 +364,39 @@ writes its config and metrics to `ml/reports/runs/`.
 - The symptom text is LLM-generated.
 - Oxford-IIIT Pet's official split has 21 test/train near-duplicate pairs.
 
-## Privacy
+## Privacy details
 
 Everything stays in your browser: profiles, photos, records, labels. Nothing is uploaded. It is stored without encryption, so anyone with access to this browser's storage can read it, and a backup file can be read by anyone who has it. **Download backup** in Settings saves a copy, and **Delete all my data** wipes the account's records, photos and settings (and, if you tick the box, the photo checks saved for offline use). Pet photos you add are stored as small images in the same local database. The vet finder's map links open Google Maps or OpenStreetMap in a new tab, which sends your search (or location, if you choose "near me") to that site.
 
-## Media credits
+## Licences and credits
 
-| File (`public/media/`) | Source | Author | Licence |
+- **Code:** [MIT](LICENSE).
+- **Models** (`public/models/`), with full terms in [LICENSE-DATA.md](LICENSE-DATA.md) and provenance in
+  [ml/DATASETS.md](ml/DATASETS.md):
+  - breed recognition: trained on the Oxford-IIIT Pet dataset (Parkhi, Vedaldi, Zisserman and Jawahar, "Cats and
+    Dogs", CVPR 2012) with DINOv2 weights (Apache 2.0); the model files are shared under CC BY-SA 4.0;
+  - skin check: trained on the sanjayS059/Pet_disease dataset (card says MIT; mixed provenance, research and demo use)
+    with DINOv2 weights (Apache 2.0);
+  - symptom checker: trained on karenwky/pet-health-symptoms-dataset (MIT, text written by a language model).
+- **Breed notes** (`data/breeds.ts`): summarised for this app from breed-club and veterinary breed-health references
+  (AKC, The Kennel Club, CFA/TICA, UFAW genetic welfare pages). Typical ranges only.
+- **Care notes** (`data/vetKnowledge.ts`): written for this app from widely published veterinary owner guidance (AVMA,
+  WSAVA, ASPCA, RSPCA). The pet library profiles came with the original version of the app; their source isn't recorded.
+- **Fonts:** Bricolage Grotesque, Atkinson Hyperlegible Next and Plus Jakarta Sans, bundled through Fontsource (SIL Open
+  Font License).
+- **Photos and video** (`public/media/`):
+
+| File | Source | Author | Licence |
 |---|---|---|---|
-| `welcome.mp4`, `welcome-poster.jpg` | [Two poodles playing](https://commons.wikimedia.org/wiki/File:Two_poodles_playing.ogv) (Wikimedia Commons, originally on Flickr as "Theo 'n' Bruno at play!"). Re-encoded to H.264 at 1280 px with light denoising and no audio; the poster is a frame from the clip. | Living in Monrovia (A W) | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0) |
+| `welcome.mp4`, `welcome-poster.jpg` | [Two poodles playing](https://commons.wikimedia.org/wiki/File:Two_poodles_playing.ogv) (Wikimedia Commons, originally on Flickr as "Theo 'n' Bruno at play!"). Re-encoded to H.264 at 1280 px with light denoising and no audio; the poster is a frame from the clip. The modified video is shared under the same licence. | Living in Monrovia (A W) | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0) |
 | `collage-parrot.jpg` | [Ara ararauna portrait Rhodes](https://commons.wikimedia.org/wiki/File:Ara_ararauna_portrait_Rhodes.jpg) (Wikimedia Commons), resized to 1280 px | Jebulon | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
-| `collage-dog.jpg`, `collage-cat.jpg`, `collage-rabbit.jpg` | [Pexels](https://www.pexels.com/) photos 1108099, 45201 and 4001296, resized | Pexels contributors | [Pexels licence](https://www.pexels.com/license/) |
+| `collage-dog.jpg`, `collage-cat.jpg`, `collage-rabbit.jpg` | [Pexels](https://www.pexels.com/) photos 1108099, 45201 and 4001296, resized. Also used on the sign-in screen, onboarding and in the tests | Pexels contributors | [Pexels licence](https://www.pexels.com/license/) |
 
-The collage photos are also used on the sign-in screen and the species step of onboarding.
-
-The modified video is shared under the same CC BY-SA 2.0 licence as the original.
+The screenshots in `docs/screenshots/` are of this app with made-up sample pets.
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Please also read the [Code of Conduct](CODE_OF_CONDUCT.md), and report security issues as described in [SECURITY.md](SECURITY.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md) and the [changelog](CHANGELOG.md). Please also read the [Code of Conduct](CODE_OF_CONDUCT.md), and report security issues as described in [SECURITY.md](SECURITY.md).
 
 ## License
 
