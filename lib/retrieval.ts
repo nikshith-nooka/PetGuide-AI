@@ -31,7 +31,6 @@ const SYNONYMS: Record<string, string> = {
   desex: 'neuter', fixed: 'neuter',
 };
 const SYN = new Map(Object.entries(SYNONYMS).map(([k, v]) => [stem(k), terms(v)]));
-const SPECIES_WORDS = new Set(['dog', 'dogs', 'cat', 'cats'].map(stem));
 
 const K1 = 1.5;
 const B = 0.75;
@@ -43,7 +42,7 @@ for (const t of docTerms) for (const w of new Set(t)) df.set(w, (df.get(w) ?? 0)
 const idf = (w: string) => Math.log(1 + (docTerms.length - (df.get(w) ?? 0) + 0.5) / ((df.get(w) ?? 0) + 0.5));
 
 // Which animal a note is about, from its title: 'dog', 'cat', 'other' (rabbits, birds...) or undefined (any pet).
-const docSpecies = VET_KNOWLEDGE.map(d =>
+export const docSpecies = VET_KNOWLEDGE.map(d =>
   /\b(dogs?|pupp(y|ies)|heartworm|leash|house training|crate)\b/i.test(d.topic) ? 'dog'
     : /\b(cats?|kittens?|litter|scratching)\b/i.test(d.topic) ? 'cat'
       : /rabbit|bird|small mammal|fish|reptile/i.test(d.topic) ? 'other' : undefined);
