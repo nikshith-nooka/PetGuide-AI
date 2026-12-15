@@ -40,6 +40,9 @@ export const TABS: { label: 'Home' | 'Records' | 'Health' | 'Care'; view: View; 
   { label: 'Health', view: 'checker', covers: ['checker', 'wound_scanner', 'chatbot'] },
   { label: 'Care', view: 'nutrition', covers: ['nutrition', 'grooming', 'guides', 'breeds', 'library', 'lost_found'] },
 ];
+/** sessionStorage key: a question another screen hands to the vet assistant to ask when it opens. */
+export const ASK_KEY = 'petguide.ask';
+
 export const tabOf = (v: View) => TABS.find(t => t.covers.includes(v))?.label ?? 'More';
 
 export const viewFromPath = (path: string): View | null => {
