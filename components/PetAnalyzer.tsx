@@ -5,6 +5,8 @@ import { PetAnalysisDetails, Prediction } from '../types';
 import { petProfile } from '../lib/offline';
 import { UploadIcon, CameraIcon, CloseIcon, RefreshIcon } from './icons/ActionIcons';
 import { classifyImage, loadModel } from '../lib/imageModel';
+import { ModelNotice } from './Offline';
+import { isSaved } from '../lib/modelCache';
 import { toDataUrl } from '../lib/photo';
 import { addFeedback } from '../lib/store';
 import { breedById } from '../data/breeds';
@@ -114,7 +116,7 @@ export const PetAnalyzer: React.FC<PetAnalyzerProps> = ({ onAnalysisComplete, on
       setResult(await classifyImage(breedModel.task, imageFile, setProgress));
     } catch (err) {
       console.error('Breed model failed:', err);
-      setError('The breed model couldn\'t read this photo. Try another one, or choose the breed from the list.');
+      setError(await isSaved(breedModel.task) ? 'PetGuide couldn\'t read this photo. Try another one, or choose the breed from the list.' : 'Breed recognition needs a one-time download, and PetGuide couldn\'t reach the internet. Choose the breed from the list for now.');
     } finally {
       setIsLoading(false);
       setProgress(null);
@@ -207,6 +209,7 @@ export const PetAnalyzer: React.FC<PetAnalyzerProps> = ({ onAnalysisComplete, on
               <div className="h-full bg-brand-500 transition-[width] duration-200" style={{ width: `${progress * 100}%` }} />
             </div>
           )}
+          <ModelNotice task={breedModel.task} progress={progress} />
           <BreedModelToggle model={breedModel} disabled={isLoading} />
           <Button tone="ghost" onClick={handleClear} disabled={isLoading} className="w-full">Use a different photo</Button>
         </div>
