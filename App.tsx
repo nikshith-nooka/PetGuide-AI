@@ -27,6 +27,8 @@ const Settings = named(() => import('./components/Settings'), 'Settings');
 const Notifications = named(() => import('./components/Notifications'), 'Notifications');
 const CarePlanScreen = named(() => import('./components/CarePlan'), 'CarePlanScreen');
 const WoundScanner = named(() => import('./components/WoundScanner'), 'WoundScanner');
+const BreedExplorer = named(() => import('./components/BreedExplorer'), 'BreedExplorer');
+const CareGuides = named(() => import('./components/CareGuides'), 'CareGuides');
 const DataAndModel = named(() => import('./components/DataAndModel'), 'DataAndModel');
 const Onboarding = named(() => import('./components/Onboarding'), 'Onboarding');
 
@@ -196,6 +198,8 @@ const PetApp: React.FC<{ account: AccountRec | null; onLogout: () => void; onAcc
     if (view === 'pet_profile') return <PetProfile pet={pet} pets={pets ?? []} now={now} navigate={(v: View) => navigate(v, { hasPet: true })} onSelectPet={selectPet} />;
     if (view === 'settings') return <Settings account={account} onLogout={onLogout} onAccountChange={onAccountChange} navigate={navigate} />;
     if (view === 'notifications') return <Notifications alerts={alerts} upcoming={upcoming} now={now} pets={pets ?? []} onResolve={resolveAlert} onSnooze={snoozeAlert} navigate={navigate} />;
+    if (view === 'breeds') return <BreedExplorer pet={pet} onBack={toDashboard} />;
+    if (view === 'guides') return <CareGuides pet={pet} now={now} onOpen={v => navigate(v)} onBack={toDashboard} />;
     if (!pet) return null; // the guard is moving us to onboarding
 
     switch (view) {
