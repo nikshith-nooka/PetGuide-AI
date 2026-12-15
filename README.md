@@ -388,7 +388,7 @@ Everything stays in your browser: profiles, photos, records, labels. Nothing is 
 
 | File | Source | Author | Licence |
 |---|---|---|---|
-| `welcome.mp4`, `welcome-poster.jpg` | [Two poodles playing](https://commons.wikimedia.org/wiki/File:Two_poodles_playing.ogv) (Wikimedia Commons, originally on Flickr as "Theo 'n' Bruno at play!"). Re-encoded to H.264 at 1280 px with light denoising and no audio; the poster is a frame from the clip. The modified video is shared under the same licence. | Living in Monrovia (A W) | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0) |
+| `welcome.mp4`, `welcome-poster.jpg` | [Puppy Dogs on Grass](https://www.pexels.com/video/puppy-dogs-on-grass-11534028/) (Pexels, 4K original). First 16 seconds, re-encoded to H.264 at 2560×1440 with no audio; the poster is its first frame. | Pexels contributor | [Pexels License](https://www.pexels.com/license/) |
 | `collage-parrot.jpg` | [Ara ararauna portrait Rhodes](https://commons.wikimedia.org/wiki/File:Ara_ararauna_portrait_Rhodes.jpg) (Wikimedia Commons), resized to 1280 px | Jebulon | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | `collage-dog.jpg`, `collage-cat.jpg`, `collage-rabbit.jpg` | [Pexels](https://www.pexels.com/) photos 1108099, 45201 and 4001296, resized. Also used on the sign-in screen, onboarding and in the tests | Pexels contributors | [Pexels licence](https://www.pexels.com/license/) |
 
