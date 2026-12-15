@@ -98,17 +98,17 @@ export async function loadSymptomModel(base = '/'): Promise<SymptomModel> {
   throw new Error('No symptom model found');
 }
 
-// ponytail: keyword rules, no negation handling ("not bleeding" still matches "bleeding" rules).
-// Over-triaging is the safe failure mode here; a proper fix is a trained urgency model.
+// ponytail: keyword rules; a proper fix is a trained urgency model. Over-triaging is the safe failure mode.
+// Negation is handled narrowly (see NEGATED below), so a missed negation over-triages, never under-triages.
 // Every pattern from the first version is kept; later additions only widen what counts as an emergency
 // (measured on ml/eval/triage_cases.json by scripts/eval_triage.ts).
 const RED_FLAGS: [string, RegExp][] = [
-  ['Breathing difficulty', /\b(can'?t|cannot|not|trouble|difficult\w*|struggl\w*|labou?red|hard time|problems?|barely)\s+(\w+\s+)?breath|gasping|chok(e|es|ing)\b|blue (gums|tongue)|(pale|white|grey|gray|purple) gums|gums (are |look |looked |have gone |went |turned )?(\w+ )?(blue|pale|white|grey|gray|purple)|breath\w* (is |sounds? )?labou?red|neck (stretched|extended) out|can'?t catch (his|her|its|their|a) breath|wheez\w* (badly|heavily|a lot)|breath\w* with (his|her|its|their|the) mouth open|open[- ]mouth\w* breath|sides (are )?heaving|breath\w* (very )?(fast|hard|rapid\w*)( and (fast|hard))? (while|when|at) rest|breath\w* (sounds? )?(strange\w*|odd\w*|noisy|noisily|weird\w*)|pink froth|(throat|face|muzzle|tongue) (\w+ )?swell\w*.{0,40}(breath|gasp)|(cat|kitten).{0,40}panting|panting like a dog/],
+  ['Breathing difficulty', /\b(can'?t|cannot|not|(is|was|does|did|has|have|are)n'?t|trouble|difficult\w*|struggl\w*|labou?red|hard time|problems?|barely)\s+(\w+\s+)?breath|gasping|chok(e|es|ing)\b|blue (gums|tongue)|(pale|white|grey|gray|purple) gums|gums (are |look |looked |have gone |went |turned )?(\w+ )?(blue|pale|white|grey|gray|purple)|breath\w* (is |sounds? )?labou?red|neck (stretched|extended) out|can'?t catch (his|her|its|their|a) breath|wheez\w* (badly|heavily|a lot)|breath\w* with (his|her|its|their|the) mouth open|open[- ]mouth\w* breath|sides (are )?heaving|breath\w* (very )?(fast|hard|rapid\w*)( and (fast|hard))? (while|when|at) rest|breath\w* (sounds? )?(strange\w*|odd\w*|noisy|noisily|weird\w*)|pink froth|(throat|face|muzzle|tongue) (\w+ )?swell\w*.{0,40}(breath|gasp)|(cat|kitten).{0,40}panting|panting like a dog/],
   ['Seizure', /seiz|convuls|fitting\b|\b(had|having|has) (a )?fits?\b|jerking|foaming at the mouth|paddling/],
   ['Possible toxin ingestion', /\b(ate|eaten|eat\w*|swallow\w*|ingest\w*|lick\w*|got into|chew\w*|drank|drink\w*|scoff\w*|nibbl\w*|munch\w*|gobbl\w*)\b.{0,40}\b(chocolate|xylitol|sugar[- ]?free|grapes?|raisins?|sultanas?|macadamia|antifreeze|rat (poison|bait)|bait|rodenticide|poison\w*|ibuprofen|paracetamol|acetaminophen|tylenol|advil|aspirin|lil(y|ies)|onions?|garlic|medications?|medicines?|pills?|tablets?|bleach|insecticide|slug (bait|pellets)|cannabis|marijuana|weed|edibles|drain cleaner|cleaning products?|detergent|caustic|batter(y|ies)|essential oils?|tea tree)|\bpoison|rat bait|rodenticide|slug (bait|pellets)|antifreeze|permethrin|dog (flea|tick) (drops|treatment|spot[- ]on|product)\w*.{0,20}\bcat/],
   ['Possible bloat (GDV)', /\bbloat|swollen (belly|abdomen|stomach|tummy)|(belly|abdomen|stomach|tummy) (is |looks |got )?(\w+ )?(swollen|tight|hard|distended|bigger|blew up|blown up)|distended|retch\w* (but|without|with nothing)|dry heav|trying to (vomit|throw up|be sick) but/],
   ['Heavy bleeding', /(heavy|severe|profuse\w*|lots of|a lot of|uncontrolled)\s+bleed|bleed\w* (heavily|profusely|a lot|won'?t stop|wont stop|non ?stop)|won'?t stop bleeding|blood (everywhere|pouring|spurting|gushing)|blood (is |keeps )?(pouring|spurting|gushing)|bleed\w* .{0,20}even with pressure/],
-  ['Collapse / unresponsive', /collaps|unconscious|unresponsive|passed out|faint(ed|ing)|can'?t (stand|get up)|unable to (stand|get up)|couldn'?t get up|won'?t respond|not respond\w*|(went|gone|goes) limp/],
+  ['Collapse / unresponsive', /collaps|unconscious|unresponsive|passed out|faint(ed|ing)|can'?t (stand|get up)|unable to (stand|get up)|couldn'?t get up|won'?t respond|not respond\w*|(is|was|does|did|has)n'?t (\w+ )?respond\w*|(went|gone|goes) limp/],
   ['Unable to urinate', /\b(can'?t|cannot|unable to|not able to|straining to|trying to)\s+(pee|urinate|wee)|no urine|not (peeing|urinating)|straining in (the )?litter|litter (box|tray).{0,60}(strain\w*|nothing comes out|few drops)|strain\w*.{0,40}nothing comes out|only (a )?few drops of (pee|urine|wee)/],
   ['Major trauma', /hit by (a )?(car|vehicle|truck|van|bus|motorbike|motorcycle|lorry)|(car|vehicle|truck|van|bus|motorbike|lorry) (hit|struck|ran over)|(run|ran) over|fell (from|off|out of) .{0,25}(balcony|window|roof|height|floor)|attacked by|puncture wounds?/],
   ['Heatstroke', /heat ?stroke|overheat|(left|locked|shut) in (a|the) (hot )?car|hot car|very hot.{0,30}(stumbl|wobbl|collaps|vomit)|(stumbl|wobbl|collaps|vomit)\w*.{0,40}very hot/],
@@ -133,10 +133,30 @@ const YELLOW_FLAGS: [string, RegExp][] = [
   ['Fever', /fever|hot to the touch/],
 ];
 
-export function findRedFlags(text: string): string[] {
-  const t = text.toLowerCase();
-  return RED_FLAGS.filter(([, re]) => re.test(t)).map(([name]) => name);
+// A warning sign the owner rules out in so many words ("not bleeding heavily", "hasn't had a seizure", "no signs of
+// bloat") doesn't count. Only a negation word straight before the match, with at most three filler words between,
+// rules it out. Anything less certain still escalates: "not sure if he ate chocolate", "no longer bleeding heavily",
+// "isn't eating and can't stand", and negations that are part of the sign itself ("not breathing", "can't pee").
+const NEGATED = /\b(no|not|never|without|(is|was|has|have|had|did|does|do|are|were)n'?t)\s+((a|an|any|the|is|was|are|been|be|has|have|had|having|signs?|of|obvious|visible|his|her|its|their|really|actually)\s+){0,3}$/;
+
+/** Each red flag found, and the ones the owner explicitly ruled out (matched, but every match negated). */
+export function checkRedFlags(text: string): { flags: string[]; ruledOut: string[] } {
+  const t = text.toLowerCase().replace(/[\u2018\u2019]/g, "'");
+  const flags: string[] = [], ruledOut: string[] = [];
+  for (const [name, re] of RED_FLAGS) {
+    const g = new RegExp(re.source, 'g');
+    let seen = false, kept = false;
+    for (let m = g.exec(t); m && !kept; m = g.exec(t)) {
+      seen = true;
+      if (!NEGATED.test(t.slice(0, m.index))) kept = true;
+      else g.lastIndex = m.index + 1; // a later mention may not be negated ("didn't eat the chocolate, ate the raisins")
+    }
+    if (kept) flags.push(name); else if (seen) ruledOut.push(name);
+  }
+  return { flags, ruledOut };
 }
+
+export const findRedFlags = (text: string): string[] => checkRedFlags(text).flags;
 
 function findYellowFlags(text: string): string[] {
   const t = text.toLowerCase();
@@ -183,7 +203,7 @@ export function triage(model: SymptomModel, text: string, ctx: TriageContext = {
   const predictions = classify(model, text);
   const top = predictions[0];
   const confident = top.prob >= UNSURE_BELOW;
-  const red = findRedFlags(text);
+  const { flags: red, ruledOut } = checkRedFlags(text);
   const yellow = findYellowFlags(text);
   if ((ctx.lifeStage === 'young' || ctx.lifeStage === 'senior') && !yellow.includes(YOUNG_OR_OLD_TEXT)) yellow.push(`${YOUNG_OR_OLD_TEXT} (from the profile)`);
 
@@ -201,15 +221,17 @@ export function triage(model: SymptomModel, text: string, ctx: TriageContext = {
   // With a red flag, skip home-care tips (e.g. a food break) that could delay getting to a vet.
   if (red.length) recs.push('- Don\'t give food, medicines or home remedies and don\'t induce vomiting unless a vet tells you to.\n- Keep your pet calm and still while you travel (for heatstroke, cool with tepid water on the way).');
   else if (confident) recs.push(CARE[top.label].recs);
-  else recs.push('- The description doesn\'t clearly match the five problem areas this offline model knows, so err on the side of caution and ask a vet.\n- Note when it started, what changed, and whether it is getting worse.');
+  else recs.push('- The description doesn\'t clearly match the five problem areas PetGuide knows about, so err on the side of caution and ask a vet.\n- Note when it started, what changed, and whether it is getting worse.');
+  if (!red.length && ruledOut.length) recs.push(`You said there's no sign of: ${ruledOut.join(', ').toLowerCase()}. So this wasn't treated as an emergency. If that changes, or you're not sure, contact a vet or emergency clinic now.`);
 
   // When a warning sign raised the urgency, leave out the reassuring "most cases settle" background so nothing
   // reads as a reason to wait.
   const explanation = [
     confident && urgency === CARE[top.label].base ? CARE[top.label].why : '',
-    `How this was decided: an on-device text classifier trained on example descriptions of ${model.classes.length} problem areas (${model.classes.join(', ').toLowerCase()}) scored your description; top match ${top.label} at ${pct(top.prob)}.`,
+    `How PetGuide decided: it compared your description, on this device, with example descriptions of ${model.classes.length} common problem areas (${model.classes.join(', ').toLowerCase()}). Closest: ${top.label} (${pct(top.prob)} match).`,
     yellow.length ? `Warning signs noticed: ${yellow.join(', ')}.` : '',
-    red.length ? `Emergency rules triggered by: ${red.join(', ')}.` : '',
+    red.length ? `Emergency warning signs: ${red.join(', ')}.` : '',
+    !red.length && ruledOut.length ? `Ruled out by you: ${ruledOut.join(', ')}.` : '',
   ].filter(Boolean).join('\n\n');
 
   return {
