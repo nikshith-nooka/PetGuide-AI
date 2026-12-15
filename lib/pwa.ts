@@ -36,7 +36,7 @@ export function startPwa() {
   let updating = false;
   sw.addEventListener('controllerchange', () => { if (state.waiting && !updating) { updating = true; location.reload(); } });
   window.addEventListener('load', async () => {
-    const reg = await sw.register('/sw.js').catch(e => { console.warn('Service worker not registered', e); return undefined; });
+    const reg = await sw.register(`${import.meta.env.BASE_URL}sw.js`).catch(e => { console.warn('Service worker not registered', e); return undefined; });
     if (!reg) return;
     const offer = (w: ServiceWorker | null) => { if (w && sw.controller) { state.waiting = w; emit(); } };
     offer(reg.waiting);
