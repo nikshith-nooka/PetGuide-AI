@@ -1,7 +1,11 @@
 // `npm run check`: one runnable check for the non-trivial offline logic (plain node; fake-indexeddb stands in for the browser DB).
 import 'fake-indexeddb/auto';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import Dexie from 'dexie';
 import { charWbNgrams, classify, findRedFlags, tokenize, triage, type SymptomModel } from '../lib/symptomModel.ts';
 import { cupsText, nutritionPlan, rer } from '../lib/nutrition.ts';
 import { search } from '../lib/retrieval.ts';
@@ -482,6 +486,202 @@ await journey();
   assert.match(phoneOnly, /PLEASE call 555 0100/); assert.match(phoneOnly, /Markings: white chest/);
   assert.ok(!phoneOnly.includes('981000123') && !phoneOnly.includes('@'), 'microchip and email left off when not chosen');
   assert.match(lostPetPoster(rex, { lastSeen: 'x', email: 'jo@example.com', microchip: true }), /email jo@example\.com[\s\S]*|981000123/);
+}
+
+// --- V2.5 security and privacy: accounts, backups, XSS, photos, delete-all, service worker, no uploads
+const walk = (dir: string): string[] => readdirSync(new URL(`../${dir}`, import.meta.url), { withFileTypes: true })
+  .flatMap(e => (e.isDirectory() ? walk(`${dir}/${e.name}`) : /\.tsx?$/.test(e.name) ? [`${dir}/${e.name}`] : []));
+const APP_SOURCES = [...walk('lib'), ...walk('components'), 'App.tsx', 'index.tsx'].map(f => [f, readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')] as const);
+/** Everything this origin keeps: every IndexedDB database (all tables), plus the given storage maps. */
+async function dumpStorage(...maps: Map<string, string>[]): Promise<string> {
+  const out: Record<string, unknown> = {};
+  for (const { name } of await indexedDB.databases()) {
+    const d = new Dexie(name!); await d.open();
+    for (const t of d.tables) out[`${name}/${t.name}`] = await t.toArray();
+    d.close();
+  }
+  maps.forEach((m, i) => { out[`storage${i}`] = [...m]; });
+  return JSON.stringify(out);
+}
+const mapStorage = (m: Map<string, string>) => ({
+  getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k),
+  key: (i: number) => [...m.keys()][i] ?? null, get length() { return m.size; },
+});
+
+// triage carry-over: a torn nail is a vet visit even when the bleeding stopped; long nails stay home care
+{
+  const v2: SymptomModel = JSON.parse(readFileSync(new URL('../public/models/symptoms_v2.json', import.meta.url), 'utf8'));
+  assert.equal(triage(v2, 'he\'s not bleeding heavily, the torn nail stopped after I held pressure for five minutes').result.urgencyLevel, UrgencyLevel.VetVisitSoon);
+  assert.equal(triage(v2, 'her nails are long and click on the floor').result.urgencyLevel, UrgencyLevel.HomeCare);
+  assert.equal(triage(v2, 'torn nail is bleeding heavily and won\'t clot').result.urgencyLevel, UrgencyLevel.Emergency);
+}
+
+// accounts: a salt per account, constant-time compare, wrong-password backoff, and the password stored nowhere
+{
+  accounts.useAccountsDatabase(`acc-sec-${Date.now()}`);
+  const ls = new Map<string, string>(), ss = new Map<string, string>();
+  const pw = 'Tr0ub4dor&3 secret';
+  const a = await accounts.createAccount({ name: 'Ana', email: 'ana@example.com', password: pw });
+  const b = await accounts.createAccount({ name: 'Ben', email: 'ben@example.com', password: pw });
+  assert.notEqual(a.salt, b.salt, 'each account has its own salt');
+  assert.notEqual(a.hash, b.hash, 'same password, different hashes');
+  assert.equal(a.salt.length, 32); assert.equal(a.iterations, 210_000);
+  assert.ok(accounts.sameDigest('ab12', 'ab12') && !accounts.sameDigest('ab12', 'ab13') && !accounts.sameDigest('ab12', 'ab12ff'));
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 20].map(accounts.backoffSeconds), [0, 0, 0, 5, 10, 20, 900]);
+  const t0 = new Date(2026, 5, 15, 9, 0);
+  for (let i = 0; i < 3; i++) await assert.rejects(accounts.logIn('ana@example.com', 'wrong guess', t0), /don't match/);
+  await assert.rejects(accounts.logIn('ana@example.com', pw, t0), /Too many wrong passwords\. Try again in 5 seconds/, 'locked: even the right password waits');
+  const ok = await accounts.logIn('ana@example.com', pw, new Date(t0.getTime() + 6000));
+  assert.equal(ok.failedLogins, 0);
+  const reset = (await accounts.getAccount(a.id))!;
+  assert.ok(reset.failedLogins === 0 && reset.lockedUntil === undefined, 'a good login resets the count');
+  await assert.rejects(accounts.logIn('nobody@example.com', pw, t0), /don't match/, 'unknown email: same message');
+  // a pet in Ana's database, a session, then walk every database and both storages for the password
+  accounts.setSession(mapStorage(ls), a.id);
+  store.useDatabase(a.dbName);
+  await store.create('pets', { name: 'Pip', species: 'cat', breed: 'Siamese', allergies: [], conditions: [] });
+  const all = await dumpStorage(ls, ss);
+  assert.ok(all.includes('Pip') && all.includes(a.hash), 'the walk sees the accounts and the pets');
+  assert.ok(!all.includes(pw) && !all.includes(JSON.stringify(pw).slice(1, -1)), 'the password is stored nowhere');
+  assert.ok(!all.includes(Buffer.from(pw).toString('hex')) && !all.includes(Buffer.from(pw).toString('base64')), 'not even encoded');
+
+  // "Delete all my data": tables, settings, audit, petguide keys in both storages, and saved models when asked
+  ls.set('petguide.installDismissed', '1'); ls.set('petguide.theme', 'dark'); ls.set('other.app', 'x'); ss.set('petguide.ask', 'how do I trim nails');
+  const cacheStore = new Map<string, unknown>([['petguide-models', {}], ['petguide-shell-abc', {}]]);
+  (globalThis as { caches?: unknown }).caches = { delete: async (n: string) => cacheStore.delete(n) };
+  await store.setSetting('currentPetId', 'x');
+  await store.deleteAllData(mapStorage(ls), { session: mapStorage(ss), cacheNames: ['petguide-models'] });
+  delete (globalThis as { caches?: unknown }).caches;
+  const d = new Dexie(a.dbName); await d.open();
+  for (const t of d.tables) assert.equal(await t.count(), 0, `${t.name} is empty after delete-all`);
+  d.close();
+  assert.deepEqual([...ls.keys()].sort(), ['other.app', 'petguide.session', 'petguide.theme'], 'only sign-in, theme and other apps\' keys stay');
+  assert.equal(ss.size, 0);
+  assert.deepEqual([...cacheStore.keys()], ['petguide-shell-abc'], 'saved models removed; the app shell (no personal data) stays');
+  assert.ok(!(await dumpStorage(ls, ss)).includes('Pip'), 'no trace of the pet anywhere');
+  await accounts.deleteAccount(a.id); await accounts.deleteAccount(b.id);
+}
+
+// backups: strict shape, size caps, atomic. A bad file changes nothing; script-tag names restore as plain text.
+{
+  store.useDatabase(`restore-${Date.now()}`);
+  const keep = await store.create('pets', { name: 'Keeper', species: 'dog', breed: 'Pug', allergies: [], conditions: [] });
+  const ts = NOW.toISOString();
+  const pet = { id: 'p1', createdAt: ts, updatedAt: ts, name: '<script>alert(1)</script>', species: 'dog', breed: '<img src=x onerror=alert(1)>', allergies: [], conditions: [], notes: '"><svg onload=alert(1)>' };
+  const make = async (data: Record<string, unknown>, extra: Record<string, unknown> = {}) =>
+    ({ app: 'petguide', schemaVersion: 2, exportedAt: ts, checksum: await store.sha256(store.canonical(data)), data, ...extra });
+  const before = await dumpStorage();
+  const bad: [string, unknown, RegExp][] = [
+    ['not an object', 'petguide', /not a PetGuide backup/],
+    ['extra top-level key', await make({ pets: [pet] }, { evil: 1 }), /Unexpected field/],
+    ['unknown table', await make({ pets: [pet], users: [] }), /Unknown kind of record/],
+    ['table not a list', await make({ pets: { 0: pet } }), /not a list/],
+    ['unknown field', await make({ pets: [{ ...pet, isAdmin: true }] }), /unknown field "isAdmin"/],
+    ['__proto__ field', JSON.parse(`{"app":"petguide","schemaVersion":2,"exportedAt":"${ts}","checksum":"x","data":{"pets":[{"__proto__":{"polluted":true}}]}}`), /unknown field "__proto__"/],
+    ['wrong type', await make({ pets: [{ ...pet, neutered: 'yes' }] }), /neutered: must be true or false/],
+    ['nested object in text', await make({ pets: [{ ...pet, notes: { a: 1 } }] }), /notes: must be text/],
+    ['over-long text', await make({ pets: [{ ...pet, notes: 'x'.repeat(5000) }] }), /notes: must be text up to 2000/],
+    ['huge list', await make({ pets: [{ ...pet, allergies: Array(500).fill('a') }] }), /allergies: must be a short list/],
+    ['svg photo', await make({ pets: [{ ...pet, photo: 'data:image/svg+xml;base64,PHN2Zz4=' }] }), /photo: must be a small JPEG/],
+    ['script url photo', await make({ pets: [{ ...pet, photo: 'javascript:alert(1)' }] }), /photo: must be a small JPEG/],
+    ['oversized photo', await make({ pets: [{ ...pet, photo: `data:image/jpeg;base64,${'A'.repeat(400_000)}` }] }), /photo: must be a small JPEG/],
+    ['too many records', await make({ activity: Array.from({ length: 50_001 }, (_, i) => ({ id: `a${i}` })) }), /more than 50000 records/],
+    ['bad version', await make({ pets: [pet] }, { schemaVersion: '2' }), /schema version/],
+    ['tampered', { ...(await make({ pets: [pet] })), data: { pets: [{ ...pet, name: 'Changed' }] } }, /Checksum mismatch/],
+    ['valid pet, then a broken record in a later table', await make({ pets: [pet], carePrefs: [{ id: 'c', createdAt: ts, updatedAt: ts, petId: 'p1', itemId: 'x', decision: 'maybe' }] }), /Decision/],
+    ['orphan record', await make({ weights: [{ id: 'w', createdAt: ts, updatedAt: ts, petId: 'ghost', date: '2026-06-01', kg: 3 }] }), /isn't in the backup/],
+  ];
+  for (const [what, raw, why] of bad) {
+    const r = await store.importBackup(raw, { dryRun: false });
+    assert.ok(!r.ok && r.errors.some(e => why.test(e)), `${what}: ${r.errors.join(' | ')}`);
+  }
+  assert.equal(await dumpStorage(), before, 'no rejected file changed anything');
+  assert.equal(({} as Record<string, unknown>).polluted, undefined, 'no prototype pollution');
+  // the file-size cap is checked before parsing
+  assert.match((store.parseBackup('x'.repeat(store.MAX_BACKUP_BYTES + 1)) as { error: string }).error, /too large/);
+  assert.match((store.parseBackup('{not json') as { error: string }).error, /isn't a PetGuide backup/);
+  // script-tag names are just names: restored byte for byte, rendered by React and on the poster as text
+  const good = await store.importBackup(await make({ pets: [pet] }), { dryRun: false });
+  assert.ok(good.ok, good.errors.join());
+  const back = (await store.db.pets.get('p1'))!;
+  assert.equal(back.name, '<script>alert(1)</script>');
+  assert.ok(await store.db.pets.get(keep.id), 'restore merges; nothing else deleted');
+  const html = renderToStaticMarkup(createElement('p', null, back.name, ' ', back.breed, ' ', back.notes));
+  assert.ok(!html.includes('<script') && !html.includes('<img') && !html.includes('<svg') && html.includes('&lt;script&gt;'), html);
+  const poster = lostPetPoster(back as unknown as PetRec, { lastSeen: '<b>park</b>', phone: '555' });
+  assert.ok(poster.includes('<script>alert(1)</script> is a <img src=x onerror=alert(1)> dog.'), 'poster text is the literal text');
+  assert.ok(!renderToStaticMarkup(createElement('pre', null, poster)).includes('<script'), 'and renders escaped');
+  await store.deleteAllData();
+}
+
+// XSS review, as code: no HTML sinks, and every link built from typed text is a fixed prefix plus sanitised text
+{
+  for (const [f, src] of APP_SOURCES) {
+    assert.ok(!/dangerouslySetInnerHTML|\.innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function\(/.test(src), `${f}: HTML sink`);
+    for (const m of src.matchAll(/href=\{(`[^`]*`|[^}`]*)\}/g)) assert.ok(/^`tel:\$\{\w+\.phone\.replace\(\/\[\^\\d\+\]\/g, ''\)\}`$|^l\.uri$/.test(m[1]), `${f}: unexpected link ${m[1]}`);
+  }
+  const vets = readFileSync(new URL('../components/NearbyVetFinder.tsx', import.meta.url), 'utf8');
+  assert.ok(vets.includes('const q = encodeURIComponent(query);') && /uri: `https:\/\//.test(vets), 'map links: fixed https prefix, encoded search');
+  assert.ok(!/\.uri\s*=|uri: query|uri: `\$\{/.test(vets), 'no link starts with typed text');
+  const poster = readFileSync(new URL('../components/LostAndFound.tsx', import.meta.url), 'utf8');
+  assert.ok(poster.includes('g.fillText(') && !poster.includes('<foreignObject'), 'the poster image is drawn as canvas text');
+}
+
+// photos: type and size before decoding, a dimension cap after, and nothing in the app can upload anything
+{
+  const { photoProblem, decodePhoto, MAX_PHOTO_BYTES } = await import('../lib/photo.ts');
+  assert.equal(photoProblem({ type: 'image/jpeg', size: 1000 }), undefined);
+  assert.equal(photoProblem({ type: '', size: 1000, name: 'IMG_1.JPG' }), undefined, 'no type: the name decides');
+  for (const f of [{ type: 'image/svg+xml', size: 10 }, { type: 'text/html', size: 10 }, { type: '', size: 10, name: 'x.html' }]) assert.match(photoProblem(f)!, /isn't a photo/);
+  assert.match(photoProblem({ type: 'image/png', size: MAX_PHOTO_BYTES + 1 })!, /too large/);
+  assert.match(photoProblem({ type: 'image/png', size: 0 })!, /empty/);
+  let decoded = 0, closed = 0;
+  const g = globalThis as { createImageBitmap?: unknown };
+  g.createImageBitmap = async () => { decoded++; return { width: 20_000, height: 20_000, close: () => { closed++; } }; };
+  await assert.rejects(decodePhoto(new Blob(['<svg onload=alert(1)>'], { type: 'image/svg+xml' })), /isn't a photo/);
+  assert.equal(decoded, 0, 'a refused type is never decoded');
+  await assert.rejects(decodePhoto(new Blob(['x'], { type: 'image/png' })), /too large to open/);
+  assert.equal(closed, 1, 'an oversized bitmap is released');
+  delete g.createImageBitmap;
+  // network: the only requests in the app are GETs/HEADs for the model files on this origin (the CSP enforces it too)
+  for (const [f, src] of APP_SOURCES) {
+    assert.ok(!/XMLHttpRequest|sendBeacon|new WebSocket|new EventSource|navigator\.share\(\{[^}]*url/.test(src), `${f}: network API`);
+    for (const m of src.matchAll(/\bfetch\(([^,)]*)/g)) assert.ok(/models\/|^url$|^onnxUrl\(task$/.test(m[1]), `${f}: unexpected fetch(${m[1]})`);
+    assert.ok(!/fetch\([^;]*(method: '(POST|PUT|PATCH|DELETE)'|body:)/.test(src), `${f}: request with a body`);
+  }
+  const cfg = readFileSync(new URL('../vite.config.ts', import.meta.url), 'utf8');
+  for (const d of ["default-src 'self'", "connect-src 'self'", "object-src 'none'", "base-uri 'self'", "form-action 'self'"]) assert.ok(cfg.includes(d), `CSP has ${d}`);
+  assert.ok(!cfg.includes("'unsafe-inline'") && !cfg.includes("'unsafe-eval'"), 'CSP: no unsafe-inline or unsafe-eval');
+}
+
+// service worker: same-origin GETs only, model files never stored by it, old versions removed, saved models kept
+{
+  const src = readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8');
+  const on: Record<string, (e: unknown) => void> = {};
+  const cacheStore = new Map<string, Map<string, unknown>>([['petguide-shell-old', new Map()], ['petguide-models', new Map()], ['other', new Map()]]);
+  const open = async (n: string) => {
+    if (!cacheStore.has(n)) cacheStore.set(n, new Map());
+    const m = cacheStore.get(n)!;
+    return { addAll: async (u: string[]) => u.forEach(x => m.set(x, 1)), put: async (req: { url: string }, res: unknown) => void m.set(req.url, res) };
+  };
+  const fakeCaches = { open, keys: async () => [...cacheStore.keys()], delete: async (n: string) => cacheStore.delete(n), match: async () => undefined };
+  const fetched: string[] = [];
+  const res = { status: 200, type: 'basic', clone() { return this; }, headers: new Headers() };
+  const self = { __PRECACHE: ['/', '/assets/a.js'], __VERSION: 'v2', addEventListener: (t: string, f: (e: unknown) => void) => { on[t] = f; }, skipWaiting() {}, clients: { claim: async () => {} } };
+  runInNewContext(src, { self, caches: fakeCaches, location: { origin: 'https://pet.test' }, URL, Response, fetch: async (r: { url: string }) => { fetched.push(r.url); return res; } });
+  const wait = async (f: (e: unknown) => void, e: Record<string, unknown>) => { let p: unknown; f({ ...e, waitUntil: (x: unknown) => { p = x; } }); await p; };
+  await wait(on.install, {});
+  await wait(on.activate, {});
+  assert.deepEqual([...cacheStore.keys()].sort(), ['petguide-models', 'petguide-shell-v2'], 'old versions removed, saved models kept');
+  const req = (url: string, method = 'GET') => ({ url, method, mode: 'cors', headers: new Headers() });
+  const send = async (r: ReturnType<typeof req>) => { let p: Promise<unknown> | undefined; on.fetch({ request: r, respondWith: (x: Promise<unknown>) => { p = x; } }); if (p) await p; await new Promise(r => setTimeout(r, 0)); return !!p; };
+  assert.equal(await send(req('https://www.openstreetmap.org/search?query=vet')), false, 'cross-origin is not touched');
+  assert.equal(await send(req('https://pet.test/x', 'POST')), false, 'only GET');
+  assert.equal(await send(req('https://pet.test/models/skin.onnx')), true);
+  assert.equal(await send(req('https://pet.test/assets/b.js')), true);
+  const shell = cacheStore.get('petguide-shell-v2')!;
+  assert.ok(shell.has('https://pet.test/assets/b.js') && !shell.has('https://pet.test/models/skin.onnx'), 'static files kept, model files left to the page');
+  assert.ok(![...shell.keys()].some(k => !k.startsWith('/') && !k.startsWith('https://pet.test/')), 'nothing cross-origin cached');
 }
 
 // --- the intro (welcome video screen) is frozen: these files must not change. Update only on purpose.
