@@ -6,7 +6,7 @@ import { Shell, ShellSkeleton, PageSkeleton } from './components/Shell';
 import { useToast } from './components/ui';
 import { create, db, getSetting, migrateFromLocalStorage, setSetting, update, useDatabase } from './lib/db';
 import { computeAlerts, nextDue, upcomingReminders, type Alert } from './lib/alerts';
-import { PATHS, resolveView, viewFromPath, type View } from './lib/routes';
+import { resolveView, urlOf, viewFromPath, type View } from './lib/routes';
 import { GUEST, GUEST_DB, clearSession, getAccount, getSession, setSession, type AccountRec, type Session } from './lib/accounts';
 
 // Home is in the first download; every other screen is its own chunk, fetched on first visit. The screens that run the
@@ -67,8 +67,8 @@ const PetApp: React.FC<{ account: AccountRec | null; onLogout: () => void; onAcc
   const navigate = useCallback((to: View, opts: { replace?: boolean; hasPet?: boolean } = {}) => {
     if (opts.hasPet && !pet) expectingPet.current = true;
     const v = resolveView(to, opts.hasPet ?? !!pet);
-    if (PATHS[v] !== location.pathname) {
-      history[opts.replace ? 'replaceState' : 'pushState'](null, '', PATHS[v]);
+    if (urlOf(v) !== location.pathname) {
+      history[opts.replace ? 'replaceState' : 'pushState'](null, '', urlOf(v));
       window.scrollTo(0, 0);
     }
     setView(v);
@@ -80,8 +80,8 @@ const PetApp: React.FC<{ account: AccountRec | null; onLogout: () => void; onAcc
     if (pet) expectingPet.current = false;
     else if (expectingPet.current) return;
     const v = resolveView(view ?? viewFromPath(location.pathname), !!pet);
-    if (v !== view || PATHS[v] !== location.pathname) {
-      if (PATHS[v] !== location.pathname) history.replaceState(null, '', PATHS[v]);
+    if (v !== view || urlOf(v) !== location.pathname) {
+      if (urlOf(v) !== location.pathname) history.replaceState(null, '', urlOf(v));
       setView(v);
     }
   }, [loaded, pet, view]);
@@ -89,7 +89,7 @@ const PetApp: React.FC<{ account: AccountRec | null; onLogout: () => void; onAcc
   useEffect(() => {
     const onPop = () => {
       const v = resolveView(viewFromPath(location.pathname), !!pet);
-      if (PATHS[v] !== location.pathname) history.replaceState(null, '', PATHS[v]);
+      if (urlOf(v) !== location.pathname) history.replaceState(null, '', urlOf(v));
       setView(v);
     };
     window.addEventListener('popstate', onPop);
@@ -140,7 +140,7 @@ const PetApp: React.FC<{ account: AccountRec | null; onLogout: () => void; onAcc
       if (a.id.startsWith('wnone:')) continue; // a weigh-in nudge isn't worth interrupting for; it stays in the list
       toast({ title: a.title, detail: a.detail, tone: a.level === 'urgent' ? 'urgent' : a.level === 'warning' ? 'warning' : 'default' });
       if ('Notification' in window && Notification.permission === 'granted' && document.visibilityState !== 'visible') {
-        try { new Notification(a.title, { body: a.detail, tag: a.id, icon: '/icon.svg' }); } catch { /* some browsers only allow notifications from a service worker */ }
+        try { new Notification(a.title, { body: a.detail, tag: a.id, icon: `${import.meta.env.BASE_URL}icon.svg` }); } catch { /* some browsers only allow notifications from a service worker */ }
       }
     }
   }, [alerts, alertData, toast]);
@@ -247,7 +247,7 @@ const App: React.FC = () => {
   }, [session, version]);
 
   const signIn = (s: Session) => { setSession(localStorage, s); setSess(s); };
-  const logOut = () => { clearSession(localStorage); setSess(null); setStage('auth'); history.replaceState(null, '', '/'); };
+  const logOut = () => { clearSession(localStorage); setSess(null); setStage('auth'); history.replaceState(null, '', import.meta.env.BASE_URL); };
 
   if (!session) {
     return stage === 'intro'
