@@ -8,6 +8,7 @@ import { PawPrintIcon } from './icons/PawPrintIcon';
 import { StethoscopeIcon, ChatBubbleIcon, NutritionIcon, VetIcon, GroomingIcon, SearchIcon, FirstAidIcon, BookOpenIcon } from './icons/FeatureIcons';
 import { HomeIcon, BellIcon, ChartIcon, GridIcon, PlusIcon, ClipboardIcon, ClockIcon, UserIcon, CheckIcon, ChevronUpDownIcon, PhoneOutlineIcon, SettingsIcon, LogoutIcon, HeartIcon } from './icons/ShellIcons';
 import { CloseIcon } from './icons/ActionIcons';
+import { UpdatePrompt } from './Offline';
 
 export type ShellView = 'dashboard' | 'onboarding' | FeatureView;
 type Icon = React.ReactElement<{ className?: string }>;
@@ -125,11 +126,11 @@ const PetSwitcher: React.FC<{ pet: Pet; pets: Pet[]; onSelect: (id: string) => v
   const item = 'w-full flex items-center gap-3 px-3 min-h-[44px] rounded-xl text-left text-sm hover:bg-raised';
   return (
     <div className="relative" ref={ref}>
-      <button onClick={() => setOpen(o => !o)} aria-haspopup="menu" aria-expanded={open} aria-label={`Current pet: ${pet.name}. Switch pet`}
+      <button onClick={() => setOpen(o => !o)} aria-haspopup="menu" aria-expanded={open}
         className={`press flex items-center gap-3 text-left ${compact ? 'rounded-full pr-2' : 'w-full rounded-2xl bg-surface border border-slate-200 p-2.5 hover:border-slate-300'}`}>
-        <PetAvatar pet={pet} size={compact ? 'w-9 h-9 text-sm' : 'w-10 h-10 text-base'} />
+        <span aria-hidden="true"><PetAvatar pet={pet} size={compact ? 'w-9 h-9 text-sm' : 'w-10 h-10 text-base'} /></span>
         <span className="min-w-0 flex-1">
-          <span className="block font-semibold text-slate-900 truncate max-w-[10rem]">{pet.name}</span>
+          <span className="block font-semibold text-slate-900 truncate max-w-[10rem]">{pet.name}<span className="sr-only">, current pet. Switch pet</span></span>
           {!compact && <span className="block text-xs text-slate-500 truncate">{pet.breed}</span>}
         </span>
         <ChevronUpDownIcon className="w-4 h-4 text-slate-500" />
@@ -259,6 +260,7 @@ export const Shell: React.FC<ShellProps> = ({ view, pet, pets, onSelectPet, navi
       </header>
 
       <div className="lg:pl-72 pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-0">
+        <UpdatePrompt />
         {urgent.map(a => (
           <div key={a.id} role="alert" className="theme-light bg-red-700 text-white px-4 sm:px-8 py-3 flex flex-wrap items-center gap-3">
             <p className="flex-1 min-w-[14rem] text-sm"><strong className="font-bold">{a.title}.</strong> {a.detail}</p>
