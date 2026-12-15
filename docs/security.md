@@ -88,7 +88,9 @@ including oversized ones, a `__proto__` key and script-tag names):
 2. Only the fields a backup has (`app`, `schemaVersion`, `exportedAt`, `checksum`, `data`), a known schema
    version, and only known record kinds.
 3. At most 50,000 records. Every record may hold only the fields its kind has, each of the right type: text up to
-   2,000 characters (most fields have tighter limits in step 5), lists of up to 50 short texts, photos as above.
+   2,000 characters (most fields have tighter limits in step 5), except notes, a vet's address and a symptom
+   description kept with a corrected label, which take up to 20,000 (older versions never limited them; see *Data from
+   older versions* below); lists of up to 50 texts of up to 2,000 characters; photos as above.
 4. The SHA-256 checksum must match. This catches damage and edits made by hand. It is not a signature: anyone can
    recompute it, so it does not prove who made the file.
 5. Every record passes the same rules as a form in the app, and every record points at a pet that exists.
@@ -97,6 +99,29 @@ including oversized ones, a `__proto__` key and script-tag names):
 
 Names such as `<script>alert(1)</script>` are valid names: they restore exactly as typed and are shown as text.
 A restore adds and replaces records; it never deletes any.
+
+### Data from older versions
+
+The strict field list (V2.5) applies to every write, so it was checked against what earlier versions actually wrote:
+the released `main` (3ac60de, database schema 1) and the last V2.4 commit before the strict list (a71ab9e, schema 2
+with `carePrefs`, `activity`, `needs` and the every-3-months repeat). Their own `lib/db.ts` was run to produce a
+database and a backup, kept as `scripts/fixtures/legacy.json`, and `npm test` opens, reads, edits, exports and
+restores both (*tested*).
+
+- **What was found:** every field any version wrote is in the current list; nothing was renamed or removed, and the
+  schema 1 database upgrades to schema 2 on its own (Dexie adds the `carePrefs` table), so no migration is needed.
+  But no version before V2.5 limited the length of pet notes, vet-visit notes, a vet's address or the symptom
+  description saved with a corrected label. A pasted vet summary over 2,000 characters made V2.5 refuse to restore
+  that backup, refuse every edit of that record, and refuse to restore a backup it had just made itself.
+- **The fix:** those four fields take up to 20,000 characters, and list items up to 2,000. Everything else stays
+  strict: unknown fields, `__proto__`, wrong types, oversized text, `javascript:` and SVG photos are refused in a
+  backup made from that same legacy data (*tested*).
+- **Unknown fields** in a stored record (no version wrote any; only a record changed by hand could have one) never
+  block an edit: the edit leaves them out and the audit log names them, and backups leave them out too, so a backup
+  the app makes can always be restored. The app never read them. A *backup file* with an unknown field is still
+  refused, since no version writes one.
+- Pre-database data in `localStorage` (development builds before the first release) is still copied once by
+  `migrateFromLocalStorage`; its shapes (pet, history, feedback, saved vets) are all known fields.
 
 ### A malicious photo
 
@@ -129,7 +154,8 @@ worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'
 - The one inline script sets the theme before the first paint; it is allowed by its hash, computed at build time.
 - `data:` and `blob:` images are pet photos and the poster; `data:` fonts are small fonts the build inlines.
 - A meta tag can't set `frame-ancestors`, so protection against being framed by another site depends on the host's
-  headers. So does HSTS.
+  headers. So does HSTS. The optional container sends `frame-ancestors 'none'`, `nosniff` and `no-referrer`; GitHub
+  Pages can't send custom headers ([docs/deploy.md](deploy.md)).
 
 ## What is not covered
 
