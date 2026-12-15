@@ -131,6 +131,8 @@ const YELLOW_FLAGS: [string, RegExp][] = [
   ['Limping or swelling', /limp|swell|swollen|lump/],
   [YOUNG_OR_OLD_TEXT, /\bpupp(y|ies)|kitten|senior|elderly|very old/],
   ['Fever', /fever|hot to the touch/],
+  // A torn or broken nail usually needs a vet to trim or treat it, even once the bleeding has stopped.
+  ['Torn or broken nail', /\b(torn|broken|ripped|split|cracked|snapped)\s+(\w+\s+)?(nail|claw|dewclaw)s?\b|\b(nail|claw|dewclaw)s?\s+(is |was |has |got )?(been )?(torn|broken|ripped|split|snapped)/],
 ];
 
 // A warning sign the owner rules out in so many words ("not bleeding heavily", "hasn't had a seizure", "no signs of
