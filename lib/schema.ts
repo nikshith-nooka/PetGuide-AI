@@ -64,26 +64,29 @@ export const PET_CHILDREN: TableName[] = ['weights', 'meals', 'medications', 'va
 
 // Every field each table may hold, and its kind. Anything else (an unknown key, a wrong type, an over-long string, a
 // photo that isn't a small JPEG, PNG or WebP) is refused before the per-table rules below run. Backups go through this.
-type Kind = 's' | 'n' | 'b' | 'list' | 'img' | 'obj';
+// 'long' is free text that no version before V2.5 limited (notes, an address, a symptom description kept as feedback):
+// real data from those versions holds pasted vet summaries well over 2,000 characters, so it gets a higher cap.
+type Kind = 's' | 'long' | 'n' | 'b' | 'list' | 'img' | 'obj';
 const B: Record<string, Kind> = { id: 's', createdAt: 's', updatedAt: 's' };
 const SCAN: Record<string, Kind> = { ...B, petId: 's', label: 's', confidence: 'n', urgency: 's', image: 'img' };
 export const FIELDS: Record<TableName, Record<string, Kind>> = {
-  pets: { ...B, name: 's', species: 's', breed: 's', lifespan: 's', birthDate: 's', sex: 's', neutered: 'b', photo: 'img', allergies: 'list', conditions: 'list', microchip: 's', notes: 's', activity: 's', needs: 'list' },
+  pets: { ...B, name: 's', species: 's', breed: 's', lifespan: 's', birthDate: 's', sex: 's', neutered: 'b', photo: 'img', allergies: 'list', conditions: 'list', microchip: 's', notes: 'long', activity: 's', needs: 'list' },
   weights: { ...B, petId: 's', date: 's', kg: 'n' },
   meals: { ...B, petId: 's', date: 's', food: 's', grams: 'n', kcal: 'n' },
   medications: { ...B, petId: 's', name: 's', dose: 's', times: 'list', everyNDays: 'n', start: 's', end: 's', lastGivenAt: 's' },
   vaccinations: { ...B, petId: 's', name: 's', date: 's', nextDue: 's' },
-  vetVisits: { ...B, petId: 's', date: 's', clinic: 's', reason: 's', notes: 's' },
+  vetVisits: { ...B, petId: 's', date: 's', clinic: 's', reason: 's', notes: 'long' },
   reminders: { ...B, petId: 's', title: 's', type: 's', dueAt: 's', repeat: 's', done: 'b' },
   symptomChecks: { ...B, petId: 's', input: 's', category: 's', confidence: 'n', urgency: 's', issues: 'list' },
   skinScans: SCAN, breedScans: SCAN,
-  feedback: { ...B, task: 's', label: 's', predicted: 's', confidence: 'n', correct: 'b', image: 'img', text: 's' },
-  vets: { ...B, name: 's', address: 's', phone: 's', petId: 's' },
+  feedback: { ...B, task: 's', label: 's', predicted: 's', confidence: 'n', correct: 'b', image: 'img', text: 'long' },
+  vets: { ...B, name: 's', address: 'long', phone: 's', petId: 's' },
   plans: { ...B, petId: 's', kcalPerDay: 'n', summary: 's', input: 'obj' },
   activity: { ...B, petId: 's', kind: 's', summary: 's' },
   carePrefs: { ...B, petId: 's', itemId: 's', decision: 's', reminderId: 's' },
 };
-export const MAX_TEXT = 2000; // longest free text (a symptom description)
+export const MAX_TEXT = 2000; // longest short text (a symptom description)
+export const MAX_LONG_TEXT = 20_000; // longest 'long' text (about 8 pages)
 export const MAX_IMAGE = 400_000; // characters in a stored photo (a downscaled JPEG data URL)
 const IMAGE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
 const isSmallValue = (x: unknown) => x === undefined || typeof x === 'boolean' || (typeof x === 'number' && Number.isFinite(x)) || (typeof x === 'string' && x.length <= 200);
@@ -99,13 +102,26 @@ export function shapeProblem(table: TableName, r: unknown): string | undefined {
     const bad = (why: string) => `${k}: ${why}`;
     if (!kind) return `unknown field "${k.slice(0, 40)}"`;
     if (kind === 's' && !(typeof v === 'string' && v.length <= MAX_TEXT)) return bad(`must be text up to ${MAX_TEXT} characters`);
+    if (kind === 'long' && !(typeof v === 'string' && v.length <= MAX_LONG_TEXT)) return bad(`must be text up to ${MAX_LONG_TEXT} characters`);
     if (kind === 'n' && !(typeof v === 'number' && Number.isFinite(v))) return bad('must be a number');
     if (kind === 'b' && typeof v !== 'boolean') return bad('must be true or false');
     if (kind === 'img' && !(typeof v === 'string' && v.length < MAX_IMAGE && IMAGE.test(v))) return bad('must be a small JPEG, PNG or WebP image');
-    if (kind === 'list' && !(Array.isArray(v) && v.length <= 50 && v.every(x => typeof x === 'string' && x.length <= 200))) return bad('must be a short list of short texts');
+    if (kind === 'list' && !(Array.isArray(v) && v.length <= 50 && v.every(x => typeof x === 'string' && x.length <= MAX_TEXT))) return bad(`must be a list of up to 50 texts of up to ${MAX_TEXT} characters`);
     if (kind === 'obj' && !(isPlain(v) && Object.keys(v).length <= 40 && Object.entries(v).every(([kk, x]) => kk.length <= 40 && isSmallValue(x)))) return bad('must be a small set of plain values');
   }
   return undefined;
+}
+
+/** A stored record with only the fields this version knows, and the names of the ones left out. Older versions never
+ *  wrote other fields (checked against every release, see docs/security.md), but a record changed by hand could have
+ *  them; the app never reads them, so an edit or a backup leaves them out instead of failing. Nulls count as absent. */
+export function knownFields<R extends object>(table: TableName, r: R): { rec: R; dropped: string[] } {
+  const rec = {} as Record<string, unknown>, dropped: string[] = [];
+  for (const [k, v] of Object.entries(r)) {
+    if (v === null || v === undefined) continue;
+    if (Object.hasOwn(FIELDS[table], k)) rec[k] = v; else dropped.push(k);
+  }
+  return { rec: rec as R, dropped };
 }
 
 export class ValidationError extends Error {
