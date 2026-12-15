@@ -32,6 +32,8 @@ export const NAV: NavGroup[] = [
   { name: 'Everyday care', items: [
     { view: 'nutrition', label: 'Nutrition', blurb: 'Daily calories and portions from weight and life stage.', icon: <NutritionIcon /> },
     { view: 'grooming', label: 'Grooming', blurb: 'Brushing, bathing, nails and ears for this coat type.', icon: <GroomingIcon /> },
+    { view: 'guides', label: 'Care guides', blurb: 'Every built-in care note by topic: feeding, parasites, behaviour, first aid.', icon: <ClipboardIcon /> },
+    { view: 'breeds', label: 'Breed explorer', blurb: 'Browse, filter and compare breeds, and find breeds like yours.', icon: <SearchIcon /> },
     { view: 'library', label: 'Pet library', blurb: 'Care profiles for 66 species and breeds.', icon: <BookOpenIcon /> },
     { view: 'lost_found', label: 'Lost and found', blurb: 'A printable lost-pet poster and a found-pet checklist.', icon: <SearchIcon /> },
   ] },
