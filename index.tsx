@@ -4,6 +4,7 @@ import ReactDOM from 'react-dom/client';
 import App from './App';
 import { ToastProvider } from './components/ui';
 import './index.css';
+import { startPwa } from './lib/pwa';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
@@ -19,7 +20,5 @@ root.render(
   </React.StrictMode>
 );
 
-// Offline cache for the app shell and models (production only, so dev always serves fresh files).
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(e => console.warn('Service worker not registered', e)));
-}
+// Offline app shell, the update prompt and the install card (the service worker registers in production only).
+startPwa();
