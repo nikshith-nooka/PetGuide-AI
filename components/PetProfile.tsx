@@ -7,12 +7,13 @@ import { useCareHistory, timeAgo } from './Dashboard';
 import { CarePlanList } from './CarePlan';
 import { PET_LIBRARY_DATA } from './pet-library-data';
 import {
-  create, update, remove, restore, deletePet, deleteAllData, exportBackup, importBackup, setSetting, db, logActivity,
+  create, update, remove, restore, deletePet, deleteAllData, exportBackup, importBackup, parseBackup, setSetting, db, logActivity, MAX_BACKUP_BYTES,
   type ImportPreview, type Snapshot,
 } from '../lib/db';
 import { ageOf, fieldProblems, fmtKg, kgDecimals, ValidationError, type PetRec, type Species } from '../lib/schema';
 import { weightTrend } from '../lib/alerts';
 import { toDataUrl } from '../lib/photo';
+import { MODEL_CACHE } from '../lib/modelCache';
 import { download } from '../lib/store';
 import { BREEDS } from '../data/breeds';
 import { Field, inputCls, Button, Card, Modal, ConfirmDialog, Skeleton, CountUp, EmptyState, useToast } from './ui';
@@ -66,7 +67,7 @@ const PetForm: React.FC<{ pet?: Pet; onSaved: (p: PetRec) => void; onCancel?: ()
 
   const pickPhoto = async (f?: File) => {
     if (!f) return;
-    try { set('photo', await toDataUrl(f, 320)); } catch { toast({ title: 'That file could not be read as an image', tone: 'warning' }); }
+    try { set('photo', await toDataUrl(f, 320)); } catch (e) { toast({ title: 'That photo couldn\'t be used', detail: (e as Error).message, tone: 'warning' }); }
   };
 
   const submit = async (e: React.FormEvent) => {
@@ -326,6 +327,7 @@ export const DataCard: React.FC<{ pet?: Pet | null }> = ({ pet }) => {
   const [preview, setPreview] = useState<{ raw: unknown; result: ImportPreview; name: string } | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [confirm, setConfirm] = useState(false);
+  const [alsoModels, setAlsoModels] = useState(false);
 
   const doExport = async () => {
     const b = await exportBackup();
@@ -335,9 +337,10 @@ export const DataCard: React.FC<{ pet?: Pet | null }> = ({ pet }) => {
   const pick = async (f?: File) => {
     if (!f) return;
     if (fileRef.current) fileRef.current.value = '';
-    let raw: unknown;
-    try { raw = JSON.parse(await f.text()); } catch { return toast({ title: 'That file isn\'t a PetGuide backup', detail: 'Choose the .json file you downloaded from Settings.', tone: 'warning' }); }
-    setPreview({ raw, result: await importBackup(raw), name: f.name });
+    // Size first, so a huge file is never read into memory; then strict checks in importBackup (nothing is written yet).
+    const parsed = f.size > MAX_BACKUP_BYTES ? { error: 'This file is too large to be a PetGuide backup' } : parseBackup(await f.text());
+    if ('error' in parsed) return toast({ title: parsed.error, detail: 'Choose the .json file you downloaded from Settings.', tone: 'warning' });
+    setPreview({ raw: parsed.raw, result: await importBackup(parsed.raw), name: f.name });
     setPreviewOpen(true);
   };
   const doImport = async () => {
@@ -353,8 +356,8 @@ export const DataCard: React.FC<{ pet?: Pet | null }> = ({ pet }) => {
       toast({ title: `Removed ${pet.name}`, action: { label: 'Undo', onClick: async () => { await restore(snap); await setSetting('currentPetId', pet.id); } } });
     } else {
       const b = await exportBackup();
-      await deleteAllData(localStorage);
-      toast({ title: 'All data deleted', action: { label: 'Undo', onClick: () => { importBackup(b, { dryRun: false }); } } });
+      await deleteAllData(localStorage, { session: sessionStorage, cacheNames: alsoModels ? [MODEL_CACHE] : [] });
+      toast({ title: 'All data deleted', detail: alsoModels ? 'Saved photo-check downloads were removed too.' : undefined, action: { label: 'Undo', onClick: () => { importBackup(b, { dryRun: false }); } } });
     }
   };
   const counts = Object.entries(preview?.result.counts ?? {}) as [string, { add: number; replace: number } | undefined][];
@@ -366,7 +369,15 @@ export const DataCard: React.FC<{ pet?: Pet | null }> = ({ pet }) => {
       confirmLabel={pet ? `Remove ${pet.name}` : 'Delete everything'}
       body={pet
         ? `This removes ${pet.name}'s profile and every weight, medicine, vaccination, visit, reminder, scan and plan that belongs to them. You can undo for a few seconds.`
-        : 'This removes every pet, record, care-plan choice, saved label and setting in this account. Download a backup first if you might want it back. You can undo for a few seconds.'} />
+        : (
+          <>
+            <p>This removes every pet, record, photo, care-plan choice, saved label and setting in this account from this browser. Download a backup first if you might want it back. You can undo for a few seconds.</p>
+            <label className="mt-4 flex items-start gap-3 cursor-pointer text-slate-700">
+              <input type="checkbox" name="also-models" checked={alsoModels} onChange={e => setAlsoModels(e.target.checked)} className="mt-0.5 w-5 h-5 accent-brand-600" />
+              <span>Also remove the photo checks saved for offline use. They hold no personal data and download again when you next use them.</span>
+            </label>
+          </>
+        )} />
   );
 
   if (pet) {
@@ -382,7 +393,7 @@ export const DataCard: React.FC<{ pet?: Pet | null }> = ({ pet }) => {
 
   return (
     <div>
-      <p className="text-sm text-slate-600">Everything is stored only in this browser. Download a backup to keep it safe or move it to another device.</p>
+      <p className="text-sm text-slate-600">Everything is stored only in this browser, and it isn't encrypted. Download a backup to keep it safe or move it to another device. The backup file can be read by anyone who has it, so keep it somewhere private.</p>
       <div className="mt-4 flex flex-wrap gap-2">
         <Button tone="secondary" onClick={doExport}><DownloadIcon className="w-5 h-5" />Download backup</Button>
         <Button tone="secondary" onClick={() => fileRef.current?.click()}><UploadIcon className="w-5 h-5" />Restore from backup</Button>
