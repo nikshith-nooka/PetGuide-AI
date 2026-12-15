@@ -31,3 +31,5 @@ const brief = (s: ReturnType<typeof score>) => `n=${s.n} red-flag recall ${s.red
 console.log(`all:     ${brief(out.all)}\ndev:     ${brief(out.dev)}\ntest:    ${brief(out.test)}\nholdout: ${brief(out.holdout)}\nnegation: ${brief(out.negation)}`);
 for (const k of ['all', 'negation'] as const) if (out[k].missed_red_flags.length) console.log(`missed (${k}):\n  ` + out[k].missed_red_flags.join('\n  '));
 if (process.argv[2]) writeFileSync(process.argv[2], JSON.stringify(out, null, 1) + '\n');
+// CI runs this: a missed emergency is a failure, whatever the other scores.
+if (out.all.red_flag_recall < 1) { console.error('Red-flag recall is below 100%'); process.exit(1); }
