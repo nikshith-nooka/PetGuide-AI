@@ -114,9 +114,8 @@ export function carePlan(pet: PetRec, f: PlanFacts, prefs: CarePrefRec[], now = 
       why: young ? `Because ${who}, deworming is usually monthly until 6 months old. Ask your vet for the right product and dose.`
         : `Because ${who}, deworming is typically every 3 months, or as your vet advises from stool tests.`,
       source: noteQuote('Worms and deworming', young ? 'every 2 weeks early on' : 'Adults are typically dewormed'),
-      // ponytail: reminders repeat daily/weekly/monthly only, so the adult 3-monthly dose is a one-off; add a quarterly repeat if owners ask
       reminder: young ? { title: `Deworming for ${n}`, type: 'medication', repeat: 'monthly', dueAt: at(now, 1) }
-        : { title: `Deworming for ${n} (every 3 months)`, type: 'medication', repeat: 'none', dueAt: at(now, 7) } });
+        : { title: `Deworming for ${n}`, type: 'medication', repeat: 'quarterly', dueAt: at(now, 7) } });
   }
 
   // ---- dental
