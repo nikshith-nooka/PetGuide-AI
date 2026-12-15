@@ -8,6 +8,7 @@
 //   first use or from Settings, and can remove them (lib/imageModel.ts). This worker only serves what is there.
 const PRECACHE = self.__PRECACHE || [];
 const VERSION = self.__VERSION || 'dev';
+const BASE = self.__BASE || '/'; // where the site lives, e.g. '/PetGuide-AI/' on GitHub Pages
 const SHELL = `petguide-shell-${VERSION}`;
 const MODELS = 'petguide-models';
 
@@ -45,7 +46,7 @@ self.addEventListener('fetch', e => {
 
   // Every route is the same index.html: serve the cached shell, the network only if it is missing.
   if (req.mode === 'navigate') {
-    e.respondWith(caches.match('/', { cacheName: SHELL }).then(hit => hit || fetch(req)));
+    e.respondWith(caches.match(BASE, { cacheName: SHELL }).then(hit => hit || fetch(req)));
     return;
   }
 
