@@ -37,7 +37,8 @@ The app never diagnoses. Every health screen says it is general information, and
 
 ### Accounts and onboarding
 
-- Accounts live in a separate local database (`petguide-accounts`). Passwords are hashed with PBKDF2-SHA256 (210,000 iterations) and a random salt; nothing leaves the device. An account protects nothing from someone who has the device: it keeps several people's pets apart in one browser.
+- Accounts live in a separate local database (`petguide-accounts`). Passwords are hashed with PBKDF2-SHA256 (210,000 iterations) and a random salt per account, compared in constant time, and after 3 wrong passwords each try waits longer (5 seconds, doubling up to 15 minutes). Nothing leaves the device.
+- **Accounts are local and the data is not encrypted.** An account keeps several people's pets apart inside the app; anyone who can open the browser's storage can still read them. See [docs/security.md](docs/security.md).
 - Each account gets its own database, so logging out and back in shows exactly that person's pets. Continuing without an account uses a guest database; when you then create an account, you can bring the guest pets into it.
 - What you enter in onboarding is used: life stage and activity set the nutrition defaults, care needs and breed pick the care recommendations, age adds a warning sign in the symptom checker for very young and old pets (`lib/personalize.ts`, tested in `scripts/check.ts`).
 
@@ -83,7 +84,7 @@ No environment variables are needed to run the app. The trained models are commi
 |---|---|
 | `npm run dev` | Development server with hot reload |
 | `npm run lint` | Type-check (`tsc --noEmit`) |
-| `npm test` | Unit checks (same as `npm run check`): symptom model, every emergency description in the triage set, nutrition maths, retrieval, validation, alert rules, notification groups, weight rules, the care plan and its citations, routes, onboarding, personalisation, accounts, a two-pet journey with logout and login, database CRUD, cascade delete and undo, migration, backup checksum, and the intro guard |
+| `npm test` | Unit checks (same as `npm run check`): symptom model, every emergency description in the triage set, nutrition maths, retrieval, validation, alert rules, notification groups, weight rules, the care plan and its citations, routes, onboarding, personalisation, accounts, a two-pet journey with logout and login, database CRUD, cascade delete and undo, migration, backup checksum, the security checks (password stored nowhere, wrong-password wait, 18 malicious backup files, script-tag names, no HTML sinks, photo checks, no uploads, delete-all leaves no trace, the service worker), and the intro guard |
 | `npm run eval` | Scores the symptom checker and the vet assistant on their labelled sets (`ml/eval/`) |
 | `npm run build` | Production build in `dist/` |
 | `npm run preview` | Serve the production build (the service worker and the Content Security Policy only apply here, not in dev) |
@@ -94,7 +95,7 @@ The build is a static site. Any static host works as long as unknown paths fall 
 
 ## Offline and install
 
-After the first visit everything works without internet except map links. `public/sw.js` is the service worker; a small plugin in `vite.config.ts` writes the list of files to precache into it at build time (the app shell, every hashed script and style, the fonts, the intro video and poster, and the model descriptions): 53 files, 10.3 MB. A new build gets a new cache name, the page shows "A new version of PetGuide is ready" with an Update button, and old caches are removed. vite-plugin-pwa was not used: the existing worker plus about 40 lines of build plugin does the same job without a new dependency.
+After the first visit everything works without internet except map links. `public/sw.js` is the service worker; a small plugin in `vite.config.ts` writes the list of files to precache into it at build time (the app shell, every hashed script and style, the fonts, the app icons, the intro video and poster, and the model descriptions): 57 files, 10.3 MB. A new build gets a new cache name, the page shows "A new version of PetGuide is ready" with an Update button, and old caches are removed. vite-plugin-pwa was not used: the existing worker plus about 40 lines of build plugin does the same job without a new dependency.
 
 The photo checks are too big to precache, so they are saved the first time they're used, with progress and size shown: breed recognition 23 MB, skin check 56 MB, high-accuracy breeds 57 MB, plus the 15 MB image engine they share. *Settings, Offline and storage* downloads or removes each one and shows the space used. Offline and not saved, a photo check says plainly that it needs a one-time download. An install card appears on home and in Settings when the browser offers installation.
 
@@ -112,6 +113,8 @@ worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'
 - The one inline script (it sets the theme before first paint to avoid a flash) is allowed by its hash, computed at build time.
 - `data:` and `blob:` images are pet photos and the saved poster; `data:` fonts are small fonts the build inlines.
 - Nothing is loaded from another origin. A walk through every screen, plus a photo check, recorded no violations.
+
+The full threat model (what is stored where, what leaves the device, attackers and mitigations) is in [docs/security.md](docs/security.md).
 
 ## Architecture
 
@@ -146,7 +149,7 @@ All records live in one IndexedDB database. Everything goes through `lib/db.ts`,
 - **Referential integrity.** A record can't point at a pet that doesn't exist. Deleting a pet also deletes everything that belongs to it, and the delete can be undone.
 - **Audit log.** An append-only `audit` table records every create, update, delete, import and migration.
 - **Versioned schema.** The schema is versioned with Dexie (now `version(2)`, which added `carePrefs`). Changes add a new version; old versions are never edited. Backups from version 1 still restore.
-- **Backups.** A backup is a JSON file with the schema version and a SHA-256 checksum over canonical (sorted-key) JSON. On restore the app checks the format, version and checksum, then every row and every pet reference. It shows a dry-run preview of what would be added or replaced before writing anything.
+- **Backups.** A backup is a JSON file with the schema version and a SHA-256 checksum over canonical (sorted-key) JSON. On restore the app refuses files over 50 MB or 50,000 records, any field or record kind a backup doesn't have, wrong types and over-long text, then checks the version and checksum, every row and every pet reference. It shows a dry-run preview of what would be added or replaced, then writes everything in one transaction or nothing. The checksum catches damage, not forgery: anyone can recompute it.
 - **Migration.** On first run, data from the earlier localStorage version is copied into the database once, then the old keys are removed.
 - **No made-up data.** The only exception is an optional, clearly labelled sample pet you can load from the empty profile screen.
 
@@ -276,7 +279,7 @@ writes its config and metrics to `ml/reports/runs/`.
 
 ## Privacy
 
-Everything stays in your browser: profiles, photos, records, labels. Nothing is uploaded. **Download backup** in Settings saves a copy, and **Delete all my data** wipes it all. Pet photos you add are stored as small images in the same local database. The vet finder's map links open Google Maps or OpenStreetMap in a new tab, which sends your search (or location, if you choose "near me") to that site.
+Everything stays in your browser: profiles, photos, records, labels. Nothing is uploaded. It is stored without encryption, so anyone with access to this browser's storage can read it, and a backup file can be read by anyone who has it. **Download backup** in Settings saves a copy, and **Delete all my data** wipes the account's records, photos and settings (and, if you tick the box, the photo checks saved for offline use). Pet photos you add are stored as small images in the same local database. The vet finder's map links open Google Maps or OpenStreetMap in a new tab, which sends your search (or location, if you choose "near me") to that site.
 
 ## Media credits
 
