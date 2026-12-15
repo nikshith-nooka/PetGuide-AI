@@ -20,15 +20,17 @@ A pet care app that runs entirely in your browser. Breed recognition, skin-photo
 | Health records | `/health-log` | Medications (with dose times), vaccinations, vet visits and meals |
 | Reminders | `/reminders` | One-off or repeating reminders, plus everything currently due |
 | Vets and appointments | `/vet-finder` | Upcoming vet appointments you enter, saved clinics, emergency steps and map-search links (the one part that needs internet) |
-| Symptom checker | `/symptom-checker` | Describe symptoms in your own words; a text classifier plus emergency keyword rules give an urgency level. The pet's age is taken into account |
+| Symptom checker | `/symptom-checker` | Describe symptoms in your own words; PetGuide matches them against hundreds of example descriptions and checks for emergency warning signs to give an urgency level. Saying a sign is absent ("not vomiting") is understood, but when in doubt it still escalates. The pet's age is taken into account |
 | Skin scanner | `/skin-scanner` | Photo check for common skin conditions with top-3 confidence; low-confidence results are labelled unsure |
 | Vet assistant | `/vet-assistant` | Searches a built-in set of care notes (diet, grooming, toxic foods, training), understands everyday words and ranks notes for the pet's species |
 | Nutrition | `/nutrition-planner` | Daily calories (RER x life-stage factor) and portions, prefilled from the profile |
 | Grooming | `/grooming-guides` | Step-by-step guides for the pet's coat type |
-| Lost and found | `/lost-and-found` | Printable poster prefilled with the pet's name, breed, photo and microchip |
+| Lost and found | `/lost-and-found` | Poster built from the profile (photo, name, breed, markings, last seen). You pick which contact details go on it; print it, save it as an image or share it. Nothing is sent anywhere |
+| Breed explorer | `/breeds` | 58 dog and cat breeds: search and filter by species, size, coat, energy and care needs, details with the sentence each fact comes from, compare up to 3, and breeds like yours. What the notes don't say shows as missing |
+| Care guides | `/care-guides` | The care notes by topic (nutrition, grooming, dental, parasites, vaccinations, behaviour, senior care, first aid) and species, each linked to related care-plan items and the vet assistant |
 | Pet library | `/pet-library` | Care profiles for 66 species and breeds |
 | Notifications | `/notifications` | Everything for all your pets, grouped into overdue, today and coming up, with mark done and snooze; then what changed recently |
-| Settings | `/settings` | Your name, light / dark / device theme, notification permission, backup and restore, log out, delete account |
+| Settings | `/settings` | Your name, light / dark / device theme, notification permission, offline downloads and storage, backup and restore, log out, delete account |
 | Data and models | `/data-and-model` | Test accuracy of each model and the labels you've corrected, exportable for retraining |
 
 The app never diagnoses. Every health screen says it is general information, and the symptom checker and skin scanner list the signs that mean "go to a vet now".
@@ -60,7 +62,9 @@ Alert rules are pure functions in `lib/alerts.ts`, tested with fixed dates. They
 - the same symptom category came up 3 or more times in 7 days
 - an Emergency result in the last 24 hours shows a red banner with the saved vet's phone number
 
-Alerts appear in the bell, as a toast, on the dashboard's Today card, in the notifications centre (overdue, today, coming up; snooze for an hour or until tomorrow, except emergencies) and, if you allow it, as a browser notification when the tab is in the background. **Notifications only fire while PetGuide is open in a tab.** There is no server, so nothing can wake the app when it's closed.
+Repeating reminders can be daily, weekly, monthly, every 3 months (adult deworming) or yearly.
+
+Alerts appear in the bell, as a toast, on the dashboard's Today card, in the notifications centre (overdue, today, coming up; snooze for an hour or until 9:00, labelled "Today 9:00" when it's after midnight and before 9, except emergencies) and, if you allow it, as a browser notification when the tab is in the background. **Notifications only fire while PetGuide is open in a tab.** There is no server, so nothing can wake the app when it's closed.
 
 ## Getting started
 
@@ -82,11 +86,32 @@ No environment variables are needed to run the app. The trained models are commi
 | `npm test` | Unit checks (same as `npm run check`): symptom model, every emergency description in the triage set, nutrition maths, retrieval, validation, alert rules, notification groups, weight rules, the care plan and its citations, routes, onboarding, personalisation, accounts, a two-pet journey with logout and login, database CRUD, cascade delete and undo, migration, backup checksum, and the intro guard |
 | `npm run eval` | Scores the symptom checker and the vet assistant on their labelled sets (`ml/eval/`) |
 | `npm run build` | Production build in `dist/` |
-| `npm run preview` | Serve the production build (the service worker only registers here, not in dev) |
+| `npm run preview` | Serve the production build (the service worker and the Content Security Policy only apply here, not in dev) |
 
 CI runs the type check, unit checks, build and `npm audit --omit=dev --audit-level=high` on every push and pull request, with read-only permissions.
 
 The build is a static site. Any static host works as long as unknown paths fall back to `index.html` (the app uses real URLs like `/health-log`).
+
+## Offline and install
+
+After the first visit everything works without internet except map links. `public/sw.js` is the service worker; a small plugin in `vite.config.ts` writes the list of files to precache into it at build time (the app shell, every hashed script and style, the fonts, the intro video and poster, and the model descriptions): 53 files, 10.3 MB. A new build gets a new cache name, the page shows "A new version of PetGuide is ready" with an Update button, and old caches are removed. vite-plugin-pwa was not used: the existing worker plus about 40 lines of build plugin does the same job without a new dependency.
+
+The photo checks are too big to precache, so they are saved the first time they're used, with progress and size shown: breed recognition 23 MB, skin check 56 MB, high-accuracy breeds 57 MB, plus the 15 MB image engine they share. *Settings, Offline and storage* downloads or removes each one and shows the space used. Offline and not saved, a photo check says plainly that it needs a one-time download. An install card appears on home and in Settings when the browser offers installation.
+
+### Content Security Policy
+
+The production build carries this policy as a meta tag (`vite.config.ts`):
+
+```
+default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-<theme script>'; style-src 'self';
+img-src 'self' data: blob:; media-src 'self'; font-src 'self' data:; connect-src 'self';
+worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'
+```
+
+- `wasm-unsafe-eval` lets the on-device image models compile WebAssembly; no JavaScript `eval`.
+- The one inline script (it sets the theme before first paint to avoid a flash) is allowed by its hash, computed at build time.
+- `data:` and `blob:` images are pet photos and the saved poster; `data:` fonts are small fonts the build inlines.
+- Nothing is loaded from another origin. A walk through every screen, plus a photo check, recorded no violations.
 
 ## Architecture
 
@@ -202,6 +227,8 @@ owners). Details and the caveats in [`ml/reports/triage_eval.md`](ml/reports/tri
 | | before | after |
 |---|---|---|
 | Red-flag recall, 92 emergency descriptions | 47.8% | **100%** (a held-back set scored 75% before its misses were fixed) |
+| Negation set, 41 descriptions ("not breathing" vs "not vomiting"): red-flag recall | 85.7% | **100%** |
+| Negation set: urgency accuracy / over-triage | 46.3% / 46.3% | **75.6% / 22.0%** |
 | Urgency accuracy, 159 descriptions | 59.1% | **89.3%** |
 | Over-triage / under-triage | 6.3% / 34.6% | 6.3% / **4.4%** |
 | Vet assistant top-1 / top-3, 88 questions | 89.8% / 94.3% | **95.5% / 100%** |
