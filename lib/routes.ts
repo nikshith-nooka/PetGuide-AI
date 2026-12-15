@@ -23,13 +23,24 @@ export const PATHS: Record<View, string> = {
   settings: '/settings',
   notifications: '/notifications',
   care_plan: '/care-plan',
+  breeds: '/breeds',
+  guides: '/care-guides',
 };
 
 // Old addresses from before onboarding replaced the photo-first profile builder.
 const ALIASES: Record<string, View> = { '/create-profile': 'onboarding', '/profile-result': 'onboarding' };
 
 // pet_profile works without a pet: it's where you load the sample pet or restore a backup (as does settings).
-const NO_PET_NEEDED: View[] = ['onboarding', 'library', 'data', 'pet_profile', 'settings', 'notifications'];
+const NO_PET_NEEDED: View[] = ['onboarding', 'library', 'data', 'pet_profile', 'settings', 'notifications', 'breeds', 'guides'];
+
+/** The phone tab bar: the screens that light up each tab. Every other screen lights up "More". */
+export const TABS: { label: 'Home' | 'Records' | 'Health' | 'Care'; view: View; covers: View[] }[] = [
+  { label: 'Home', view: 'dashboard', covers: ['dashboard'] },
+  { label: 'Records', view: 'health_log', covers: ['pet_profile', 'health_log', 'reminders', 'vet_finder', 'care_plan'] },
+  { label: 'Health', view: 'checker', covers: ['checker', 'wound_scanner', 'chatbot'] },
+  { label: 'Care', view: 'nutrition', covers: ['nutrition', 'grooming', 'guides', 'breeds', 'library', 'lost_found'] },
+];
+export const tabOf = (v: View) => TABS.find(t => t.covers.includes(v))?.label ?? 'More';
 
 export const viewFromPath = (path: string): View | null => {
   const p = path.replace(/\/+$/, '') || '/';
