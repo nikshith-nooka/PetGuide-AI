@@ -35,7 +35,7 @@ export interface VaccinationRec extends Base { petId: string; name: string; date
 export interface VetVisitRec extends Base { petId: string; date: string; clinic: string; reason: string; notes?: string }
 export interface ReminderRec extends Base {
   petId: string; title: string; type: 'medication' | 'vaccination' | 'grooming' | 'vet' | 'other';
-  dueAt: string; repeat: 'none' | 'daily' | 'weekly' | 'monthly'; done: boolean;
+  dueAt: string; repeat: 'none' | 'daily' | 'weekly' | 'monthly' | 'quarterly'; done: boolean;
 }
 export interface SymptomCheckRec extends Base { petId: string; input: string; category: string; confidence: number; urgency: Urgency; issues: string[] }
 export interface ScanRec extends Base { petId: string; label: string; confidence: number; urgency?: Urgency; image?: string }
@@ -152,7 +152,7 @@ export function fieldProblems<T extends TableName>(table: T, r: Partial<Tables[T
       req(nonEmpty(x.title, 120), 'Title is required', 'title');
       req(['medication', 'vaccination', 'grooming', 'vet', 'other'].includes(x.type as string), 'Pick a reminder type', 'type');
       req(isIso(x.dueAt), 'Due time is required', 'dueAt');
-      req(['none', 'daily', 'weekly', 'monthly'].includes(x.repeat as string), 'Pick how often it repeats', 'repeat');
+      req(['none', 'daily', 'weekly', 'monthly', 'quarterly'].includes(x.repeat as string), 'Pick how often it repeats', 'repeat');
       req(typeof x.done === 'boolean', 'done must be true or false', 'done');
       break;
     }
