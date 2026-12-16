@@ -51,3 +51,19 @@ test('deep links and data work offline after the first visit', async ({ page, co
   await page.goto(`${url}breeds`);
   await expect(page.getByRole('status').filter({ hasText: /breeds?\./ })).toHaveText(/^58 breeds\./);
 });
+
+test.describe('without the offline cache', () => {
+  test.use({ serviceWorkers: 'block' });
+
+  test('a screen that cannot be fetched shows a reload message, not a blank page', async ({ page, allowErrors }) => {
+    allowErrors(/./); // the failed download and React's own report of it
+    await page.goto('./');
+    await page.route(/assets\/Auth-/, r => r.abort());
+    await page.getByRole('button', { name: 'Get Started' }).click();
+    await expect(page.getByRole('heading', { name: "This screen didn't load" })).toBeVisible();
+    await page.unroute(/assets\/Auth-/);
+    await page.getByRole('button', { name: 'Reload' }).click();
+    await page.getByRole('button', { name: 'Get Started' }).click();
+    await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible();
+  });
+});
