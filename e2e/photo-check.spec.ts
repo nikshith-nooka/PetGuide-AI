@@ -23,7 +23,7 @@ test('breed from a photo, or the honest download-needed state', async ({ page, c
   // Online: the model downloads (with progress) and runs on this device.
   await context.setOffline(false);
   await page.getByRole('button', { name: 'Find the breed' }).click();
-  const top = page.getByRole('button', { name: /\d+%$/ }).first();
+  const top = page.getByRole('button', { name: /^(?!Downloading).*\d+%$/ }).first();
   await expect(top).toBeVisible({ timeout: 150_000 });
   await expect(page.getByText(/Worked out on this device in \d+ ms\./)).toBeVisible();
   const label = (await top.locator('span span').first().textContent())!.trim();
