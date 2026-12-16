@@ -5,6 +5,8 @@ and a care plan made for them. When something seems off, it helps you judge how 
 when it matters. It works in your browser, keeps working without internet after the first visit, and keeps your pets'
 details on your own device.
 
+**Live site:** https://petguide.nikshith.cv
+
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![CI](https://github.com/nikshith-nooka/PetGuide-AI/actions/workflows/ci.yml/badge.svg?branch=dev)](https://github.com/nikshith-nooka/PetGuide-AI/actions/workflows/ci.yml)
 
@@ -79,13 +81,21 @@ Every number here comes from a script in this repository, with the report it wri
 | Skin photo check | 72.9% on 48 test photos; small data, treat as a rough guide | `ml/evaluate.py`, [skin report](ml/reports/skin.md) |
 | Speed in the browser | first breed result 241 ms after pressing the button, home usable in about 590 ms with 4x CPU and Fast 4G throttling | [browser report](ml/reports/browser_perf.md) |
 
-The description sets were written by hand, not by real owners; the reports list this and the other caveats.
+The description sets were written by hand, not by real owners; the reports list this and the other caveats. **The 100%
+figures are not a promise.** The warning-sign rules are a word list that was tuned while looking at most of these
+descriptions. In an audit in December 2026, 20 new emergency descriptions were scored once and only 9 were caught. Those
+11 misses were then added to the rules and to `npm test`, so there is no unseen score for the current rules. Expect
+PetGuide to miss emergencies worded in new ways; every result that isn't an emergency now lists the signs that mean
+"go now".
 
 ## Deploying
 
 The build is a static site: `npm run build` writes `dist/`, and any static host works if unknown paths fall back to
-`index.html`. [docs/deploy.md](docs/deploy.md) covers GitHub Pages under a sub-path (`BASE_PATH=/PetGuide-AI/`), what
-Pages can't do, rollback, and an optional nginx container. Nothing is deployed automatically.
+`index.html`. The live site is a Cloudflare Workers static site: `npm run deploy` builds it, prepares `.cloudflare/` and publishes it
+with Wrangler (needs the owner's Cloudflare login; see [cloudflare/README.md](cloudflare/README.md)). `cloudflare/worker.js` joins
+the two model files that are over Cloudflare's 25 MiB limit and answers missing files with a 404.
+[docs/deploy.md](docs/deploy.md) covers GitHub Pages under a sub-path (`BASE_PATH=/PetGuide-AI/`), what Pages can't do,
+rollback, and an optional nginx container. Nothing is deployed automatically.
 
 ## For developers
 
@@ -160,7 +170,9 @@ npm ci
 npm run dev          # http://localhost:3000
 ```
 
-No environment variables are needed to run the app. The trained models are committed under `public/models/`.
+No environment variables or API keys are needed. These are optional: `BASE_PATH` (sub-path for a build), `E2E_PORT`
+(default 4632), `SMOKE_PORT` (default 4631), `SMOKE_URL` and `CHROME_PATH` for the tests. The trained models are
+committed under `public/models/`.
 
 | Command | What it does |
 |---|---|
@@ -176,11 +188,11 @@ No environment variables are needed to run the app. The trained models are commi
 
 CI runs on every push and pull request, with read-only permissions: type check, unit checks and `npm audit --omit=dev --audit-level=high`, the evals (failing below 100% red-flag recall), and a build for the GitHub Pages sub-path with the size budget, uploaded as an artifact and smoke-tested in headless Chrome, and the Playwright journeys with a cached Chromium (the report is uploaded only when a test fails). Dependabot proposes npm and Actions updates weekly, grouped, against `dev`.
 
-The build is a static site. Any static host works as long as unknown paths fall back to `index.html` (the app uses real URLs like `/health-log`). How to publish it on GitHub Pages, what Pages can't do, rollback and the optional nginx container are in [docs/deploy.md](docs/deploy.md). Nothing is deployed automatically.
+The build is a static site. Any static host works as long as unknown paths fall back to `index.html` (the app uses real URLs like `/health-log`). See [Deploying](#deploying).
 
 ## Offline and install
 
-After the first visit everything works without internet except map links. `public/sw.js` is the service worker; a small plugin in `vite.config.ts` writes the list of files to precache into it at build time (the app shell, every hashed script and style, the fonts, the app icons, the intro video and poster, and the model descriptions): 57 files, 10.3 MB. A new build gets a new cache name, the page shows "A new version of PetGuide is ready" with an Update button, and old caches are removed. vite-plugin-pwa was not used: the existing worker plus about 40 lines of build plugin does the same job without a new dependency.
+After the first visit everything works without internet except map links. `public/sw.js` is the service worker; a small plugin in `vite.config.ts` writes the list of files to precache into it at build time (the app shell, every hashed script and style, the fonts, the app icons, the intro video and poster, and the model descriptions): 57 files, 11.0 MiB. A new build gets a new cache name, the page shows "A new version of PetGuide is ready" with an Update button, and old caches are removed. vite-plugin-pwa was not used: the existing worker plus about 40 lines of build plugin does the same job without a new dependency.
 
 The photo checks are too big to precache, so they are saved the first time they're used, with progress and size shown: breed recognition 23 MB, skin check 56 MB, high-accuracy breeds 57 MB, plus the 15 MB image engine they share. *Settings, Offline and storage* downloads or removes each one and shows the space used. Offline and not saved, a photo check says plainly that it needs a one-time download. An install card appears on home and in Settings when the browser offers installation.
 
@@ -197,15 +209,20 @@ worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'
 - `wasm-unsafe-eval` lets the on-device image models compile WebAssembly; no JavaScript `eval`.
 - The one inline script (it sets the theme before first paint to avoid a flash) is allowed by its hash, computed at build time.
 - `data:` and `blob:` images are pet photos and the saved poster; `data:` fonts are small fonts the build inlines.
+- The Cloudflare build adds what a meta tag can't carry: `frame-ancestors 'none'`, HSTS, `nosniff`, `no-referrer` and cross-origin isolation (`cloudflare/prepare.mjs`).
 - Nothing is loaded from another origin. A walk through every screen, plus a photo check, recorded no violations.
 
 The full threat model (what is stored where, what leaves the device, attackers and mitigations) is in [docs/security.md](docs/security.md).
 
 ## Architecture
 
-![PetGuide AI architecture: React UI, on-device models, IndexedDB and service worker in the browser; a static host and map links outside](docs/architecture.svg)
+![PetGuide AI architecture: React screens, local accounts, symptom and photo checks, IndexedDB, Cache Storage and the service worker run in the browser; Cloudflare Workers serves the static files and joins the split model files; map links open Google Maps or OpenStreetMap](docs/architecture.svg)
 
 *Everything inside the box runs in the browser. There is no server API: the only network traffic is same-origin static files and the vet finder's map links.*
+
+![A skin photo check step by step: the photo is checked, the model is read from Cache Storage or downloaded once from Cloudflare, the check runs on the device, and the scan is saved in IndexedDB](docs/photo-check.svg)
+
+*A skin photo check. The default breed check works the same way, except that its 23 MB model is small enough to be served as one plain file.*
 
 | Part | Where | What it does |
 |---|---|---|
@@ -215,7 +232,7 @@ The full threat model (what is stored where, what leaves the device, attackers a
 | Offline content | `lib/retrieval.ts`, `lib/nutrition.ts`, `data/` | BM25 search over built-in care notes; calorie and portion maths |
 | Alerts engine | `lib/alerts.ts` | Pure functions over the records, run on every data change and once a minute |
 | Local database | `lib/db.ts`, `lib/schema.ts` | IndexedDB via Dexie; validated, timestamped and audited writes (see below) |
-| Service worker | `public/sw.js` | Production only. Pages and `/models/` network-first with a cached fallback, other assets cache-first |
+| Service worker | `public/sw.js` | Production only. Cache-first for pages and files, network on a miss; saved photo models are served from their own cache |
 | ML pipeline | `ml/` | Offline Python training; writes `public/models/`. Takes the feedback file exported from *Data and models* |
 
 ### Models are configured by their metadata
@@ -254,7 +271,8 @@ scripts/smoke.mjs       headless Chrome smoke test of the build (npm run smoke)
 e2e/                    Playwright journeys (npm run e2e)
 ml/eval/                labelled owner descriptions and questions
 ml/                     training, evaluation and export scripts (Python)
-docs/architecture.svg   architecture diagram
+cloudflare/             build step and worker for the live site
+docs/                   diagrams, deploy guide, threat model, screenshots
 ```
 
 ## Design
@@ -332,7 +350,7 @@ and 719 ms instead of 1,135 ms (skin) locally; warm runs are about 0.2 s and 0.8
 629 kB to 478 kB (201 to 153 kB gzip), and home is usable in about 590 ms instead of 650 ms with 4x CPU and Fast 4G
 throttling.
 
-**Pipeline** (`bash ml/run_pipeline.sh` runs all of it):
+**Pipeline** (`bash ml/run_pipeline.sh` runs all of it; needs Python and the dataset downloads, not re-run in the December 2026 audit):
 
 1. `download_data.py` downloads the datasets at pinned Hugging Face commits.
 2. `preprocess.py` verifies every raw file against `ml/data_manifest.json` (SHA-256), cleans the data and
@@ -362,7 +380,19 @@ writes its config and metrics to `ml/reports/runs/`.
   its 48-photo test set swings by 2 points per photo.
 - The skin model's perfect "Healthy" recall probably reflects whole-dog photos vs close-ups.
 - The symptom text is LLM-generated.
+- The symptom model always picks one of its five areas, even for text that isn't about a pet; low scores are labelled
+  unclear.
+- Emergency detection is a word list (see [Measured, not claimed](#measured-not-claimed)).
 - Oxford-IIIT Pet's official split has 21 test/train near-duplicate pairs.
+
+## Limitations and future work
+
+- Reminders and notifications only work while the app is open; there is no server.
+- Data stays in one browser. Moving to another device means a backup file, and a forgotten password can't be reset.
+- Stored data is not encrypted.
+- Photo checks cover 37 cat and dog breeds and four groups of skin problem.
+- The obvious next step for the symptom checker is an urgency model trained on real owner descriptions, in place of the
+  word list. The skin model needs more photos.
 
 ## Privacy details
 
