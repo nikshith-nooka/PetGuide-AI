@@ -73,7 +73,7 @@ export const PetLibrary: React.FC<PetLibraryProps> = ({ onBack }) => {
                 <div className="space-y-8">
                     {categories.map((category, ci) => (
                         <section key={category} className="animate-rise" style={{ animationDelay: `${Math.min(ci, 6) * 40}ms` }}>
-                            <h2 className="font-display text-lg font-semibold text-slate-900 mb-3">{category} <span className="text-slate-400 font-medium">{groupedPets[category].length}</span></h2>
+                            <h2 className="font-display text-lg font-semibold text-slate-900 mb-3">{category} <span className="text-slate-500 font-medium">{groupedPets[category].length}</span></h2>
                             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
                                 {groupedPets[category].map(pet => (
                                     <button key={pet.name} onClick={() => handleSelectPet(pet)}
