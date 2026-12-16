@@ -14,7 +14,7 @@ To look before publishing, run `npm run build`, `node cloudflare/prepare.mjs`, t
 | File | What it does |
 |---|---|
 | `prepare.mjs` | Copies `dist/`, splits files Cloudflare would refuse (over 25 MiB), writes the security and cache headers and the Wrangler settings |
-| `worker.js` | Joins the split files again when a browser asks for one; everything else is served as a plain file |
+| `worker.js` | Joins the split files again when a browser asks for one; gives the app's page for its own addresses and a 404 for a missing file. Everything else is served as a plain file |
 
 **Domain:** the `petguide` DNS record must be set to **Proxied** in Cloudflare; the site is attached to `petguide.nikshith.cv/*`.
 
