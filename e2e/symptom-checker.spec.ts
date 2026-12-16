@@ -29,7 +29,7 @@ test('emergency, ruled-out and mild descriptions', async ({ page }) => {
   await expect(negated).toContainText("You said there's no sign of");
 
   const mild = await check(page, 'A bit of dandruff on his back, otherwise happy and eating well');
-  await expect(mild.locator('h3')).toHaveText('Home care should be enough for now');
+  await expect(mild.locator('h3')).toHaveText('Home care may be enough for now');
   await expect(mild).toContainText('Skin Irritations');
 
   await page.getByRole('button', { name: 'Past checks (3)' }).click();
