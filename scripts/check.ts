@@ -74,6 +74,73 @@ for (const t of [
   assert.equal(triage(model, t).result.urgencyLevel, UrgencyLevel.Emergency, t);
 }
 assert.deepEqual(findRedFlags('he has a mild itchy rash on his belly'), []);
+// wordings the first word list missed or never saw (README, "Known weaknesses"); each one must keep escalating
+for (const t of [
+  "she is breathing really fast and her tongue looks blue",
+  "my cat has not peed in two days",
+  "my dog stopped breathing",
+  "there is a lot of blood coming from his leg",
+  "he won't wake up",
+  "stung by a bee and his face is swelling up",
+  "my dog isn't moving",
+  "he is bleeding and it won't stop",
+  "temperature of 106",
+  "he keeps shaking uncontrollably",
+  "my dog drowned",
+  "electrocuted by chewing a cable",
+  "ate a slug pellet",
+  "he is hardly breathing",
+  "she took no breaths for a minute",
+  "my cat fell into a washing machine",
+  "kitten is ice cold and barely moves",
+  "he swallowed a fish hook",
+  "dog got into the bin and ate mouldy bread and is now trembling",
+  "a truck clipped her",
+  "she's been having contractions for 5 hours and no pups",
+  "his belly blew up like a balloon",
+  "there's blood pouring out of his nose",
+  "my cat keeps going to the tray but no pee comes out",
+  "she keeps falling over and her eyes are flicking side to side",
+  "he ate a whole packet of raisins",
+  "my dog licked up coolant from the garage",
+  "her back end just stopped working",
+  "he is having trouble getting air",
+  "my rabbit has not eaten or pooped for a day",
+  "he was bitten by a viper",
+  "my cat drank from a bottle of floor cleaner",
+  "he's turning blue",
+  "he's fighting for every breath",
+  "my dog fainted on our walk",
+  "she got into my purse and ate gum with xylitol",
+  "her stomach is huge and she keeps drooling and trying to be sick",
+  "blood is dripping fast from his ear and i can't stop it",
+  "my cat screams in the litter box and nothing comes out",
+  "he got kicked by a horse",
+  "my puppy is floppy and cold",
+  "he chewed through a lamp cord and got a shock",
+  "she ate part of a lily plant",
+  "my dog has been fitting for five minutes",
+  "a dog attacked her and there's a big hole in her neck",
+  "he keeps gagging like something is stuck in his throat",
+  "she swallowed some super glue",
+  "his eye is hanging out",
+  "was locked in the car and is drooling and wobbly",
+  "she gave birth to two and has been pushing for 3 hours",
+  "he got stung and his whole head swelled up",
+  "his gums look white as paper",
+  "my cat suddenly can't use her back legs and is crying",
+]) assert.equal(triage(model, t).result.urgencyLevel, UrgencyLevel.Emergency, t);
+for (const t of [
+  "she is not moving as fast as she used to on walks",
+  "he hasn't peed in the house for weeks",
+  "he isn't waking me up at night anymore",
+  "his floppy ears smell",
+  "her tongue is pink and she is panting after a run",
+  "temperature is 101.5 and he is itchy",
+  "she won't stop licking her paw",
+]) assert.deepEqual(findRedFlags(t), [], t);
+// every result that isn't an emergency still says when not to wait
+assert.match(triage(model, 'mild flaky skin and some itching on her back').result.recommendations, /go to a vet now if your pet struggles to breathe/);
 // negation: a sign the owner rules out in so many words doesn't escalate; anything less certain still does
 assert.deepEqual(findRedFlags("small cut on his paw, it's not bleeding heavily"), []);
 assert.deepEqual(findRedFlags('he has not had a seizure, he twitches when he dreams'), []);
