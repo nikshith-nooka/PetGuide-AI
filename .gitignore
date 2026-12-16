@@ -40,3 +40,4 @@ ml/checkpoints/
 test-results/
 playwright-report/
 blob-report/
+.cloudflare/
