@@ -4,7 +4,7 @@ import { LightBulbIcon, DocumentTextIcon } from './icons/InfoIcons';
 import { URGENCY, UrgencyChip } from './ui';
 
 const TITLES: Record<UrgencyLevel, string> = {
-  [UrgencyLevel.HomeCare]: 'Home care should be enough for now',
+  [UrgencyLevel.HomeCare]: 'Home care may be enough for now',
   [UrgencyLevel.VetVisitSoon]: 'Book a vet visit in the next day or two',
   [UrgencyLevel.Emergency]: 'Go to a vet now',
 };
