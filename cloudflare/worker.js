@@ -27,11 +27,12 @@ export default {
       return new Response(readable, { headers });
     }
     if (url.pathname.startsWith('/api/')) return new Response('Not found', { status: 404, headers: HEADERS });
-    const res = await env.ASSETS.fetch(request);
-    // A missing file must be a 404, not the app's page.
-    if (/\.[a-z0-9]+$/i.test(url.pathname) && !url.pathname.endsWith('.html') && res.headers.get('Content-Type')?.startsWith('text/html')) {
+    // Files that exist never get here: Cloudflare serves them itself and only calls this worker when nothing matches.
+    // A missing file must be a 404, not the app's page: that page would be cached for a year under /assets/.
+    if (/\.[a-z0-9]+$/i.test(url.pathname) && !url.pathname.endsWith('.html')) {
       return new Response('Not found', { status: 404, headers: HEADERS });
     }
-    return res;
+    // Any other address is one of the app's own screens.
+    return env.ASSETS.fetch(new Request(new URL('/', url), request));
   },
 };
