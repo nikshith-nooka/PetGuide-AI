@@ -1,8 +1,9 @@
 # Deploying PetGuide
 
 PetGuide is a static site: `npm run build` writes everything to `dist/`, and any host that serves files can run it.
-This page covers GitHub Pages at `https://nikshith-nooka.github.io/PetGuide-AI/` and the optional container. Nothing
-here is automated yet: the repository has **no deploy workflow and no secrets**. Steps marked **[You]** need the
+The live site, https://petguide.nikshith.cv, runs on Cloudflare: see [cloudflare/README.md](../cloudflare/README.md).
+This page covers GitHub Pages at `https://nikshith-nooka.github.io/PetGuide-AI/` (not set up) and the optional
+container. Nothing here is automated: the repository has **no deploy workflow and no secrets**. Steps marked **[You]** need the
 repository owner.
 
 ## What gets served
@@ -11,12 +12,12 @@ Measured on the `BASE_PATH=/PetGuide-AI/` build (`npm run check:size` prints thi
 
 | What | Size | When it is downloaded |
 |---|---|---|
-| First visit: the app shell (57 files: HTML, scripts, styles, fonts, icons, the intro video and poster, the model descriptions, the symptom model) plus `sw.js` | 9.8 MiB | On the first visit, so every screen works offline afterwards |
+| First visit: the app shell (57 files: HTML, scripts, styles, fonts, icons, the intro video and poster, the model descriptions, the symptom model) plus `sw.js` | 11.0 MiB | On the first visit, so every screen works offline afterwards |
 | Breed recognition (`models/breeds.onnx`) | 22.2 MiB (23.3 MB) | Only if the owner uses it or saves it in Settings |
 | Skin check (`models/skin.onnx`) | 53.8 MiB (56.4 MB) | The same |
 | High accuracy breeds (`models/breeds_hq.onnx`, optional) | 54.0 MiB (56.6 MB) | The same |
 | Image engine (`assets/ort-wasm-simd-threaded-*.wasm`), shared by the three above | 14.2 MiB | With the first photo check saved |
-| Whole site (`dist/`, 66 files) | 154.5 MiB | Never all at once |
+| Whole site (`dist/`, 66 files) | 155.7 MiB | Never all at once |
 
 The largest file is 56.6 MB, under GitHub's 100 MB per-file limit, and the site is well under the 1 GB Pages limit.
 The models are committed in `public/models/` (plain git, not LFS), so a fresh clone builds with no download, and
