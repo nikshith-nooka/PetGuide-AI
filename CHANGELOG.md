@@ -3,6 +3,27 @@
 All notable changes to PetGuide AI are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions are milestone names; the repository has no release tags yet. Dates are the commit dates on `dev`.
 
+## [Unreleased]
+
+### Added
+
+- A reload message when a screen fails to load, instead of a blank page.
+- Every symptom result that isn't an emergency lists the signs that mean "go to a vet now".
+- A step-by-step diagram of a photo check, and the architecture diagram redrawn for Cloudflare.
+
+### Fixed
+
+- Emergencies worded in ways the warning-sign rules missed, such as "stopped breathing", "bleeding and it won't stop",
+  "won't wake up" and "ate a slug pellet", are now treated as emergencies.
+- "Home care should be enough for now" now reads "Home care may be enough for now".
+- Skin scanner: a label saved for one photo no longer shows for the next photo.
+- Cloudflare: a missing file gets a 404. It used to get the app's page, cached for a year under `/assets/`.
+- Contrast of the counts in the pet library.
+
+### Removed
+
+- The unused Gemini key example and the old AI Studio metadata.
+
 ## [3.0.0] - 2026-12-15
 
 End-to-end tests, documentation and release readiness.
