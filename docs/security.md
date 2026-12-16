@@ -154,8 +154,9 @@ worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'
 - The one inline script sets the theme before the first paint; it is allowed by its hash, computed at build time.
 - `data:` and `blob:` images are pet photos and the poster; `data:` fonts are small fonts the build inlines.
 - A meta tag can't set `frame-ancestors`, so protection against being framed by another site depends on the host's
-  headers. So does HSTS. The optional container sends `frame-ancestors 'none'`, `nosniff` and `no-referrer`; GitHub
-  Pages can't send custom headers ([docs/deploy.md](deploy.md)).
+  headers. So does HSTS. The live site on Cloudflare sends `frame-ancestors 'none'`, HSTS, `nosniff`, `no-referrer` and
+  cross-origin isolation (`cloudflare/prepare.mjs`). The optional container sends the same except HSTS; GitHub Pages
+  can't send custom headers ([docs/deploy.md](deploy.md)).
 
 ## What is not covered
 
