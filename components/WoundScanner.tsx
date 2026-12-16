@@ -50,6 +50,7 @@ export const WoundScanner: React.FC<WoundScannerProps> = ({ pet, onBack, onSelec
       setPreviewUrl(objectUrl);
       setError(null);
       setAnalysis(null);
+      setFeedbackSaved(null);
     } else {
       setPreviewUrl(null);
     }
