@@ -76,6 +76,9 @@ for (const t of [
 assert.deepEqual(findRedFlags('he has a mild itchy rash on his belly'), []);
 // wordings the first word list missed or never saw (README, "Known weaknesses"); each one must keep escalating
 for (const t of [
+  "my dog got hit by a scooter",
+  "a cobra bit my dog",
+  "she is limp and cold",
   "she is breathing really fast and her tongue looks blue",
   "my cat has not peed in two days",
   "my dog stopped breathing",
