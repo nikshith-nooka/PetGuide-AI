@@ -833,6 +833,16 @@ const tw = (await import('../tailwind.config.js')).default;
 assert.deepEqual(tw.theme.extend.keyframes['fade-in'], { from: { opacity: '0' }, to: { opacity: '1' } });
 assert.equal(tw.theme.extend.animation['fade-in'], 'fade-in 0.4s ease-out both');
 
+// --- ml/metrics.json (python3 ml/metrics.py) matches the reports, and every model beats always-the-majority-class
+{
+  const M = JSON.parse(readFileSync(new URL('../ml/metrics.json', import.meta.url), 'utf8'));
+  for (const k of ['breeds', 'skin', 'symptoms']) {
+    const r = JSON.parse(readFileSync(new URL(`../${M[k].report}`, import.meta.url), 'utf8'));
+    assert.equal(M[k].accuracy, r.accuracy, `${k}: metrics.json is stale; run python3 ml/metrics.py`);
+    assert.ok(M[k].accuracy > M[k].majority_baseline.accuracy, `${k} does not beat the majority baseline`);
+  }
+}
+
 // --- Ledger colours: every text/fill pair the screens use reaches WCAG AA (4.5:1) in light and dark mode
 {
   const { PALETTE } = await import('../tailwind.config.js') as { PALETTE: Record<'light' | 'dark', Record<string, string | string[]>> };

@@ -77,8 +77,8 @@ Every number here comes from a script in this repository, with the report it wri
 | Symptom checker: right urgency | **89.3%** of 159 descriptions; 4.4% rated less urgent than they should be | `npm run eval`, [triage report](ml/reports/triage_eval.md) |
 | Symptom checker: "not vomiting" vs "not breathing" | **100%** of emergencies caught, 78.0% right urgency, on 41 negated descriptions | `npm run eval`, [triage report](ml/reports/triage_eval.md) |
 | Vet assistant: a right care note shown | **95.5%** of 88 questions (top answer right 95.5%, in the top 3 100%) | `npm run eval`, [assistant report](ml/reports/assistant_eval.md) |
-| Breed from a photo | 94.6% on 3,669 test photos (right breed in the top 3: 99.4%) | `ml/evaluate.py`, [breed report](ml/reports/breeds.md) |
-| Skin photo check | 72.9% on 48 test photos; small data, treat as a rough guide | `ml/evaluate.py`, [skin report](ml/reports/skin.md) |
+| Breed from a photo | 94.6% on 3,669 test photos (right breed in the top 3: 99.4%); always guessing the most common breed: 2.7%; fine-tuned EfficientNet-B0: 92.3% | `ml/evaluate.py`, [breed report](ml/reports/breeds.md) |
+| Skin photo check | 72.9% on 48 test photos (most common class: 18.8%); small data, treat as a rough guide | `ml/evaluate.py`, [skin report](ml/reports/skin.md) |
 | Speed in the browser | first breed result 241 ms after pressing the button, home usable in about 590 ms with 4x CPU and Fast 4G throttling | [browser report](ml/reports/browser_perf.md) |
 
 The description sets were written by hand, not by real owners; the reports list this and the other caveats. **The 100%

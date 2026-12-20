@@ -1,3 +1,4 @@
+import METRICS from '../ml/metrics.json';
 import React, { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { DownloadIcon } from './icons/ActionIcons';
@@ -76,7 +77,7 @@ const Confusion: React.FC<{ cm: TestReport['confusion_matrix'] }> = ({ cm }) => 
   const small = rows.length <= 6;
   const cell = (v: number, total: number, diag: boolean) => {
     const f = total ? v / total : 0;
-    return { background: f === 0 ? undefined : diag ? `rgb(var(--brand-600) / ${0.15 + 0.85 * f})` : `rgb(var(--peach-500) / ${0.15 + 0.85 * f})`, color: f > 0.5 ? 'white' : undefined };
+    return { background: f === 0 ? undefined : diag ? `rgb(var(--brand-600) / ${0.15 + 0.85 * f})` : `rgb(var(--red-500) / ${0.15 + 0.85 * f})`, color: f > 0.5 ? 'rgb(var(--surface))' : undefined };
   };
   if (small) {
     return (
@@ -149,6 +150,7 @@ export const DataAndModel: React.FC<DataAndModelProps> = ({ onBack }) => {
   const sel = TASKS.find(t => t.model === tab)!;
   const m = files[tab].map(f => models[f]).find(Boolean) ?? undefined;
   const t = m?.test;
+  const base = METRICS[tab];
   const weakest = t ? (Object.entries(t.recall) as [string, number][]).sort((a, b) => a[1] - b[1]).slice(0, t.confusion_matrix.labels.length <= 6 ? 6 : 5) : [];
 
   return (
@@ -180,6 +182,12 @@ export const DataAndModel: React.FC<DataAndModelProps> = ({ onBack }) => {
                 <Stat label="Test examples" value={t.n_test.toLocaleString()} />
               </div>
             )}
+            {base && (
+              <p className="mt-4 text-sm text-slate-600">
+                Baselines on the same test photos or texts: always guessing the most common class scores <span className="font-mono">{pct(base.majority_baseline.accuracy)}</span>
+                {base.stronger_baselines.map(b => <span key={b.model}>; {b.model} <span className="font-mono">{pct(b.accuracy)}</span></span>)}.
+              </p>
+            )}
           </div>
         </div>
         {tab === 'breeds' && breedModel.available && <div className="mt-5 max-w-md"><BreedModelToggle model={breedModel} /></div>}
@@ -197,7 +205,7 @@ export const DataAndModel: React.FC<DataAndModelProps> = ({ onBack }) => {
         <div className="grid lg:grid-cols-2 gap-5">
           <Card className="p-5 sm:p-6">
             <h2 className="font-display text-lg font-semibold text-slate-900">Confusion matrix</h2>
-            <p className="text-sm text-slate-500 mb-4">Rows are the true class, columns the prediction. Plum on the diagonal is correct; apricot is a mix-up.</p>
+            <p className="text-sm text-slate-500 mb-4">Rows are the true class, columns the prediction. Orange on the diagonal is correct; red off it is a mix-up.</p>
             <Confusion cm={t.confusion_matrix} />
           </Card>
           <Card className="p-5 sm:p-6 space-y-6">

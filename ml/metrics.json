@@ -1,0 +1,57 @@
+{
+  "note": "Test-split accuracy. Majority baseline = most common train class, scored on test. The symptom data is text written by a language model (karenwky/pet-health-symptoms-dataset).",
+  "breeds": {
+    "model": "dinov2_vits14+linear",
+    "report": "ml/reports/breeds.json",
+    "n_test": 3669,
+    "accuracy": 0.9458,
+    "macro_f1": 0.9452,
+    "majority_baseline": {
+      "predicts": "abyssinian",
+      "accuracy": 0.0267
+    },
+    "stronger_baselines": [
+      {
+        "model": "efficientnet_b0",
+        "report": "ml/reports/breeds_efficientnet_b0.json",
+        "accuracy": 0.9229
+      },
+      {
+        "model": "mobilenet_v3_large",
+        "report": "ml/reports/breeds_mobilenet_v3_large.json",
+        "accuracy": 0.9158
+      }
+    ]
+  },
+  "skin": {
+    "model": "dinov2_vitb14+linear",
+    "report": "ml/reports/skin.json",
+    "n_test": 48,
+    "accuracy": 0.7292,
+    "macro_f1": 0.7223,
+    "majority_baseline": {
+      "predicts": "Bacterial_dermatosis",
+      "accuracy": 0.1875
+    },
+    "stronger_baselines": [],
+    "stronger_baselines_note": "Other backbones were compared only by cross-validation on train+val (ml/reports/skin_*_cv.json), never on the test split."
+  },
+  "symptoms": {
+    "model": "tfidf-wordchar-svm",
+    "report": "ml/reports/symptoms_v2.json",
+    "n_test": 300,
+    "accuracy": 0.8333,
+    "macro_f1": 0.8311,
+    "majority_baseline": {
+      "predicts": "Digestive Issues",
+      "accuracy": 0.2
+    },
+    "stronger_baselines": [
+      {
+        "model": "tfidf-logreg",
+        "report": "ml/reports/symptoms.json",
+        "accuracy": 0.7967
+      }
+    ]
+  }
+}
