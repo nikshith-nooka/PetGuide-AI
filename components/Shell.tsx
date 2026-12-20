@@ -4,6 +4,7 @@ import { snoozeOptions, type Alert } from '../lib/alerts';
 import { TABS, tabOf } from '../lib/routes';
 import type { AccountRec } from '../lib/accounts';
 import { Skeleton } from './ui';
+import { ExclamationCircleIcon } from './icons/InfoIcons';
 import { PawPrintIcon } from './icons/PawPrintIcon';
 import { StethoscopeIcon, ChatBubbleIcon, NutritionIcon, VetIcon, GroomingIcon, SearchIcon, FirstAidIcon, BookOpenIcon } from './icons/FeatureIcons';
 import { HomeIcon, BellIcon, ChartIcon, GridIcon, PlusIcon, ClipboardIcon, ClockIcon, UserIcon, CheckIcon, ChevronUpDownIcon, PhoneOutlineIcon, SettingsIcon, LogoutIcon, HeartIcon } from './icons/ShellIcons';
@@ -52,7 +53,10 @@ const systemDark = () => matchMedia('(prefers-color-scheme: dark)').matches;
 export function useTheme() {
   const [pref, setPref] = useState<ThemePref>(() => (localStorage.getItem(THEME_KEY) as ThemePref | null) ?? 'system');
   useEffect(() => {
-    const apply = () => document.documentElement.classList.toggle('dark', pref === 'dark' || (pref === 'system' && systemDark()));
+    const apply = () => {
+      const dark = document.documentElement.classList.toggle('dark', pref === 'dark' || (pref === 'system' && systemDark()));
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#111317' : '#F7F7F5');
+    };
     apply();
     if (pref === 'system') localStorage.removeItem(THEME_KEY); else localStorage.setItem(THEME_KEY, pref);
     const mq = matchMedia('(prefers-color-scheme: dark)');
@@ -263,6 +267,7 @@ export const Shell: React.FC<ShellProps> = ({ view, pet, pets, onSelectPet, navi
         <UpdatePrompt />
         {urgent.map(a => (
           <div key={a.id} role="alert" className="theme-light bg-red-700 text-white px-4 sm:px-8 py-3 flex flex-wrap items-center gap-3">
+            <ExclamationCircleIcon className="w-5 h-5 shrink-0" aria-hidden="true" />
             <p className="flex-1 min-w-[14rem] text-sm"><strong className="font-bold">{a.title}.</strong> {a.detail}</p>
             {a.phone && <a href={`tel:${a.phone.replace(/[^\d+]/g, '')}`} className="press h-10 px-4 rounded-full bg-white text-red-700 font-semibold text-sm inline-flex items-center gap-2"><PhoneOutlineIcon className="w-4 h-4" />Call {a.phone}</a>}
             <button onClick={() => go('vet_finder')} className="press h-10 px-4 rounded-full bg-white/15 hover:bg-white/25 font-semibold text-sm">Find an emergency vet</button>

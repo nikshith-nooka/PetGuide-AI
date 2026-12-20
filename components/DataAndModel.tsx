@@ -36,7 +36,7 @@ interface ModelInfo {
 const TASKS = [
   { task: 'breed', model: 'breeds', title: 'Breed', what: 'Photo of a cat or dog → one of 37 breeds' },
   { task: 'skin', model: 'skin', title: 'Skin', what: 'Close-up photo → one of 4 skin conditions' },
-  { task: 'symptom', model: 'symptoms', title: 'Symptoms', what: 'Written description → one of 5 problem areas' },
+  { task: 'symptom', model: 'symptoms', title: 'Symptoms', what: 'Written description → one of 5 problem areas. Trained on synthetic text written by a language model, not real owners\' words' },
 ] as const;
 
 const pretty = (label: string) => breedById(label)?.name ?? SKIN_CARE[label]?.name.replace(/^Possible /, '') ?? label;

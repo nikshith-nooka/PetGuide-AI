@@ -868,4 +868,47 @@ const tw = (await import('../tailwind.config.js')).default;
 assert.deepEqual(tw.theme.extend.keyframes['fade-in'], { from: { opacity: '0' }, to: { opacity: '1' } });
 assert.equal(tw.theme.extend.animation['fade-in'], 'fade-in 0.4s ease-out both');
 
+// --- Ledger colours: every text/fill pair the screens use reaches WCAG AA (4.5:1) in light and dark mode
+{
+  const { PALETTE } = await import('../tailwind.config.js') as { PALETTE: Record<'light' | 'dark', Record<string, string | string[]>> };
+  const STEP = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950];
+  const lum = (hex: string) => {
+    const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const ratio = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  const NAME: Record<string, string> = { slate: 'n', brand: 'accent', peach: 'accent', sky: 'accent', violet: 'accent', red: 'red', green: 'green', amber: 'amber' };
+  // A colour as the screens name it: 'surface', 'white' (= surface), 'slate-600', 'brand-50'...
+  const hex = (mode: 'light' | 'dark', c: string) => {
+    const p = PALETTE[mode];
+    if (c === 'white') return p.surface as string;
+    if (!c.includes('-')) return p[c] as string;
+    const [scale, step] = c.split('-');
+    return (p[NAME[scale]] as string[])[STEP.indexOf(+step)];
+  };
+  const PAIRS: [string, string[]][] = [
+    ['slate-900', ['surface', 'canvas', 'raised', 'slate-100', 'slate-200']],
+    ['slate-800', ['surface', 'canvas', 'raised']],
+    ['slate-700', ['surface', 'canvas', 'raised', 'slate-100', 'slate-200']],
+    ['slate-600', ['surface', 'canvas', 'raised', 'slate-100', 'brand-50']],
+    ['slate-500', ['surface', 'canvas', 'raised', 'slate-50', 'slate-100']],
+    ['brand-700', ['surface', 'canvas', 'raised', 'brand-50', 'brand-100', 'peach-100']],
+    ['brand-600', ['surface', 'canvas', 'brand-50']],
+    ['peach-700', ['surface', 'peach-50', 'peach-100']],
+    ['white', ['brand-500', 'brand-600', 'brand-700', 'peach-600', 'red-600', 'red-700', 'slate-900']],
+    ['red-700', ['surface', 'canvas', 'red-50', 'red-100']],
+    ['red-800', ['surface', 'red-50', 'red-100']],
+    ['amber-800', ['surface', 'amber-50', 'amber-100']],
+    ['green-700', ['surface', 'green-50', 'green-100']],
+    ['sky-700', ['surface', 'sky-100']],
+  ];
+  for (const mode of ['light', 'dark'] as const)
+    for (const [fg, bgs] of PAIRS) for (const bg of bgs) {
+      const r = ratio(hex(mode, fg), hex(mode, bg));
+      assert.ok(r >= 4.5, `${mode}: text-${fg} on bg-${bg} is ${r.toFixed(2)}:1, below 4.5`);
+    }
+  // Ledger's shared values: accent and error colour (Smart-Snack-Predictor frontend/scripts/ledger_contrast.py).
+  assert.deepEqual([hex('light', 'brand-600'), hex('dark', 'brand-600'), hex('light', 'red-600'), hex('dark', 'red-600')], ['#B4520E', '#F08942', '#B42318', '#FF8A7A']);
+}
+
 console.log('check: all assertions passed');

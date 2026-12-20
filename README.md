@@ -279,11 +279,12 @@ docs/                   diagrams, deploy guide, threat model, screenshots
 
 ## Design
 
-- Warm off-white canvas, plum for actions, apricot for the pet's ID tag. Light and dark themes (Settings, or match the device).
-- Type: Bricolage Grotesque for headings, Atkinson Hyperlegible Next for text, both bundled with the app.
+- Ledger, the design shared by these portfolio apps: neutral greys with one orange accent (`#B4520E`, `#F08942` in dark mode). Light and dark themes (Settings, or match the device).
+- Every text and fill pair the screens use is checked against WCAG AA (4.5:1) in both modes by `npm test`. Errors always show an icon with the words, never colour alone.
+- Type: IBM Plex Sans, with Plex Mono for figures, bundled with the app.
 - Phones get a bottom tab bar (Home, Records, Health, Care, More); wider screens get a sidebar.
 - Every screen has loading, empty and error states. Buttons and links have visible focus, and motion respects reduced-motion settings.
-- Tokens are CSS variables in `index.css`, mapped to Tailwind colours in `tailwind.config.js`.
+- Tokens are written as CSS variables by `tailwind.config.js` (light, dark, and `.theme-light` for the printed poster and toasts).
 
 **The intro is frozen.** The welcome video screen (`components/Welcome.tsx`, `components/icons/PawPrintIcon.tsx`, `public/media/welcome.mp4`, `public/media/welcome-poster.jpg`, the `intro:start`/`intro:end` block in `index.css` and the `fade-in` animation in `tailwind.config.js`) is guarded by SHA-256 hashes in `scripts/check.ts`. Changing any of it fails the tests.
 

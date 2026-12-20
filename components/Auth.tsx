@@ -4,7 +4,7 @@
 import React, { useEffect, useState } from 'react';
 import { AccountError, GUEST, GUEST_DB, createAccount, listAccounts, logIn, signUpProblems, type Session } from '../lib/accounts';
 import { db, useDatabase } from '../lib/db';
-import { Button, Field, inputCls } from './ui';
+import { Button, Field, inputCls, ErrorText } from './ui';
 import { PawPrintIcon } from './icons/PawPrintIcon';
 
 type Mode = 'signup' | 'login';
@@ -114,7 +114,7 @@ export const Auth: React.FC<{ onSignedIn: (s: Session) => void }> = ({ onSignedI
               </label>
             )}
 
-            {errors.form && <p role="alert" className="text-sm text-red-800 bg-red-50 border border-red-200 rounded-xl px-4 py-3">{errors.form}</p>}
+            {errors.form && <ErrorText className="text-red-800 bg-red-50 border border-red-200 rounded-xl px-4 py-3">{errors.form}</ErrorText>}
 
             <Button type="submit" disabled={busy} className="w-full h-12" aria-busy={busy}>
               {busy && <span className="w-5 h-5 border-2 border-white/50 border-t-white rounded-full animate-spin" aria-hidden="true" />}

@@ -8,7 +8,7 @@ import { AnalysisCard } from './AnalysisCard';
 import { triage, loadSymptomModel, SymptomModel } from '../lib/symptomModel';
 import { triageContext } from '../lib/personalize';
 import { addFeedback, addHistory } from '../lib/store';
-import { PageHeader, ModelBadge, ConfirmControl, TypingDots, Chips, Modal, Button, UrgencyChip, EmptyState } from './ui';
+import { PageHeader, ModelBadge, ConfirmControl, TypingDots, Chips, Modal, Button, UrgencyChip, EmptyState, ErrorText } from './ui';
 import { create, db } from '../lib/db';
 import { ClockIcon } from './icons/ShellIcons';
 
@@ -93,7 +93,7 @@ export const SymptomChecker: React.FC<SymptomCheckerProps> = ({ pet, onBack }) =
     <div className="max-w-4xl mx-auto px-4 sm:px-8 pt-6 flex flex-col h-[calc(100dvh-8rem)] lg:h-[100dvh] lg:pb-6">
       <PageHeader icon={<StethoscopeIcon />} title="Symptom checker" onBack={onBack}
         actions={<Button tone="secondary" onClick={() => setShowPast(true)} className="shrink-0 px-3 sm:px-4" aria-label={`Past checks (${past?.length ?? 0})`}><ClockIcon className="w-5 h-5" /><span className="hidden sm:inline">Past checks</span></Button>}
-        subtitle={<span className="inline-flex flex-wrap items-center gap-2">Describe it in your own words. <ModelBadge>Works offline</ModelBadge></span>} />
+        subtitle={<span className="inline-flex flex-wrap items-center gap-2">Describe it in your own words. <ModelBadge>Works offline</ModelBadge><span className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-full px-2 py-0.5">Problem-area model trained on synthetic text only</span></span>} />
       <div className="flex-1 min-h-0 rounded-2xl bg-surface border border-slate-200 flex flex-col overflow-hidden">
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5" aria-live="polite">
           {messages.map(msg => msg.role === 'user' ? (
@@ -122,7 +122,7 @@ export const SymptomChecker: React.FC<SymptomCheckerProps> = ({ pet, onBack }) =
               <Chips items={SUGGESTIONS} onPick={send} />
             </div>
           )}
-          {loadError && <p className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl p-3">The symptom checker didn't load. Reload the page to try again.</p>}
+          {loadError && <ErrorText className="bg-red-50 border border-red-200 rounded-xl p-3">The symptom checker didn't load. Reload the page to try again.</ErrorText>}
           <div ref={messagesEndRef} />
         </div>
         <form onSubmit={e => { e.preventDefault(); send(input); }} className="p-3 sm:p-4 border-t border-slate-200 flex items-center gap-2">

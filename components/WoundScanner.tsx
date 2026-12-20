@@ -12,7 +12,7 @@ import { isSaved } from '../lib/modelCache';
 import { analyzeWound } from '../lib/offline';
 import { addFeedback, addHistory } from '../lib/store';
 import { SKIN_CARE, WOUND_EMERGENCY_SIGNS } from '../data/skinCare';
-import { PageHeader, ModelBadge, Card, ConfidenceRing, ConfidenceBars, UrgencyChip, Modal, Button, EmptyState } from './ui';
+import { PageHeader, ModelBadge, Card, ConfidenceRing, ConfidenceBars, UrgencyChip, Modal, Button, EmptyState, ErrorText } from './ui';
 import { create, db } from '../lib/db';
 import { ClockIcon } from './icons/ShellIcons';
 
@@ -222,7 +222,7 @@ export const WoundScanner: React.FC<WoundScannerProps> = ({ pet, onBack, onSelec
           )}
           {!analysis && <ModelNotice task="skin" progress={isLoading ? progress : null} />}
           {analysis && <button onClick={handleClear} className="w-full h-12 rounded-xl border border-slate-300 font-semibold text-slate-700 hover:bg-slate-50 transition">Scan another photo</button>}
-          {error && <p className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl p-3" role="alert">{error}</p>}
+          {error && <ErrorText className="bg-red-50 border border-red-200 rounded-xl p-3">{error}</ErrorText>}
         </Card>
 
         {/* Result or guidance */}

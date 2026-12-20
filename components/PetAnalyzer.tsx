@@ -11,7 +11,7 @@ import { photoProblem, toDataUrl } from '../lib/photo';
 import { addFeedback } from '../lib/store';
 import { breedById } from '../data/breeds';
 import { BreedModelToggle, useBreedModel } from './BreedModelToggle';
-import { Button } from './ui';
+import { Button, ErrorText } from './ui';
 
 interface PetAnalyzerProps {
   /** The owner's choice, plus the photo so it can become the profile picture. */
@@ -167,7 +167,7 @@ export const PetAnalyzer: React.FC<PetAnalyzerProps> = ({ onAnalysisComplete, on
         )}
       </label>
 
-      {error && <p role="alert" className="text-sm text-red-800 bg-red-50 border border-red-200 rounded-xl px-4 py-3">{error}</p>}
+      {error && <ErrorText className="text-red-800 bg-red-50 border border-red-200 rounded-xl px-4 py-3">{error}</ErrorText>}
 
       {result ? (
         <div className="space-y-2 animate-fade-in">

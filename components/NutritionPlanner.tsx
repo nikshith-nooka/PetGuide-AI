@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Pet, NutritionPlan } from '../types';
 import { DownloadIcon } from './icons/ActionIcons';
-import { PageHeader, useToast } from './ui';
+import { PageHeader, useToast, ErrorText } from './ui';
 import { NutritionIcon } from './icons/FeatureIcons';
 import { SparklesIcon } from './icons/SparklesIcon';
 import { buildNutritionPlan } from '../lib/offline';
@@ -149,7 +149,7 @@ ${plan.disclaimer}
                 <option value="lb">lb</option>
               </select>
             </div>
-            {weightError ? <p id="weight-err" className="mt-1.5 text-sm text-red-700">{weightError}</p>
+            {weightError ? <ErrorText id="weight-err" className="mt-1.5">{weightError}</ErrorText>
               : <p id="weight-hint" className="mt-1.5 text-xs text-slate-500">{latest ? `From ${pet.name}'s last weigh-in on ${latest.date}.` : 'Log weights on the profile to fill this in automatically.'}</p>}
           </div>
           <label className={label}>Life stage

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { PageHeader, Button, Card, Field, inputCls, useToast } from './ui';
+import { PageHeader, Button, Card, Field, inputCls, useToast, ErrorText } from './ui';
 import { Pet } from '../types';
 import { SearchIcon } from './icons/FeatureIcons';
 import { SparklesIcon } from './icons/SparklesIcon';
@@ -20,9 +20,9 @@ async function posterImage(text: string, photo: string | null): Promise<Blob> {
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d')!;
   g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
-  g.strokeStyle = '#dc2626'; g.lineWidth = 24; g.strokeRect(12, 12, W - 24, H - 24);
+  g.strokeStyle = '#B42318'; g.lineWidth = 24; g.strokeRect(12, 12, W - 24, H - 24);
   const [title, ...lines] = text.split('\n');
-  g.textAlign = 'center'; g.fillStyle = '#dc2626'; g.font = '900 150px system-ui, sans-serif';
+  g.textAlign = 'center'; g.fillStyle = '#B42318'; g.font = '900 150px system-ui, sans-serif';
   g.fillText(title, W / 2, pad + 140);
   let y = pad + 200;
   if (photo) {
@@ -30,7 +30,7 @@ async function posterImage(text: string, photo: string | null): Promise<Blob> {
     const k = Math.min((W - 2 * pad) / img.width, 700 / img.height);
     g.drawImage(img, (W - img.width * k) / 2, y, img.width * k, img.height * k); y += img.height * k + 70;
   } else y += 40;
-  g.fillStyle = '#1e293b'; g.font = '600 44px system-ui, sans-serif';
+  g.fillStyle = '#16181D'; g.font = '600 44px system-ui, sans-serif';
   for (const line of lines) {
     if (!line) { y += 28; continue; }
     let cur = '';
@@ -133,7 +133,7 @@ export const LostAndFound: React.FC<LostAndFoundProps> = ({ pet, onBack }) => {
                   {useEmail && <input name="email" type="email" autoComplete="email" aria-label="Email address for the poster" value={email} onChange={e => setEmail(e.target.value)} className={inputCls(!!contactError)} />}
                 </div>
                 {pet.microchip && <label className="inline-flex items-center gap-2 text-sm text-slate-700 min-h-[44px]"><input type="checkbox" checked={chip} onChange={e => setChip(e.target.checked)} className="w-4 h-4 accent-brand-600" />Microchip number ({pet.microchip})</label>}
-                {contactError && <p id="lf-contact-err" className="text-sm text-red-700">{contactError}</p>}
+                {contactError && <ErrorText id="lf-contact-err">{contactError}</ErrorText>}
                 <p className="text-xs text-slate-500">The poster is made on this device. Nothing is uploaded or sent anywhere unless you share it yourself.</p>
               </fieldset>
               <Field id="lf-photo" label={photo ? 'Use a different photo (optional)' : 'Photo (optional)'}>

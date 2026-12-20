@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { PageHeader, Field, inputCls, Button, Card, Skeleton, useToast } from './ui';
+import { PageHeader, Field, inputCls, Button, Card, Skeleton, useToast, ErrorText } from './ui';
 import { CalendarIcon } from './icons/ShellIcons';
 import { Pet } from '../types';
 import { VetIcon, SearchIcon } from './icons/FeatureIcons';
@@ -204,7 +204,7 @@ export const NearbyVetFinder: React.FC<NearbyVetFinderProps> = ({ pet, onBack })
             {isLocating ? 'Finding you…' : 'Near me'}
           </Button>
         </form>
-        {locationError && <p className="text-sm text-red-700 mt-3" role="alert">{locationError}</p>}
+        {locationError && <ErrorText className="mt-3">{locationError}</ErrorText>}
         {links.length > 0 && (
           <ul className="mt-4 space-y-2 animate-fade-in">
             {links.map(l => (

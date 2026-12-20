@@ -16,7 +16,7 @@ import { toDataUrl } from '../lib/photo';
 import { MODEL_CACHE } from '../lib/modelCache';
 import { download } from '../lib/store';
 import { BREEDS } from '../data/breeds';
-import { Field, inputCls, Button, Card, Modal, ConfirmDialog, Skeleton, CountUp, EmptyState, useToast } from './ui';
+import { Field, inputCls, Button, Card, Modal, ConfirmDialog, Skeleton, CountUp, EmptyState, useToast, ErrorText } from './ui';
 import { PetAvatar } from './Shell';
 import { UserIcon, ScaleIcon, TrashIcon, ClockIcon, PlusIcon, ClipboardIcon } from './icons/ShellIcons';
 import { DownloadIcon, UploadIcon, CameraIcon } from './icons/ActionIcons';
@@ -160,7 +160,7 @@ const PetForm: React.FC<{ pet?: Pet; onSaved: (p: PetRec) => void; onCancel?: ()
           <textarea value={d.notes} onChange={e => set('notes', e.target.value)} className={`${inputCls()} h-24 py-2.5`} />
         </Field>
       </div>
-      {err('photo') && <p className="text-sm text-red-700">{err('photo')}</p>}
+      {err('photo') && <ErrorText>{err('photo')}</ErrorText>}
       <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
         {onCancel && <Button type="button" tone="secondary" onClick={onCancel}>Cancel</Button>}
         {pet && dirty && <Button type="button" tone="ghost" onClick={() => { setD(toDraft(pet)); setTouched(new Set()); setSubmitted(false); }}>Discard changes</Button>}
@@ -260,7 +260,7 @@ const WeightCard: React.FC<{ pet: Pet }> = ({ pet }) => {
         </div>
         <Button type="submit" className="w-20 px-0">Log</Button>
       </form>
-      {submitted && (errors.kg || errors.date) && <p id="w-err" className="mt-2 text-sm text-red-700 animate-fade-in">{errors.kg ?? errors.date}</p>}
+      {submitted && (errors.kg || errors.date) && <ErrorText id="w-err" className="mt-2 animate-fade-in">{errors.kg ?? errors.date}</ErrorText>}
       <div className="mt-5">
         {weights === undefined ? <Skeleton className="h-40 w-full" />
           : weights.length === 0 ? <p className="text-sm text-slate-500">No weights yet. Log one now and again in a few weeks to see the trend.</p>
@@ -420,7 +420,7 @@ export const DataCard: React.FC<{ pet?: Pet | null }> = ({ pet }) => {
           </div>
         ) : (
           <div className="text-sm">
-            <p className="text-red-700 font-semibold">This backup can't be restored.</p>
+            <ErrorText className="font-semibold">This backup can't be restored.</ErrorText>
             <ul className="mt-2 list-disc pl-5 text-slate-600 space-y-1">{preview.result.errors.map((e, i) => <li key={i}>{e}</li>)}</ul>
           </div>
         ))}

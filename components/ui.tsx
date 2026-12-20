@@ -114,13 +114,20 @@ export const Card: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({ className
 export const inputCls = (invalid?: boolean) =>
   `w-full h-11 px-3.5 rounded-xl bg-surface border text-slate-800 placeholder:text-slate-500 focus:outline-none focus:ring-4 transition-colors ${invalid ? 'border-red-400 focus:ring-red-500/20' : 'border-slate-300 focus:border-brand-500 focus:ring-brand-500/20'}`;
 
+/** An error: always an icon and words, never colour alone. */
+export const ErrorText: React.FC<{ id?: string; className?: string; children: React.ReactNode }> = ({ id, className = '', children }) => (
+  <p id={id} role="alert" className={`flex items-start gap-1.5 text-sm text-red-700 ${className}`}>
+    <ExclamationCircleIcon className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" /><span>{children}</span>
+  </p>
+);
+
 /** Label + control + inline error. The control gets id, aria-invalid and aria-describedby. */
 export const Field: React.FC<{ id: string; label: string; error?: string; hint?: string; className?: string; children: React.ReactElement<Record<string, unknown>> }> =
   ({ id, label, error, hint, className = '', children }) => (
     <div className={className}>
       <label htmlFor={id} className="block text-sm font-medium text-slate-700 mb-1.5">{label}</label>
       {React.cloneElement(children, { id, 'aria-invalid': !!error || undefined, 'aria-describedby': error ? `${id}-err` : hint ? `${id}-hint` : undefined })}
-      {error ? <p id={`${id}-err`} className="mt-1.5 text-sm text-red-700 animate-fade-in">{error}</p>
+      {error ? <ErrorText id={`${id}-err`} className="mt-1.5 animate-fade-in">{error}</ErrorText>
         : hint ? <p id={`${id}-hint`} className="mt-1.5 text-xs text-slate-500">{hint}</p> : null}
     </div>
   );
