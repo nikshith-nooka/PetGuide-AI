@@ -254,9 +254,9 @@ export async function importBackup(raw: unknown, { dryRun = true } = {}): Promis
   return { ok: true, errors: [], counts };
 }
 
-/** "Delete all my data": this database, the PetGuide keys in localStorage (except who is signed in and the theme) and
+/** "Delete all my data": this database, the PetGuide keys in localStorage (except the theme and that the intro was seen) and
  *  in sessionStorage, and any caches named in `cacheNames` (Settings passes the saved image models when ticked). */
-const KEEP_KEYS = ['petguide.session', 'petguide.theme'];
+const KEEP_KEYS = ['petguide.started', 'petguide.theme'];
 type Keyed = Pick<Storage, 'removeItem' | 'key' | 'length'>;
 export async function deleteAllData(storage?: Keyed, o: { session?: Keyed; cacheNames?: string[] } = {}) {
   await db.transaction('rw', [...TABLES.map(t => db.t(t)), db.settings, db.audit], async () => {
@@ -272,4 +272,28 @@ export async function deleteAllData(storage?: Keyed, o: { session?: Keyed; cache
   if (storage) wipe(storage, KEEP_KEYS);
   if (o.session) wipe(o.session, []);
   if (o.cacheNames?.length && typeof caches !== 'undefined') await Promise.all(o.cacheNames.map(n => caches.delete(n)));
+}
+
+/** PetGuide had local accounts until December 2026, each with its own database. A browser that still has them gets
+ *  every account's pets and records moved into the one database (`into`); then the account databases and the
+ *  registry with the password hashes are deleted. If a move fails nothing is deleted, and it is tried again next time. */
+export async function foldOldAccounts(registry = 'petguide-accounts', into = 'petguide'): Promise<number> {
+  if (!(await Dexie.exists(registry))) return 0;
+  const reg = new Dexie(registry);
+  reg.version(1).stores({ accounts: 'id, &email' });
+  const accounts = (await reg.table('accounts').toArray()) as { dbName: string }[];
+  reg.close();
+  for (const { dbName } of accounts) {
+    if (!(await Dexie.exists(dbName))) continue;
+    useDatabase(dbName);
+    const backup = await exportBackup();
+    db.close();
+    useDatabase(into);
+    const r = await importBackup(backup, { dryRun: false });
+    if (!r.ok) throw new Error(`Couldn't move ${dbName}: ${r.errors[0]}`);
+    await Dexie.delete(dbName);
+  }
+  await Dexie.delete(registry);
+  useDatabase(into);
+  return accounts.length;
 }

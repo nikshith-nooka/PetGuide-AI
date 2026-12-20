@@ -7,7 +7,7 @@ import { test, expect } from './fixtures';
 const guarded = readFileSync(new URL('../scripts/check.ts', import.meta.url), 'utf8');
 const hashOf = (file: string) => guarded.match(new RegExp(`'${file.replace(/[./]/g, '\\$&')}': '([0-9a-f]{64})'`))![1];
 
-test('the intro plays, unchanged, then continues to sign-in', async ({ page, request }) => {
+test('the intro plays, unchanged, then continues into the app', async ({ page, request }) => {
   await page.goto('./');
   const video = page.locator('video');
   await expect(video).toHaveAttribute('autoplay', '');
@@ -33,6 +33,6 @@ test('the intro plays, unchanged, then continues to sign-in', async ({ page, req
   }
 
   await page.getByRole('button', { name: 'Get Started' }).click();
-  await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Who are we looking after?' })).toBeVisible();
   await expect(video).toHaveCount(0);
 });

@@ -332,7 +332,7 @@ export const DataCard: React.FC<{ pet?: Pet | null }> = ({ pet }) => {
   const doExport = async () => {
     const b = await exportBackup();
     download(`petguide-backup-${b.exportedAt.slice(0, 10)}.json`, JSON.stringify(b, null, 1), 'application/json');
-    toast({ title: 'Backup downloaded', detail: 'It includes every pet, record, photo and care-plan choice in this account.', tone: 'success' });
+    toast({ title: 'Backup downloaded', detail: 'It includes every pet, record, photo and care-plan choice in this browser.', tone: 'success' });
   };
   const pick = async (f?: File) => {
     if (!f) return;
@@ -371,7 +371,7 @@ export const DataCard: React.FC<{ pet?: Pet | null }> = ({ pet }) => {
         ? `This removes ${pet.name}'s profile and every weight, medicine, vaccination, visit, reminder, scan and plan that belongs to them. You can undo for a few seconds.`
         : (
           <>
-            <p>This removes every pet, record, photo, care-plan choice, saved label and setting in this account from this browser. Download a backup first if you might want it back. You can undo for a few seconds.</p>
+            <p>This removes every pet, record, photo, care-plan choice, saved label and setting from this browser. Download a backup first if you might want it back. You can undo for a few seconds.</p>
             <label className="mt-4 flex items-start gap-3 cursor-pointer text-slate-700">
               <input type="checkbox" name="also-models" checked={alsoModels} onChange={e => setAlsoModels(e.target.checked)} className="mt-0.5 w-5 h-5 accent-brand-600" />
               <span>Also remove the photo checks saved for offline use. They hold no personal data and download again when you next use them.</span>

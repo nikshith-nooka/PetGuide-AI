@@ -4,16 +4,15 @@ import { Welcome } from './components/Welcome';
 import { Dashboard } from './components/Dashboard';
 import { Shell, ShellSkeleton, PageSkeleton } from './components/Shell';
 import { useToast } from './components/ui';
-import { create, db, getSetting, migrateFromLocalStorage, setSetting, update, useDatabase } from './lib/db';
+import { create, db, foldOldAccounts, getSetting, migrateFromLocalStorage, setSetting, update, useDatabase } from './lib/db';
 import { computeAlerts, nextDue, upcomingReminders, type Alert } from './lib/alerts';
 import { isAppPath, resolveView, urlOf, viewFromPath, type View } from './lib/routes';
 import { NotFound } from './components/NotFound';
-import { GUEST, GUEST_DB, clearSession, getAccount, getSession, setSession, type AccountRec, type Session } from './lib/accounts';
 
 // Home is in the first download; every other screen is its own chunk, fetched on first visit. The screens that run the
 // image models also pull in onnxruntime-web, which stays out of the first download.
 const named = <M extends Record<K, React.ComponentType<any>>, K extends keyof M>(load: () => Promise<M>, name: K) => lazy(() => load().then(m => ({ default: m[name] })));
-const Auth = named(() => import('./components/Auth'), 'Auth');
+const YourData = named(() => import('./components/YourData'), 'YourData');
 const SymptomChecker = named(() => import('./components/SymptomChecker'), 'SymptomChecker');
 const VirtualVetChatbot = named(() => import('./components/VirtualVetChatbot'), 'VirtualVetChatbot');
 const NutritionPlanner = named(() => import('./components/NutritionPlanner'), 'NutritionPlanner');
@@ -40,20 +39,19 @@ const TITLES: Record<View, string> = {
   lost_found: 'Lost and found', library: 'Pet library', data: 'Data and models',
   pet_profile: 'Pet profile', health_log: 'Health records', reminders: 'Reminders',
   settings: 'Settings', notifications: 'Notifications', care_plan: 'Care plan',
-  breeds: 'Breed explorer', guides: 'Care guides',
+  breeds: 'Breed explorer', guides: 'Care guides', your_data: 'Your data',
 };
 
 const MINUTE = 60_000;
 
-/** Signed in (or guest): the whole app, on this account's own database. */
-const PetApp: React.FC<{ account: AccountRec | null; onLogout: () => void; onAccountChange: () => void }> = ({ account, onLogout, onAccountChange }) => {
+/** The whole app, on this browser's one database. */
+const PetApp: React.FC = () => {
   const toast = useToast();
-  // Guest mode is the pre-accounts database, so the old localStorage data is copied into it once.
-  const [migrated, setMigrated] = useState(!!account);
+  // Data from before the database (localStorage) is copied into it once.
+  const [migrated, setMigrated] = useState(false);
   useEffect(() => {
-    if (account) return;
     migrateFromLocalStorage(localStorage).catch(e => console.error('Migration failed; old data left in place', e)).finally(() => setMigrated(true));
-  }, [account]);
+  }, []);
 
   const pets = useLiveQuery(() => (migrated ? db.pets.orderBy('name').toArray() : undefined), [migrated]);
   const currentId = useLiveQuery(() => getSetting<string>('currentPetId'), []);
@@ -197,7 +195,8 @@ const PetApp: React.FC<{ account: AccountRec | null; onLogout: () => void; onAcc
     if (view === 'library') return <PetLibrary onBack={toDashboard} />;
     if (view === 'data') return <DataAndModel onBack={toDashboard} />;
     if (view === 'pet_profile') return <PetProfile pet={pet} pets={pets ?? []} now={now} navigate={(v: View) => navigate(v, { hasPet: true })} onSelectPet={selectPet} />;
-    if (view === 'settings') return <Settings account={account} onLogout={onLogout} onAccountChange={onAccountChange} navigate={navigate} />;
+    if (view === 'settings') return <Settings navigate={navigate} />;
+    if (view === 'your_data') return <YourData />;
     if (view === 'notifications') return <Notifications alerts={alerts} upcoming={upcoming} now={now} pets={pets ?? []} onResolve={resolveAlert} onSnooze={snoozeAlert} navigate={navigate} />;
     if (view === 'breeds') return <BreedExplorer pet={pet} onBack={toDashboard} />;
     if (view === 'guides') return <CareGuides pet={pet} now={now} onOpen={v => navigate(v)} onBack={toDashboard} />;
@@ -221,43 +220,31 @@ const PetApp: React.FC<{ account: AccountRec | null; onLogout: () => void; onAcc
 
   return (
     <Shell view={view} pet={pet} pets={pets ?? []} onSelectPet={selectPet} navigate={navigate} onNewPet={() => navigate('onboarding')}
-      alerts={alerts} onResolve={resolveAlert} account={account} onLogout={onLogout}>
+      alerts={alerts} onResolve={resolveAlert}>
       <Suspense fallback={<PageSkeleton />}>{renderContent()}</Suspense>
     </Shell>
   );
 };
 
-/** The intro plays first; then sign in, sign up or continue as a guest. Each account opens its own database. */
+/** The intro plays the first time; then the app. There are no accounts: everything is kept in this browser. */
+const STARTED_KEY = 'petguide.started';
 const App: React.FC = () => {
-  const [session, setSess] = useState<Session | null>(() => getSession(localStorage));
-  const [stage, setStage] = useState<'intro' | 'auth'>('intro');
-  const [opened, setOpened] = useState<{ session: Session; account: AccountRec | null; dbName: string } | null>(null);
-  const [version, setVersion] = useState(0);
+  // 'petguide.session' is from the accounts era: someone who had signed in has seen the intro.
+  const [started, setStarted] = useState(() => !!(localStorage.getItem(STARTED_KEY) || localStorage.getItem('petguide.session')));
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    if (!session) { setOpened(null); return; }
-    let live = true;
-    (async () => {
-      const account = session === GUEST ? null : (await getAccount(session)) ?? null;
-      if (session !== GUEST && !account) { clearSession(localStorage); if (live) setSess(null); return; } // account was deleted
-      const dbName = account?.dbName ?? GUEST_DB;
-      useDatabase(dbName);
-      if (live) setOpened({ session, account, dbName });
-    })();
-    return () => { live = false; };
-  }, [session, version]);
-
-  const signIn = (s: Session) => { setSession(localStorage, s); setSess(s); };
-  const logOut = () => { clearSession(localStorage); setSess(null); setStage('auth'); history.replaceState(null, '', import.meta.env.BASE_URL); };
+    if (!started) return;
+    localStorage.setItem(STARTED_KEY, '1');
+    localStorage.removeItem('petguide.session');
+    foldOldAccounts().catch(e => console.error('Old accounts were not moved; left in place', e))
+      .finally(() => { useDatabase('petguide'); setReady(true); });
+  }, [started]);
 
   if (!isAppPath(location.pathname)) return <NotFound />;
-  if (!session) {
-    return stage === 'intro'
-      ? <div className="min-h-screen text-slate-800"><Welcome onGetStarted={() => setStage('auth')} /></div>
-      : <Suspense fallback={<ShellSkeleton />}><Auth onSignedIn={signIn} /></Suspense>;
-  }
-  if (!opened || opened.session !== session) return <ShellSkeleton />;
-  return <PetApp key={opened.dbName} account={opened.account} onLogout={logOut} onAccountChange={() => setVersion(n => n + 1)} />;
+  if (!started) return <div className="min-h-screen text-slate-800"><Welcome onGetStarted={() => setStarted(true)} /></div>;
+  if (!ready) return <ShellSkeleton />;
+  return <PetApp />;
 };
 
 export default App;

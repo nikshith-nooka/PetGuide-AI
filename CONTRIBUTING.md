@@ -24,7 +24,7 @@ Run what CI runs before you open a pull request:
 | Command | What it checks |
 |---|---|
 | `npm run lint` | Type check (`tsc --noEmit`) |
-| `npm test` | Unit checks in `scripts/check.ts`: triage, care plan, alerts, database, backups, accounts, security, the intro guard |
+| `npm test` | Unit checks in `scripts/check.ts`: triage, care plan, alerts, database, backups, the old-accounts move, security, the intro guard |
 | `npm run eval` | The symptom checker and vet assistant on their labelled sets in `ml/eval/`. Fails if red-flag recall drops below 100% |
 | `npm run build` then `npm run check:size` | The production build and its size budget |
 | `npm run smoke` | Headless Chrome over the built app (needs a local Chrome; `CHROME_PATH` picks one) |
@@ -42,7 +42,7 @@ Every new behaviour gets a test: logic with a branch gets an assertion in `scrip
 
 ## How the code is organised
 
-- `App.tsx`: the intro, sign-in, routes (History API, `lib/routes.ts`), database start-up and the alert loop.
+- `App.tsx`: the intro, routes (History API, `lib/routes.ts`), database start-up and the alert loop.
 - `components/`: one file per screen. Shared pieces live in `ui.tsx` (fields, buttons, modal, toasts), `Shell.tsx`
   (navigation, bell, pet switcher) and `RecordSection.tsx` (list + add/edit sheet + undoable delete).
 - `lib/db.ts` and `lib/schema.ts`: the database. Every write goes through `create` / `update` / `remove`, which

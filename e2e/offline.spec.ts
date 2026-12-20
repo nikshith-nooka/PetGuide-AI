@@ -24,7 +24,6 @@ test('deep links and data work offline after the first visit', async ({ page, co
     }), { timeout: 90_000 }).toBe(true);
 
     await page.getByRole('button', { name: 'Get Started' }).click();
-    await page.getByRole('button', { name: 'Continue without an account' }).click();
     await addPet(page, { name: 'Juniper', breed: 'Beagle', weight: '10' });
   } finally {
     server.kill('SIGTERM');
@@ -58,12 +57,11 @@ test.describe('without the offline cache', () => {
   test('a screen that cannot be fetched shows a reload message, not a blank page', async ({ page, allowErrors }) => {
     allowErrors(/./); // the failed download and React's own report of it
     await page.goto('./');
-    await page.route(/assets\/Auth-/, r => r.abort());
+    await page.route(/assets\/Onboarding-/, r => r.abort());
     await page.getByRole('button', { name: 'Get Started' }).click();
     await expect(page.getByRole('heading', { name: "This screen didn't load" })).toBeVisible();
-    await page.unroute(/assets\/Auth-/);
+    await page.unroute(/assets\/Onboarding-/);
     await page.getByRole('button', { name: 'Reload' }).click();
-    await page.getByRole('button', { name: 'Get Started' }).click();
-    await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Who are we looking after?' })).toBeVisible();
   });
 });

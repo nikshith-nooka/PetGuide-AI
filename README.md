@@ -31,19 +31,19 @@ details on your own device.
 - **Breed explorer.** 58 dog and cat breeds to filter, compare and match to yours.
 - **Lost-pet poster.** Made from your pet's profile, with only the contact details you choose; print, save or share it.
 - **Nutrition, grooming and a vet finder.** Daily portions, step-by-step grooming and links to vets near you.
-- **Accounts on this device.** Keep several people's pets apart, or carry on as a guest. Light and dark themes, and it
-  installs like an app.
+- **No accounts.** Several pets per browser, all kept on the device; *Your data* shows what's stored and deletes it
+  all. Light and dark themes, and it installs like an app.
 
 ## Screenshots
 
-All screenshots show the clearly labelled sample pets "Biscuit (sample)" and "Mochi (sample)", whose details are made up.
+All screenshots show the clearly labelled sample pet "Biscuit (sample)" (*Load a sample pet* on the pet profile), whose details are made up.
 
 | Desktop | Phone |
 |---|---|
 | ![Care plan with reasons and quoted care notes](docs/screenshots/desktop-light-care-plan.webp) | ![Home screen on a phone](docs/screenshots/phone-light-dashboard.webp) |
 | ![Symptom checker with an emergency result telling the owner to go to a vet now](docs/screenshots/desktop-light-symptom-checker.webp) | ![Symptom checker on a phone, with an emergency result](docs/screenshots/phone-light-symptom-checker.webp) |
 | ![Pet profile with the weight chart](docs/screenshots/desktop-light-pet-profile.webp) | ![Reminders on a phone](docs/screenshots/phone-light-reminders.webp) |
-| ![Breed explorer with breeds like the sample beagle](docs/screenshots/desktop-light-breeds.webp) | ![Account screen on a phone](docs/screenshots/phone-light-signin.webp) |
+| ![Breed explorer with breeds like the sample beagle](docs/screenshots/desktop-light-breeds.webp) | ![Your data on a phone](docs/screenshots/phone-light-your-data.webp) |
 | ![Health records](docs/screenshots/desktop-light-health-log.webp) | ![Home screen on a phone, dark theme](docs/screenshots/phone-dark-dashboard.webp) |
 | ![Home screen, dark theme](docs/screenshots/desktop-dark-dashboard.webp) | ![Care plan on a phone, dark theme](docs/screenshots/phone-dark-care-plan.webp) |
 | ![Vet assistant answering which foods are toxic, dark theme](docs/screenshots/desktop-dark-vet-assistant.webp) | ![Notifications, dark theme](docs/screenshots/desktop-dark-notifications.webp) |
@@ -105,8 +105,7 @@ rollback, and an optional nginx container. Nothing is deployed automatically.
 
 | Screen | Path | What happens |
 |---|---|---|
-| Welcome | `/` | The intro video, then sign-in |
-| Sign in | `/` | Create a local account, log in, or continue without one |
+| Welcome | `/` | The intro video the first time, then straight into the app (there are no accounts) |
 | Add a pet | `/add-pet` | Short onboarding: name and species, then breed (typed, or found from a photo), age, weight, care needs. Every step after the name can be skipped and edited later |
 | Home | `/dashboard` | The pet's ID tag, my pets, quick actions, today's care, the top of the care plan, recent updates, what's coming up and recent activity |
 | Care plan | `/care-plan` | Routines for this pet, each with the reason and the care note or breed note it comes from. Add one to reminders or set it aside; see what PetGuide knows about the pet and reset it |
@@ -124,16 +123,17 @@ rollback, and an optional nginx container. Nothing is deployed automatically.
 | Care guides | `/care-guides` | The care notes by topic (nutrition, grooming, dental, parasites, vaccinations, behaviour, senior care, first aid) and species, each linked to related care-plan items and the vet assistant |
 | Pet library | `/pet-library` | Care profiles for 66 species and breeds |
 | Notifications | `/notifications` | Everything for all your pets, grouped into overdue, today and coming up, with mark done and snooze; then what changed recently |
-| Settings | `/settings` | Your name, light / dark / device theme, notification permission, offline downloads and storage, backup and restore, log out, delete account |
+| Settings | `/settings` | Light / dark / device theme, notification permission, offline downloads and storage |
+| Your data | `/your-data` | How many pets and records are kept in this browser; download a backup, restore one, or delete everything |
 | Data and models | `/data-and-model` | Test accuracy of each model and the labels you've corrected, exportable for retraining |
 
 The app never diagnoses. Every health screen says it is general information, and the symptom checker and skin scanner list the signs that mean "go to a vet now".
 
-### Accounts and onboarding
+### No accounts, and onboarding
 
-- Accounts live in a separate local database (`petguide-accounts`). Passwords are hashed with PBKDF2-SHA256 (210,000 iterations) and a random salt per account, compared in constant time, and after 3 wrong passwords each try waits longer (5 seconds, doubling up to 15 minutes). Nothing leaves the device.
-- **Accounts are local and the data is not encrypted.** An account keeps several people's pets apart inside the app; anyone who can open the browser's storage can still read them. See [docs/security.md](docs/security.md).
-- Each account gets its own database, so logging out and back in shows exactly that person's pets. Continuing without an account uses a guest database; when you then create an account, you can bring the guest pets into it.
+- There is no sign-in and no password. Everything is kept in one database in this browser (`petguide`), with as many pets as you like. **The data is not encrypted**: anyone using this browser, or able to open its storage, can read it. See [docs/security.md](docs/security.md).
+- Until December 2026 PetGuide had local accounts. A browser that still has them gets every account's pets moved into the one database on its next visit, then the account databases and their password hashes are deleted (`foldOldAccounts` in `lib/db.ts`, tested in `scripts/check.ts`). If a move fails, nothing is deleted.
+- *Your data* (`/your-data`) lists what's stored and has backup, restore and *Delete all my data*.
 - What you enter in onboarding is used: life stage and activity set the nutrition defaults, care needs and breed pick the care recommendations, age adds a warning sign in the symptom checker for very young and old pets (`lib/personalize.ts`, tested in `scripts/check.ts`).
 
 ### Care plan
@@ -186,7 +186,7 @@ committed under `public/models/`.
 | `npm run preview` | Serve the production build (the service worker and the Content Security Policy only apply here, not in dev) |
 | `npm run check:size` | Size budget for `dist/`: first visit, largest file, whole site |
 | `npm run smoke` | Headless Chrome over the built app: intro video, a photo check, a symptom check, an offline reload; fails on console errors, failed loads or CSP violations |
-| `npm run e2e` | Playwright journeys (`e2e/`) on desktop and a Pixel 7 profile against the production build: the intro, accounts and the wrong-password wait, onboarding, records and weights, the care plan and snoozes, the symptom checker, the vet assistant, the breed explorer, the poster, a photo check, backup and restore, and offline use with the server stopped. Run `npx playwright install chromium` once first |
+| `npm run e2e` | Playwright journeys (`e2e/`) on desktop and a Pixel 7 profile against the production build: the intro, unknown addresses, onboarding, records and weights, the care plan and snoozes, the symptom checker, the vet assistant, the breed explorer, the poster, a photo check, backup and restore, and offline use with the server stopped. Run `npx playwright install chromium` once first |
 
 CI runs on every push and pull request, with read-only permissions: type check, unit checks and `npm audit --omit=dev --audit-level=high`, the evals (failing below 100% red-flag recall), and a build for the GitHub Pages sub-path with the size budget, uploaded as an artifact and smoke-tested in headless Chrome, and the Playwright journeys with a cached Chromium (the report is uploaded only when a test fails). Dependabot proposes npm and Actions updates weekly, grouped, against `dev`.
 
@@ -218,7 +218,7 @@ The full threat model (what is stored where, what leaves the device, attackers a
 
 ## Architecture
 
-![PetGuide AI architecture: React screens, local accounts, symptom and photo checks, IndexedDB, Cache Storage and the service worker run in the browser; Cloudflare Workers serves the static files and joins the split model files; map links open Google Maps or OpenStreetMap](docs/architecture.svg)
+![PetGuide AI architecture: React screens, symptom and photo checks, IndexedDB, Cache Storage and the service worker run in the browser; Cloudflare Workers serves the static files and joins the split model files; map links open Google Maps or OpenStreetMap](docs/architecture.svg)
 
 *Everything inside the box runs in the browser. There is no server API: the only network traffic is same-origin static files and the vet finder's map links.*
 
@@ -260,7 +260,7 @@ All records live in one IndexedDB database. Everything goes through `lib/db.ts`,
 ### Project layout
 
 ```
-App.tsx                 intro, sign-in, routes, database bootstrap, alerts loop
+App.tsx                 intro, routes, database bootstrap, alerts loop
 components/             screens and shared UI (ui.tsx, Shell.tsx, RecordSection.tsx)
 lib/                    db, schema, alerts, care plan, models, nutrition, retrieval, offline content builders
 data/                   breed facts, care notes, grooming guides, skin-condition care text
@@ -391,7 +391,7 @@ writes its config and metrics to `ml/reports/runs/`.
 ## Limitations and future work
 
 - Reminders and notifications only work while the app is open; there is no server.
-- Data stays in one browser. Moving to another device means a backup file, and a forgotten password can't be reset.
+- Data stays in one browser. Moving to another device means a backup file. Anyone using the same browser sees the same pets.
 - Stored data is not encrypted.
 - Photo checks cover 37 cat and dog breeds and four groups of skin problem.
 - The obvious next step for the symptom checker is an urgency model trained on real owner descriptions, in place of the
@@ -399,7 +399,7 @@ writes its config and metrics to `ml/reports/runs/`.
 
 ## Privacy details
 
-Everything stays in your browser: profiles, photos, records, labels. Nothing is uploaded. It is stored without encryption, so anyone with access to this browser's storage can read it, and a backup file can be read by anyone who has it. **Download backup** in Settings saves a copy, and **Delete all my data** wipes the account's records, photos and settings (and, if you tick the box, the photo checks saved for offline use). Pet photos you add are stored as small images in the same local database. The vet finder's map links open Google Maps or OpenStreetMap in a new tab, which sends your search (or location, if you choose "near me") to that site.
+Everything stays in your browser: profiles, photos, records, labels. Nothing is uploaded. It is stored without encryption, so anyone with access to this browser's storage can read it, and a backup file can be read by anyone who has it. **Download backup** on *Your data* saves a copy, and **Delete all my data** wipes the pets, records, photos and settings (and, if you tick the box, the photo checks saved for offline use). Pet photos you add are stored as small images in the same local database. The vet finder's map links open Google Maps or OpenStreetMap in a new tab, which sends your search (or location, if you choose "near me") to that site.
 
 ## Licences and credits
 
@@ -423,7 +423,7 @@ Everything stays in your browser: profiles, photos, records, labels. Nothing is 
 |---|---|---|---|
 | `welcome.mp4`, `welcome-poster.jpg` | [Puppy Dogs on Grass](https://www.pexels.com/video/puppy-dogs-on-grass-11534028/) (Pexels, 4K original). First 16 seconds, re-encoded to H.264 at 2560×1440 with no audio; the poster is its first frame. | Pexels contributor | [Pexels License](https://www.pexels.com/license/) |
 | `collage-parrot.jpg` | [Ara ararauna portrait Rhodes](https://commons.wikimedia.org/wiki/File:Ara_ararauna_portrait_Rhodes.jpg) (Wikimedia Commons), resized to 1280 px | Jebulon | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
-| `collage-dog.jpg`, `collage-cat.jpg`, `collage-rabbit.jpg` | [Pexels](https://www.pexels.com/) photos 1108099, 45201 and 4001296, resized. Also used on the sign-in screen, onboarding and in the tests | Pexels contributors | [Pexels licence](https://www.pexels.com/license/) |
+| `collage-dog.jpg`, `collage-cat.jpg`, `collage-rabbit.jpg` | [Pexels](https://www.pexels.com/) photos 1108099, 45201 and 4001296, resized. Also used in onboarding and in the tests | Pexels contributors | [Pexels licence](https://www.pexels.com/license/) |
 
 The screenshots in `docs/screenshots/` are of this app with made-up sample pets.
 

@@ -25,13 +25,13 @@ if you want it.
 
 ## Scope
 
-PetGuide runs entirely in the browser and has no backend. Accounts are local to the browser and the data is not
+PetGuide runs entirely in the browser and has no backend and no accounts. The data stays in the browser and is not
 encrypted; the threat model is in [docs/security.md](docs/security.md).
 
 In scope:
 
 - the backup import (`parseBackup` and `importBackup` in `lib/db.ts`), which parses user-supplied JSON
-- local accounts (`lib/accounts.ts`): password hashing, the wrong-password wait, separation between accounts
+- the one-time move of old local accounts into the browser's database (`foldOldAccounts` in `lib/db.ts`)
 - anything that could run script from stored or imported data (pet names, notes, records, photos)
 - the Content Security Policy (`vite.config.ts`) and the service worker (`public/sw.js`): what they allow and cache
 - the optional container (`Dockerfile`, `nginx.conf`)

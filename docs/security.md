@@ -5,22 +5,22 @@ serves the app's files. This page lists what the app keeps, where, what leaves t
 and what stops them. Everything marked *tested* is checked by `npm test` (`scripts/check.ts`); the rest was
 read in the code or checked in a browser, and says so.
 
-**PetGuide does not encrypt anything it stores.** A password keeps people apart inside the app; it doesn't make
-the data unreadable to someone who can open the browser's storage.
+**PetGuide does not encrypt anything it stores**, and it has no accounts or passwords (removed in December 2026).
+Anyone who uses this browser, or can open its storage, can read the pets' data.
 
 ## Assets and where they live
 
 | Asset | Where | Notes |
 |---|---|---|
-| Pet profiles and health records (weights, meals, medicines, vaccinations, vet visits, reminders, symptom checks, scans, care plan, saved vets, activity) | IndexedDB: `petguide` in guest mode, `petguide-<account id>` for each account | Plain records, not encrypted. Every write goes through `validate()` in `lib/schema.ts` |
+| Pet profiles and health records (weights, meals, medicines, vaccinations, vet visits, reminders, symptom checks, scans, care plan, saved vets, activity) | IndexedDB: `petguide` | Plain records, not encrypted. Every write goes through `validate()` in `lib/schema.ts` |
 | Photos | Same database: the pet's profile photo (`pets.photo`), skin-check photos (`skinScans.image`) and photos saved with a corrected label (`feedback.image`) | Shrunk on the device to a JPEG data URL (short side 256 to 400 px) before they are stored |
 | Lost-pet poster, including the phone number or email you type | Memory only (the page's state) while the poster screen is open | Not written to the database. It leaves the page only when you print, save the image, copy the text or share it |
-| Accounts | IndexedDB `petguide-accounts`: name, email, salt, password hash, iteration count, database name, wrong-password count and lock time | No password, in any form (*tested*: a walk through every database and both storages) |
-| Who is signed in | localStorage `petguide.session`: an account id or `guest` | Also `petguide.theme` and `petguide.installDismissed` |
+| Small preferences | localStorage `petguide.theme`, `petguide.started` (the intro was seen), `petguide.installDismissed` | No personal data |
+| Old accounts (before December 2026) | IndexedDB `petguide-accounts` and `petguide-<account id>` | Folded into `petguide` on the next visit, then deleted with their password hashes (*tested*) |
 | A question handed to the vet assistant | sessionStorage `petguide.ask` | Removed as soon as the assistant reads it |
 | App files | Cache Storage `petguide-shell-<version>` | Only this site's own static files (*tested*). No personal data |
 | Image models and their engine | Cache Storage `petguide-models` | Downloaded on first use or from Settings. No personal data |
-| Backups | A JSON file in your downloads | Contains everything above for the account, photos included, in plain text |
+| Backups | A JSON file in your downloads | Contains everything above, photos included, in plain text |
 
 ## What leaves the device
 
@@ -46,25 +46,13 @@ What can leave, only when you choose it:
 
 ### Someone else using the same device or browser
 
-- Guest mode is shared by anyone using that browser, and the sign-in screen says so.
-- Each account has its own database, so inside the app nobody sees another account's pets without its password.
-- **What an account doesn't do:** the data is not encrypted. Someone with access to the browser (developer tools,
-  or the profile folder on disk) can read every database without a password. The sign-in screen, Settings and the
-  README say this.
-- Passwords are hashed with PBKDF2-SHA-256, 210,000 iterations, a random 16-byte salt per account (*tested*: two
-  accounts with the same password get different salts and hashes). The hash protects the password itself, which
-  people often reuse elsewhere; it doesn't protect the pets' data, for the reason above.
-- The stored hash is compared in constant time (`sameDigest`, *tested*). An unknown email costs the same hash work
-  and gets the same message as a wrong password.
-- After 3 wrong passwords in a row, each further try for that account must wait 5 seconds, doubling up to
-  15 minutes; a correct password resets it (*tested*). The count is kept in the same browser, so it slows guessing
-  through the sign-in screen only. Someone with developer tools could reset it, but could also read the data directly.
-- **Delete all my data** (Settings) clears the account's database (every table, settings and the audit log), the
+- Everyone using the browser sees the same pets: there are no accounts to keep them apart, and the README and
+  *Your data* say the data stays in this browser.
+- **Delete all my data** (*Your data*) clears the database (every table, settings and the audit log), the
   PetGuide keys in localStorage and sessionStorage, and, if you tick the box, the saved image models (*tested*: a
-  walk through every database and both storages afterwards finds no trace). It keeps who is signed in and the theme.
-  The app-files cache is left, since it holds no personal data. **Delete account** removes the account and its
-  whole database.
-- A forgotten password can't be reset. Data can come back only from a backup.
+  walk through every database and both storages afterwards finds no trace). It keeps the theme and that the intro
+  was seen. The app-files cache is left, since it holds no personal data.
+- Data can come back only from a backup.
 
 ### Script injection (XSS)
 
@@ -160,8 +148,8 @@ worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'
 
 ## What is not covered
 
-- Encryption at rest. Adding it properly would mean deriving a key from the password and encrypting every record
-  and photo, and losing the data with a forgotten password. It isn't implemented, so nothing here claims it.
+- Encryption at rest. It would need a passphrase to derive a key from, and losing it would lose the data. It isn't
+  implemented, so nothing here claims it.
 - Malware, browser extensions or anyone with control of the browser itself.
 - Someone who gets hold of a backup file: it is readable by design, so keep it private.
 

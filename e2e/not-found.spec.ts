@@ -2,7 +2,7 @@
 // vite preview can't, so the status is checked on the live site).
 import { test, expect } from './fixtures';
 
-for (const path of ['admin', 'login', 'no-such-page']) {
+for (const path of ['admin', 'login', 'signup', 'no-such-page']) {
   test(`/${path} shows not found`, async ({ page }) => {
     await page.goto(`./${path}`);
     await expect(page.getByRole('heading', { name: "There's nothing on this page" })).toBeVisible();

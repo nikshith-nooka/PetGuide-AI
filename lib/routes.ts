@@ -25,13 +25,14 @@ export const PATHS: Record<View, string> = {
   care_plan: '/care-plan',
   breeds: '/breeds',
   guides: '/care-guides',
+  your_data: '/your-data',
 };
 
 // Old addresses from before onboarding replaced the photo-first profile builder.
 const ALIASES: Record<string, View> = { '/create-profile': 'onboarding', '/profile-result': 'onboarding' };
 
 // pet_profile works without a pet: it's where you load the sample pet or restore a backup (as does settings).
-const NO_PET_NEEDED: View[] = ['onboarding', 'library', 'data', 'pet_profile', 'settings', 'notifications', 'breeds', 'guides'];
+const NO_PET_NEEDED: View[] = ['onboarding', 'library', 'data', 'pet_profile', 'settings', 'notifications', 'breeds', 'guides', 'your_data'];
 
 /** The phone tab bar: the screens that light up each tab. Every other screen lights up "More". */
 export const TABS: { label: 'Home' | 'Records' | 'Health' | 'Care'; view: View; covers: View[] }[] = [

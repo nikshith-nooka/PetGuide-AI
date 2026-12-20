@@ -25,11 +25,10 @@ export const test = base.extend<Fixtures>({
 
 export { expect };
 
-/** The intro, then "Continue without an account". */
+/** The intro, then straight into the app (there are no accounts). */
 export async function startAsGuest(page: Page) {
   await page.goto('./');
   await page.getByRole('button', { name: 'Get Started' }).click();
-  await page.getByRole('button', { name: 'Continue without an account' }).click();
 }
 
 export type NewPet = { name: string; species?: 'Dog' | 'Cat'; breed?: string; years?: number; weight?: string };

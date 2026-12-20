@@ -1,12 +1,21 @@
 # Changelog
 
 All notable changes to PetGuide AI are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
-Versions are milestone names; the repository has no release tags yet. Dates are the commit dates on `dev`.
+Versions are milestone names; the repository has no release tags yet. Dates are the commit dates.
 
 ## [Unreleased]
 
+### Removed
+
+- Local accounts, the sign-in screen and stored password hashes. PetGuide is guest-only: one database per browser,
+  as many pets as you like. Old account data is moved into it on the next visit, then deleted with the hashes.
+
 ### Added
 
+- *Your data* (`/your-data`): what's stored, backup, restore and delete everything.
+- Real 404 status for unknown addresses, a sitemap, and deploys tagged with their commit.
+- Ledger theme with an orange accent, IBM Plex type, colour-contrast checks in both modes, and an icon on every error.
+- A label saying the symptom problem-area model was trained on synthetic text.
 - A reload message when a screen fails to load, instead of a blank page.
 - Every symptom result that isn't an emergency lists the signs that mean "go to a vet now".
 - A step-by-step diagram of a photo check, and the architecture diagram redrawn for Cloudflare.

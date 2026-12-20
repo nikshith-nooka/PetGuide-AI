@@ -21,7 +21,6 @@ import { GUIDES, askAbout, findGuides } from '../lib/guides.ts';
 import { lostPetPoster } from '../lib/offline.ts';
 import { birthDateFromAge, draftProblems, emptyDraft, petFromDraft, savePetFromDraft, weightKg, UNKNOWN_BREED } from '../lib/onboarding.ts';
 import { careTips, nutritionDefaults, triageContext } from '../lib/personalize.ts';
-import * as accounts from '../lib/accounts.ts';
 import { createHash } from 'node:crypto';
 
 // --- tokenizer matches scikit-learn: lowercase, 2+ word chars, plus bigrams
@@ -485,20 +484,9 @@ assert.equal(weightTrend([wi('2026-06-14', 10)]), undefined);
   assert.throws(() => noteQuote('Dental care', 'not in the note'), /no sentence/);
 }
 
-// --- journey: account, two pets, records, reminders, recommendations, history, log out and back in
+// --- journey: two pets in one browser, records, reminders, recommendations, history
 async function journey() {
-  accounts.useAccountsDatabase(`acc-${Date.now()}`);
-  store.useDatabase(accounts.GUEST_DB + `-guest-${Date.now()}`);
-  assert.deepEqual(Object.keys(accounts.signUpProblems({ name: '', email: 'x', password: 'short' })), ['name', 'email', 'password']);
-  const acc = await accounts.createAccount({ name: 'Sam', email: 'Sam@Example.com', password: 'correct horse' });
-  assert.equal(acc.email, 'sam@example.com');
-  assert.notEqual(acc.hash, 'correct horse');
-  await assert.rejects(accounts.createAccount({ name: 'Sam', email: 'sam@example.com', password: 'another one' }), /already exists/);
-  await assert.rejects(accounts.logIn('sam@example.com', 'wrong password'), /don't match/);
-  const ls = new Map<string, string>();
-  const st = { getItem: (k: string) => ls.get(k) ?? null, setItem: (k: string, v: string) => void ls.set(k, v), removeItem: (k: string) => void ls.delete(k) };
-  accounts.setSession(st, acc.id);
-  store.useDatabase((await accounts.dbNameFor(accounts.getSession(st)!))!);
+  store.useDatabase(`journey-${Date.now()}`);
 
   const rex = await savePetFromDraft({ ...emptyDraft(), name: 'Rex', species: 'dog', breed: 'Beagle', weight: '12', age: { mode: 'approx', years: 3, months: 0 } }, NOW);
   const mia = await savePetFromDraft({ ...emptyDraft(), name: 'Mia', species: 'cat', needs: ['meds'] }, NOW);
@@ -516,23 +504,6 @@ async function journey() {
   const history = (await store.db.t('activity').toArray()).map(a => a.summary).sort();
   assert.deepEqual(history, ['Added Mia', 'Added Rex, Beagle']);
 
-  // log out, log back in: same database, same pets
-  accounts.clearSession(st);
-  assert.equal(accounts.getSession(st), null);
-  const again = await accounts.logIn(' SAM@example.com ', 'correct horse');
-  store.useDatabase((await accounts.dbNameFor(again.id))!);
-  assert.deepEqual((await store.db.pets.toArray()).map(p => p.name).sort(), ['Mia', 'Rex']);
-
-  // a second account on the same device sees none of it; adopting guest data copies the guest pets in
-  store.useDatabase(accounts.GUEST_DB);
-  await store.deleteAllData();
-  await store.create('pets', { name: 'Guest dog', species: 'dog', breed: 'Pug', allergies: [], conditions: [] });
-  const kim = await accounts.createAccount({ name: 'Kim', email: 'kim@example.com', password: 'kim password' }, { adoptGuest: true });
-  store.useDatabase(kim.dbName);
-  assert.deepEqual((await store.db.pets.toArray()).map(p => p.name), ['Guest dog']);
-  await accounts.deleteAccount(kim.id);
-  assert.equal((await accounts.listAccounts()).length, 1);
-  store.useDatabase(accounts.GUEST_DB);
   await store.deleteAllData();
 }
 await journey();
@@ -599,50 +570,44 @@ const mapStorage = (m: Map<string, string>) => ({
   assert.equal(triage(v2, 'torn nail is bleeding heavily and won\'t clot').result.urgencyLevel, UrgencyLevel.Emergency);
 }
 
-// accounts: a salt per account, constant-time compare, wrong-password backoff, and the password stored nowhere
+// the accounts that PetGuide had until December 2026: their pets move into the one database, then the account
+// databases and the password hashes are deleted
 {
-  accounts.useAccountsDatabase(`acc-sec-${Date.now()}`);
-  const ls = new Map<string, string>(), ss = new Map<string, string>();
-  const pw = 'Tr0ub4dor&3 secret';
-  const a = await accounts.createAccount({ name: 'Ana', email: 'ana@example.com', password: pw });
-  const b = await accounts.createAccount({ name: 'Ben', email: 'ben@example.com', password: pw });
-  assert.notEqual(a.salt, b.salt, 'each account has its own salt');
-  assert.notEqual(a.hash, b.hash, 'same password, different hashes');
-  assert.equal(a.salt.length, 32); assert.equal(a.iterations, 210_000);
-  assert.ok(accounts.sameDigest('ab12', 'ab12') && !accounts.sameDigest('ab12', 'ab13') && !accounts.sameDigest('ab12', 'ab12ff'));
-  assert.deepEqual([0, 1, 2, 3, 4, 5, 20].map(accounts.backoffSeconds), [0, 0, 0, 5, 10, 20, 900]);
-  const t0 = new Date(2026, 5, 15, 9, 0);
-  for (let i = 0; i < 3; i++) await assert.rejects(accounts.logIn('ana@example.com', 'wrong guess', t0), /don't match/);
-  await assert.rejects(accounts.logIn('ana@example.com', pw, t0), /Too many wrong passwords\. Try again in 5 seconds/, 'locked: even the right password waits');
-  const ok = await accounts.logIn('ana@example.com', pw, new Date(t0.getTime() + 6000));
-  assert.equal(ok.failedLogins, 0);
-  const reset = (await accounts.getAccount(a.id))!;
-  assert.ok(reset.failedLogins === 0 && reset.lockedUntil === undefined, 'a good login resets the count');
-  await assert.rejects(accounts.logIn('nobody@example.com', pw, t0), /don't match/, 'unknown email: same message');
-  // a pet in Ana's database, a session, then walk every database and both storages for the password
-  accounts.setSession(mapStorage(ls), a.id);
-  store.useDatabase(a.dbName);
-  await store.create('pets', { name: 'Pip', species: 'cat', breed: 'Siamese', allergies: [], conditions: [] });
-  const all = await dumpStorage(ls, ss);
-  assert.ok(all.includes('Pip') && all.includes(a.hash), 'the walk sees the accounts and the pets');
-  assert.ok(!all.includes(pw) && !all.includes(JSON.stringify(pw).slice(1, -1)), 'the password is stored nowhere');
-  assert.ok(!all.includes(Buffer.from(pw).toString('hex')) && !all.includes(Buffer.from(pw).toString('base64')), 'not even encoded');
+  const reg = `acc-old-${Date.now()}`, into = `fold-${Date.now()}`;
+  const r = new Dexie(reg); r.version(1).stores({ accounts: 'id, &email' });
+  await r.table('accounts').bulkAdd([{ id: 'a', email: 'ana@example.com', hash: 'ab'.repeat(32), salt: 'cd'.repeat(16), dbName: `${reg}-a` },
+    { id: 'b', email: 'ben@example.com', hash: 'ef'.repeat(32), salt: '01'.repeat(16), dbName: `${reg}-b` }]);
+  r.close();
+  store.useDatabase(`${reg}-a`); await store.create('pets', { name: 'Pip', species: 'cat', breed: 'Siamese', allergies: [], conditions: [] });
+  store.useDatabase(`${reg}-b`); await store.create('pets', { name: 'Rex', species: 'dog', breed: 'Pug', allergies: [], conditions: [] });
+  store.useDatabase(into); await store.create('pets', { name: 'Guest cat', species: 'cat', breed: 'Persian', allergies: [], conditions: [] });
+  store.db.close();
+  assert.equal(await store.foldOldAccounts(reg, into), 2);
+  assert.deepEqual((await store.db.pets.toArray()).map(p => p.name).sort(), ['Guest cat', 'Pip', 'Rex'], 'every pet kept, in one database');
+  for (const n of [reg, `${reg}-a`, `${reg}-b`]) assert.ok(!(await Dexie.exists(n)), `${n} deleted (no password hashes left)`);
+  assert.equal(await store.foldOldAccounts(reg, into), 0, 'nothing to do the second time');
+  store.db.close(); await Dexie.delete(into);
+}
 
+{
+  const ls = new Map<string, string>(), ss = new Map<string, string>();
+  store.useDatabase(`delete-all-${Date.now()}`);
+  await store.create('pets', { name: 'Pip', species: 'cat', breed: 'Siamese', allergies: [], conditions: [] });
+  assert.ok((await dumpStorage(ls, ss)).includes('Pip'), 'the walk sees the pets');
   // "Delete all my data": tables, settings, audit, petguide keys in both storages, and saved models when asked
-  ls.set('petguide.installDismissed', '1'); ls.set('petguide.theme', 'dark'); ls.set('other.app', 'x'); ss.set('petguide.ask', 'how do I trim nails');
+  ls.set('petguide.installDismissed', '1'); ls.set('petguide.theme', 'dark'); ls.set('petguide.started', '1'); ls.set('other.app', 'x'); ss.set('petguide.ask', 'how do I trim nails');
   const cacheStore = new Map<string, unknown>([['petguide-models', {}], ['petguide-shell-abc', {}]]);
   (globalThis as { caches?: unknown }).caches = { delete: async (n: string) => cacheStore.delete(n) };
   await store.setSetting('currentPetId', 'x');
   await store.deleteAllData(mapStorage(ls), { session: mapStorage(ss), cacheNames: ['petguide-models'] });
   delete (globalThis as { caches?: unknown }).caches;
-  const d = new Dexie(a.dbName); await d.open();
+  const d = new Dexie(store.db.name); await d.open();
   for (const t of d.tables) assert.equal(await t.count(), 0, `${t.name} is empty after delete-all`);
   d.close();
-  assert.deepEqual([...ls.keys()].sort(), ['other.app', 'petguide.session', 'petguide.theme'], 'only sign-in, theme and other apps\' keys stay');
+  assert.deepEqual([...ls.keys()].sort(), ['other.app', 'petguide.started', 'petguide.theme'], 'only theme, intro-seen and other apps\' keys stay');
   assert.equal(ss.size, 0);
   assert.deepEqual([...cacheStore.keys()], ['petguide-shell-abc'], 'saved models removed; the app shell (no personal data) stays');
   assert.ok(!(await dumpStorage(ls, ss)).includes('Pip'), 'no trace of the pet anywhere');
-  await accounts.deleteAccount(a.id); await accounts.deleteAccount(b.id);
 }
 
 // backups: strict shape, size caps, atomic. A bad file changes nothing; script-tag names restore as plain text.

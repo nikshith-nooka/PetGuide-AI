@@ -12,7 +12,9 @@ const canonical = (v: unknown): string => Array.isArray(v) ? `[${v.map(canonical
 test('download, delete all, restore; a malicious backup is refused', async ({ page }, info) => {
   await guestWithPet(page, { name: 'Hazel', breed: 'Beagle', weight: '11.5' });
 
-  await page.goto('settings');
+  await page.goto('your-data');
+  await expect(page.getByRole('heading', { name: 'Your data' })).toBeVisible();
+  await expect(page.locator('dt', { hasText: /^Pets$/ }).locator('+ dd')).toHaveText('1');
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download backup' }).click();
   const file = info.outputPath('backup.json');
@@ -27,7 +29,7 @@ test('download, delete all, restore; a malicious backup is refused', async ({ pa
   await page.goto('dashboard');
   await expect(page).toHaveURL(/\/add-pet$/); // no pets left
 
-  await page.goto('settings');
+  await page.goto('your-data');
   await page.locator('input[name=backup]').setInputFiles(file);
   const preview = page.getByRole('dialog', { name: 'Restore this backup?' });
   await expect(preview).toContainText('the checksum matches and every record is valid. Nothing has been changed yet.');
@@ -43,7 +45,7 @@ test('download, delete all, restore; a malicious backup is refused', async ({ pa
   evil.checksum = createHash('sha256').update(canonical(evil.data)).digest('hex');
   const evilFile = info.outputPath('evil.json');
   writeFileSync(evilFile, JSON.stringify(evil));
-  await page.goto('settings');
+  await page.goto('your-data');
   await page.locator('input[name=backup]').setInputFiles(evilFile);
   await expect(preview).toContainText("This backup can't be restored.");
   await expect(preview.getByRole('listitem').first()).toHaveText(/photo|isAdmin/);

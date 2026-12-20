@@ -2,12 +2,12 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Pet, FeatureView } from '../types';
 import { snoozeOptions, type Alert } from '../lib/alerts';
 import { TABS, tabOf } from '../lib/routes';
-import type { AccountRec } from '../lib/accounts';
 import { Skeleton } from './ui';
 import { ExclamationCircleIcon } from './icons/InfoIcons';
 import { PawPrintIcon } from './icons/PawPrintIcon';
 import { StethoscopeIcon, ChatBubbleIcon, NutritionIcon, VetIcon, GroomingIcon, SearchIcon, FirstAidIcon, BookOpenIcon } from './icons/FeatureIcons';
-import { HomeIcon, BellIcon, ChartIcon, GridIcon, PlusIcon, ClipboardIcon, ClockIcon, UserIcon, CheckIcon, ChevronUpDownIcon, PhoneOutlineIcon, SettingsIcon, LogoutIcon, HeartIcon } from './icons/ShellIcons';
+import { HomeIcon, BellIcon, ChartIcon, GridIcon, PlusIcon, ClipboardIcon, ClockIcon, UserIcon, CheckIcon, ChevronUpDownIcon, PhoneOutlineIcon, SettingsIcon, HeartIcon } from './icons/ShellIcons';
+import { ShieldCheckIcon } from './icons/InfoIcons';
 import { CloseIcon } from './icons/ActionIcons';
 import { UpdatePrompt } from './Offline';
 
@@ -187,12 +187,10 @@ interface ShellProps {
   onNewPet: () => void;
   alerts: Alert[];
   onResolve: (a: Alert) => void;
-  account: AccountRec | null;
-  onLogout: () => void;
   children: React.ReactNode;
 }
 
-export const Shell: React.FC<ShellProps> = ({ view, pet, pets, onSelectPet, navigate, onNewPet, alerts, account, onLogout, children }) => {
+export const Shell: React.FC<ShellProps> = ({ view, pet, pets, onSelectPet, navigate, onNewPet, alerts, children }) => {
   const urgent = alerts.filter(a => a.level === 'urgent');
   // 'closing' keeps the sheet mounted for its exit animation.
   const [sheet, setSheet] = useState<'closed' | 'open' | 'closing'>('closed');
@@ -249,7 +247,8 @@ export const Shell: React.FC<ShellProps> = ({ view, pet, pets, onSelectPet, navi
           ))}
         </nav>
         <div className="border-t border-slate-200 pt-3 space-y-0.5">
-          {navLink('settings', account ? account.name : 'Settings', <SettingsIcon />)}
+          {navLink('your_data', 'Your data', <ShieldCheckIcon />)}
+          {navLink('settings', 'Settings', <SettingsIcon />)}
         </div>
       </aside>
 
@@ -319,10 +318,8 @@ export const Shell: React.FC<ShellProps> = ({ view, pet, pets, onSelectPet, navi
                 </div>
               ))}
               <div className="border-t border-slate-200 pt-3 space-y-0.5">
+                {navLink('your_data', 'Your data', <ShieldCheckIcon />)}
                 {navLink('settings', 'Settings', <SettingsIcon />)}
-                <button onClick={() => { setMoreOpen(false); onLogout(); }} className="press w-full flex items-center gap-3 px-3 h-11 rounded-xl text-[0.9375rem] font-medium text-slate-600 hover:bg-raised hover:text-slate-900">
-                  <LogoutIcon className="w-5 h-5" />{account ? 'Log out' : 'Leave guest mode'}
-                </button>
               </div>
             </div>
           </div>

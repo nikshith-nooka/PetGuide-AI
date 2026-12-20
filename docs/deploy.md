@@ -108,8 +108,8 @@ BASE_PATH=/PetGuide-AI/ npm run smoke                  # or: BASE_PATH=/PetGuide
            uses: actions/deploy-pages@v5
    ```
 
-4. **[You]** Run it once. Then open `https://nikshith-nooka.github.io/PetGuide-AI/`: the intro plays, *Continue
-   without an account* opens onboarding, and after one visit the app opens with the network off (DevTools → Network →
+4. **[You]** Run it once. Then open `https://nikshith-nooka.github.io/PetGuide-AI/`: the intro plays, *Get Started*
+   opens onboarding, and after one visit the app opens with the network off (DevTools → Network →
    Offline, then reload). Settings → Offline and storage should list the three photo models with their sizes.
 
 ## What Pages can't do
