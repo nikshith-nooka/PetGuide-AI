@@ -1,5 +1,5 @@
 // Smoke test of the built app in headless Chrome. Serves dist/ with `vite preview` under BASE_PATH (default /), waits
-// for the offline cache, checks the intro video plays, continues as a guest, adds a pet with a breed found from a photo
+// for the offline cache, checks the intro video plays, starts the app, adds a pet with a breed found from a photo
 // (the on-device image model, so WebAssembly compiles under the CSP), opens a deep link and runs a symptom check, then
 // goes offline: a deep link reloads from the service worker and the intro video plays from the cache.
 // Fails on any console error, uncaught exception, failed or 4xx/5xx load, or Content-Security-Policy violation.
@@ -130,9 +130,8 @@ await step('offline cache complete', `
     if (Date.now() - t > 110000) throw new Error('cached ' + have + ' of ' + want);
     await new Promise(r => setTimeout(r, 500));
   }`);
-await step('continue as a guest', `
+await step('start (no accounts)', `
   (await until(() => button('Get Started'))).click();
-  (await until(() => button('Continue without an account'))).click();
   type(await until(() => document.querySelector('input[name=pet-name]')), 'Smoke');
   (await until(() => button('Continue'))).click();
   (await until(() => button('Not sure? Find it from a photo') || [...document.querySelectorAll('button')].find(b => b.textContent.includes('Find it from a photo')))).click();
@@ -177,7 +176,7 @@ await navigate(`${url}health-log`);
 await step('offline deep link reload', `
   await until(() => heading('Health records'), 30000);
   return location.pathname;`);
-await run(`async () => localStorage.removeItem('petguide.session')`);
+await run(`async () => localStorage.removeItem('petguide.started')`);
 await navigate(url);
 await step('intro video plays offline', `return await until(playing, 30000);`);
 
