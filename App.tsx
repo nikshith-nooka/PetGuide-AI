@@ -6,7 +6,8 @@ import { Shell, ShellSkeleton, PageSkeleton } from './components/Shell';
 import { useToast } from './components/ui';
 import { create, db, getSetting, migrateFromLocalStorage, setSetting, update, useDatabase } from './lib/db';
 import { computeAlerts, nextDue, upcomingReminders, type Alert } from './lib/alerts';
-import { resolveView, urlOf, viewFromPath, type View } from './lib/routes';
+import { isAppPath, resolveView, urlOf, viewFromPath, type View } from './lib/routes';
+import { NotFound } from './components/NotFound';
 import { GUEST, GUEST_DB, clearSession, getAccount, getSession, setSession, type AccountRec, type Session } from './lib/accounts';
 
 // Home is in the first download; every other screen is its own chunk, fetched on first visit. The screens that run the
@@ -249,6 +250,7 @@ const App: React.FC = () => {
   const signIn = (s: Session) => { setSession(localStorage, s); setSess(s); };
   const logOut = () => { clearSession(localStorage); setSess(null); setStage('auth'); history.replaceState(null, '', import.meta.env.BASE_URL); };
 
+  if (!isAppPath(location.pathname)) return <NotFound />;
   if (!session) {
     return stage === 'intro'
       ? <div className="min-h-screen text-slate-800"><Welcome onGetStarted={() => setStage('auth')} /></div>

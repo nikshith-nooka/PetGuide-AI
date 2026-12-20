@@ -2,6 +2,7 @@
 // (BIG lists them) and this joins the parts again when one is requested.
 import BIG from './big.json';
 import HEADERS from './headers.json';
+import ROUTES from './routes.json';
 
 export default {
   async fetch(request, env) {
@@ -32,7 +33,11 @@ export default {
     if (/\.[a-z0-9]+$/i.test(url.pathname) && !url.pathname.endsWith('.html')) {
       return new Response('Not found', { status: 404, headers: HEADERS });
     }
-    // Any other address is one of the app's own screens.
-    return env.ASSETS.fetch(new Request(new URL('/', url), request));
+    // The app's own screens get its page. Any other address gets the same page (it shows "not found") with a 404.
+    const page = await env.ASSETS.fetch(new Request(new URL('/', url), request));
+    if (ROUTES.includes(url.pathname.replace(/\/+$/, '') || '/')) return page;
+    const headers = new Headers(page.headers);
+    headers.set('Cache-Control', 'no-store, no-transform');
+    return new Response(page.body, { status: 404, headers });
   },
 };

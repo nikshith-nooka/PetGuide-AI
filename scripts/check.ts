@@ -15,7 +15,7 @@ import { TABLES, ValidationError, ageOf, fmtKg, lifeStageOf, problems, type PetR
 import { computeAlerts, groupAlerts, lastDoseDue, nextDue, snoozeOptions, upcomingReminders, weightTrend, type Alert, type AlertInput } from '../lib/alerts.ts';
 import { carePlan, describe, noteQuote, whatWeKnow, type PlanFacts } from '../lib/carePlan.ts';
 import { BREEDS } from '../data/breeds.ts';
-import { resolveView, viewFromPath, tabOf, urlOf } from '../lib/routes.ts';
+import { resolveView, viewFromPath, tabOf, urlOf, isAppPath } from '../lib/routes.ts';
 import { BREED_ENTRIES, filterBreeds, similarBreeds } from '../lib/breedExplorer.ts';
 import { GUIDES, askAbout, findGuides } from '../lib/guides.ts';
 import { lostPetPoster } from '../lib/offline.ts';
@@ -384,6 +384,12 @@ assert.equal(viewFromPath('/PetGuide-AI/health-log', '/PetGuide-AI'), 'health_lo
 assert.equal(viewFromPath('/PetGuide-AI/', '/PetGuide-AI'), null, 'the base itself is the start page');
 assert.equal(viewFromPath('/PetGuide-AI', '/PetGuide-AI'), null);
 assert.equal(viewFromPath('/PetGuide-AIx/health-log', '/PetGuide-AI'), null, 'only a whole path segment is the base');
+// --- 404s: only the app's own addresses are pages; the worker answers the rest with a 404
+for (const p of ['/', '/dashboard', '/reminders/', '/create-profile']) assert.ok(isAppPath(p), p);
+for (const p of ['/admin', '/login', '/no-such-page', '/dashboard/x']) assert.ok(!isAppPath(p), p);
+assert.ok(isAppPath('/PetGuide-AI/', '/PetGuide-AI') && !isAppPath('/PetGuide-AI/admin', '/PetGuide-AI'));
+for (const [, p] of readFileSync(new URL('../public/sitemap.xml', import.meta.url), 'utf8').matchAll(/<loc>https:\/\/petguide\.nikshith\.cv(\/[^<]*)<\/loc>/g))
+  assert.ok(isAppPath(p), `sitemap lists ${p}, which is not a page`);
 
 // --- onboarding: answers become a pet record
 assert.equal(birthDateFromAge(2, 3, NOW), '2024-03-15');
@@ -697,7 +703,7 @@ const mapStorage = (m: Map<string, string>) => ({
 {
   for (const [f, src] of APP_SOURCES) {
     assert.ok(!/dangerouslySetInnerHTML|\.innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function\(/.test(src), `${f}: HTML sink`);
-    for (const m of src.matchAll(/href=\{(`[^`]*`|[^}`]*)\}/g)) assert.ok(/^`tel:\$\{\w+\.phone\.replace\(\/\[\^\\d\+\]\/g, ''\)\}`$|^l\.uri$/.test(m[1]), `${f}: unexpected link ${m[1]}`);
+    for (const m of src.matchAll(/href=\{(`[^`]*`|[^}`]*)\}/g)) assert.ok(/^`tel:\$\{\w+\.phone\.replace\(\/\[\^\\d\+\]\/g, ''\)\}`$|^l\.uri$|^import\.meta\.env\.BASE_URL$/.test(m[1]), `${f}: unexpected link ${m[1]}`);
   }
   const vets = readFileSync(new URL('../components/NearbyVetFinder.tsx', import.meta.url), 'utf8');
   assert.ok(vets.includes('const q = encodeURIComponent(query);') && /uri: `https:\/\//.test(vets), 'map links: fixed https prefix, encoded search');

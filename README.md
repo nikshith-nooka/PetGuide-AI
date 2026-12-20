@@ -8,7 +8,7 @@ details on your own device.
 **Live site:** https://petguide.nikshith.cv
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![CI](https://github.com/nikshith-nooka/PetGuide-AI/actions/workflows/ci.yml/badge.svg?branch=dev)](https://github.com/nikshith-nooka/PetGuide-AI/actions/workflows/ci.yml)
+[![CI](https://github.com/nikshith-nooka/PetGuide-AI/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/nikshith-nooka/PetGuide-AI/actions/workflows/ci.yml)
 
 > **PetGuide gives general information, not a diagnosis. If you are worried about your pet, contact a vet.** If your pet
 > has trouble breathing, collapses, has a seizure, may have eaten something toxic or is bleeding heavily, go to an
@@ -93,7 +93,9 @@ PetGuide to miss emergencies worded in new ways; every result that isn't an emer
 The build is a static site: `npm run build` writes `dist/`, and any static host works if unknown paths fall back to
 `index.html`. The live site is a Cloudflare Workers static site: `npm run deploy` builds it, prepares `.cloudflare/` and publishes it
 with Wrangler (needs the owner's Cloudflare login; see [cloudflare/README.md](cloudflare/README.md)). `cloudflare/worker.js` joins
-the two model files that are over Cloudflare's 25 MiB limit and answers missing files with a 404.
+the two model files that are over Cloudflare's 25 MiB limit and answers missing files and unknown addresses with a 404 (an
+unknown address gets the app's "not found" page). Each release is tagged with the commit it was built from
+(`npx wrangler@4 deployments list --name nikshith-petguide`).
 [docs/deploy.md](docs/deploy.md) covers GitHub Pages under a sub-path (`BASE_PATH=/PetGuide-AI/`), what Pages can't do,
 rollback, and an optional nginx container. Nothing is deployed automatically.
 

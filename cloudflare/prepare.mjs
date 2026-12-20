@@ -3,6 +3,7 @@
 import { cpSync, existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { extname, join, relative, resolve } from 'node:path';
+import { APP_PATHS } from '../lib/routes.ts';
 
 const NAME = 'petguide';
 const DOMAIN = 'nikshith.cv';
@@ -54,6 +55,7 @@ writeFileSync(join(site, '_headers'), `/*\n  Cache-Control: ${REVALIDATE}, no-tr
 
 writeFileSync(join(out, 'big.json'), JSON.stringify(big));
 writeFileSync(join(out, 'headers.json'), JSON.stringify(headers));
+writeFileSync(join(out, 'routes.json'), JSON.stringify(APP_PATHS));
 cpSync(join(import.meta.dirname, 'worker.js'), join(out, 'worker.js'));
 writeFileSync(join(out, 'wrangler.json'), JSON.stringify({
   name: `nikshith-${NAME}`,

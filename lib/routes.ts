@@ -58,6 +58,13 @@ export const viewFromPath = (path: string, base = BASE): View | null => {
   return ALIASES[p] ?? (Object.keys(PATHS) as View[]).find(v => PATHS[v] === p) ?? null;
 };
 
+/** Every address the app answers: '/', each screen and the old aliases. Anything else is a 404 (cloudflare/worker.js). */
+export const APP_PATHS = ['/', ...Object.values(PATHS), ...Object.keys(ALIASES)];
+export const isAppPath = (path: string, base = BASE) => {
+  if (base && (path === base || path.startsWith(`${base}/`))) path = path.slice(base.length);
+  return APP_PATHS.includes(path.replace(/\/+$/, '') || '/');
+};
+
 /** Where a requested view actually lands, given whether a pet exists. */
 export const resolveView = (v: View | null, hasPet: boolean): View => {
   if (!v) return hasPet ? 'dashboard' : 'onboarding';

@@ -5,7 +5,7 @@ updates:
     directory: /
     schedule:
       interval: weekly
-    target-branch: dev
+    target-branch: main
     open-pull-requests-limit: 5
     groups:
       npm-minor-and-patch:
@@ -17,7 +17,7 @@ updates:
     directory: /
     schedule:
       interval: weekly
-    target-branch: dev
+    target-branch: main
     groups:
       actions:
         patterns: ['*']

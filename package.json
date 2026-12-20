@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "deploy": "vite build && node cloudflare/prepare.mjs && npx wrangler@4 deploy --config .cloudflare/wrangler.json",
+    "deploy": "vite build && node cloudflare/prepare.mjs && npx wrangler@4 deploy --config .cloudflare/wrangler.json --message \"commit $(git rev-parse --short HEAD)$(git diff --quiet HEAD || echo ' with local changes')\"",
     "preview": "vite preview",
     "lint": "tsc --noEmit",
     "test": "node scripts/check.ts",
