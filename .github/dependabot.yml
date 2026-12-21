@@ -21,3 +21,13 @@ updates:
     groups:
       actions:
         patterns: ['*']
+
+  # Training-only Python pins (ml/requirements-train.txt): they reproduce the reported metrics, so they move only with
+  # a pipeline re-run, never on their own. The app's runtime dependencies (npm above) still update.
+  - package-ecosystem: pip
+    directory: /ml
+    schedule:
+      interval: weekly
+    target-branch: main
+    ignore:
+      - dependency-name: '*'
