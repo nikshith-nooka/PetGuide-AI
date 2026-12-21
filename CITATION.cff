@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use PetGuide AI, please cite it as below."
+title: "PetGuide AI"
+type: software
+authors:
+  - family-names: Nooka
+    given-names: Nikshith
+    affiliation: "Malla Reddy University"
+repository-code: "https://github.com/nikshith-nooka/PetGuide-AI"
+url: "https://petguide.nikshith.cv"
+license: MIT
+date-released: "2026-12-21"
+keywords:
+  - pet care
+  - offline web app
+  - on-device machine learning
+  - symptom triage
