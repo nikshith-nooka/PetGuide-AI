@@ -27,8 +27,8 @@ test('add a reminder from the care plan, then snooze it', async ({ page }) => {
   await page.goto('notifications');
   const today = page.getByRole('region', { name: /^Today/ });
   const row = today.getByRole('listitem').filter({ hasText: "Brush Luna's teeth" });
-  await expect(row.getByRole('button', { name: "Snooze Brush Luna's teeth until an hour from now" })).toHaveText('Snooze 1 h');
-  const morning = row.getByRole('button', { name: "Snooze Brush Luna's teeth until 9:00 AM this morning" });
+  await expect(row.getByRole('button', { name: "Snooze 1 h: snooze Brush Luna's teeth until an hour from now" })).toHaveText('Snooze 1 h');
+  const morning = row.getByRole('button', { name: "Today 9:00 AM: snooze Brush Luna's teeth until 9:00 AM this morning" });
   await expect(morning).toHaveText('Today 9:00 AM');
   await morning.click();
   await expect(page.getByText('Snoozed')).toBeVisible();
@@ -39,7 +39,7 @@ test('add a reminder from the care plan, then snooze it', async ({ page }) => {
   await page.reload();
   const overdue = page.getByRole('region', { name: /^Overdue/ });
   const late = overdue.getByRole('listitem').filter({ hasText: "Brush Luna's teeth" });
-  await expect(late.getByRole('button', { name: /^Snooze Brush Luna's teeth \(overdue\) until 9:00 AM tomorrow morning$/ })).toHaveText('Tomorrow 9:00 AM');
+  await expect(late.getByRole('button', { name: /^Tomorrow 9:00 AM: snooze Brush Luna's teeth \(overdue\) until 9:00 AM tomorrow morning$/ })).toHaveText('Tomorrow 9:00 AM');
   await late.getByRole('button', { name: 'Mark done' }).click();
   await expect(page.getByText('Marked as done')).toBeVisible();
   await expect(late).toHaveCount(0);

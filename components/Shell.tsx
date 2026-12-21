@@ -92,7 +92,7 @@ export const AlertRow: React.FC<{ alert: Alert; petName?: string; onOpen?: (v: F
             </button>
           )}
           {onSnooze && a.level !== 'urgent' && snoozeOptions(new Date()).map(o => (
-            <button key={o.label} onClick={() => onSnooze(a, o.until)} aria-label={`Snooze ${a.title} until ${o.spoken}`}
+            <button key={o.label} onClick={() => onSnooze(a, o.until)} aria-label={`${o.label}: snooze ${a.title} until ${o.spoken}`}
               className="press h-9 px-3.5 rounded-full text-sm font-semibold bg-raised border border-slate-200 text-slate-700 hover:bg-slate-200">
               {o.label}
             </button>
