@@ -1,5 +1,9 @@
 # PetGuide AI
 
+![PetGuide AI: your pet's care in one place, kept on your device](docs/banner.svg)
+
+**A pet-care companion that runs in your browser: records, reminders, a care plan, and an urgency check when something seems off.**
+
 PetGuide keeps everything about your pet's care in one calm place: their profile, health records, weights, reminders
 and a care plan made for them. When something seems off, it helps you judge how urgent it is and points you to a vet
 when it matters. It works in your browser, keeps working without internet after the first visit, and keeps your pets'
@@ -9,6 +13,7 @@ details on your own device.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![CI](https://github.com/nikshith-nooka/PetGuide-AI/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/nikshith-nooka/PetGuide-AI/actions/workflows/ci.yml)
+[![Live](https://img.shields.io/badge/live-petguide.nikshith.cv-B5530D.svg)](https://petguide.nikshith.cv)
 
 > **PetGuide gives general information, not a diagnosis. If you are worried about your pet, contact a vet.** If your pet
 > has trouble breathing, collapses, has a seizure, may have eaten something toxic or is bleeding heavily, go to an
@@ -16,23 +21,27 @@ details on your own device.
 
 ![PetGuide home screen on a desktop, showing the sample pet Biscuit with today's care, what is coming up and the care plan](docs/screenshots/desktop-light-dashboard.webp)
 
+## What it does
+
+- Keeps your pet's profile, health records, weights and reminders in one place, on your device, with no account.
+- Checks how urgent a symptom sounds, looking for emergency warning signs first, and tells you when to go to a vet.
+- Finds a breed or checks a skin problem from a photo, with a model that runs in the browser.
+
 ## Features
 
-- **Your pet's profile and records.** Medicines with dose times, vaccinations, vet visits, meals and a weight chart that
-  gently flags a fast change.
-- **A care plan made for your pet.** Flea and worm prevention, teeth, coat, nails, exercise and check-ups, each with the
-  reason and the care note it comes from. Add any item to your reminders in one tap.
-- **Reminders and notifications.** Overdue, today and coming up, with snooze.
-- **Symptom checker.** Describe what you notice in your own words. PetGuide looks for emergency warning signs first and
-  tells you whether home care, a vet visit soon or a vet now fits best. Saying a sign is absent ("not vomiting") is
-  understood; when in doubt it errs towards the vet.
-- **Photo checks.** Find your dog's or cat's breed from a photo, or check a skin problem, on your device.
-- **Vet assistant and care guides.** Everyday questions answered from built-in care notes, with the note shown.
-- **Breed explorer.** 58 dog and cat breeds to filter, compare and match to yours.
-- **Lost-pet poster.** Made from your pet's profile, with only the contact details you choose; print, save or share it.
-- **Nutrition, grooming and a vet finder.** Daily portions, step-by-step grooming and links to vets near you.
-- **No accounts.** Several pets per browser, all kept on the device; *Your data* shows what's stored and deletes it
-  all. Light and dark themes, and it installs like an app.
+| Feature | What you get |
+|---|---|
+| Profile and records | Medicines with dose times, vaccinations, vet visits, meals and a weight chart that gently flags a fast change |
+| Care plan | Flea and worm prevention, teeth, coat, nails, exercise and check-ups, each with the reason and the care note it comes from; add any item to your reminders in one tap |
+| Reminders and notifications | Overdue, today and coming up, with snooze |
+| Symptom checker | Describe what you notice in your own words. Emergency warning signs are checked first, then home care, a vet visit soon or a vet now. "Not vomiting" is understood; when in doubt it errs towards the vet. English only, and it says so when it can't read a description |
+| Photo checks | Your dog's or cat's breed from a photo, or a skin problem, on your device |
+| Vet assistant and care guides | Everyday questions answered from built-in care notes, with the note shown |
+| Help with PetGuide | Questions about the app itself (Settings), answered from its own help text, offline, with a *Report a problem* link |
+| Breed explorer | 58 dog and cat breeds to filter, compare and match to yours |
+| Lost-pet poster | Made from your pet's profile, with only the contact details you choose; print, save or share it |
+| Nutrition, grooming, vet finder | Daily portions, step-by-step grooming and links to vets near you |
+| No accounts | Several pets per browser, all kept on the device; *Your data* shows what's stored and deletes it all. Light and dark themes, and it installs like an app |
 
 ## Screenshots
 
@@ -181,12 +190,13 @@ committed under `public/models/`.
 | `npm run dev` | Development server with hot reload |
 | `npm run lint` | Type-check (`tsc --noEmit`) |
 | `npm test` | Unit checks (same as `npm run check`): symptom model, every emergency description in the triage set, nutrition maths, retrieval, validation, alert rules, notification groups, weight rules, the care plan and its citations, routes, onboarding, personalisation, accounts, a two-pet journey with logout and login, database CRUD, cascade delete and undo, migration, backup checksum, data written by older versions (`scripts/fixtures/legacy.json`), the security checks (password stored nowhere, wrong-password wait, 18 malicious backup files, script-tag names, no HTML sinks, photo checks, no uploads, delete-all leaves no trace, the service worker), and the intro guard |
-| `npm run eval` | Scores the symptom checker and the vet assistant on their labelled sets (`ml/eval/`) |
+| `npm run test:ci` | The unit checks with line coverage and JUnit XML in `reports/` (what CI runs) |
+| `npm run eval` | Scores the symptom checker, the vet assistant and the help assistant on their labelled sets (`ml/eval/`) |
 | `npm run build` | Production build in `dist/`. `BASE_PATH=/PetGuide-AI/ npm run build` builds for a sub-path such as GitHub Pages |
 | `npm run preview` | Serve the production build (the service worker and the Content Security Policy only apply here, not in dev) |
 | `npm run check:size` | Size budget for `dist/`: first visit, largest file, whole site |
 | `npm run smoke` | Headless Chrome over the built app: intro video, a photo check, a symptom check, an offline reload; fails on console errors, failed loads or CSP violations |
-| `npm run e2e` | Playwright journeys (`e2e/`) on desktop and a Pixel 7 profile against the production build: the intro, unknown addresses, onboarding, records and weights, the care plan and snoozes, the symptom checker, the vet assistant, the breed explorer, the poster, a photo check, backup and restore, and offline use with the server stopped. Run `npx playwright install chromium` once first |
+| `npm run e2e` | Playwright journeys (`e2e/`) on desktop and a Pixel 7 profile against the production build: the intro, unknown addresses, onboarding, records and weights, the care plan and snoozes, the symptom checker, the vet assistant, the breed explorer, the poster, a photo check, backup and restore, the help assistant, offline use with the server stopped, axe on every screen in light and dark, and screenshot comparison of five screens (Linux baselines). Run `npx playwright install chromium` once first |
 
 CI runs on every push and pull request, with read-only permissions: type check, unit checks and `npm audit --omit=dev --audit-level=high`, the evals (failing below 100% red-flag recall), and a build for the GitHub Pages sub-path with the size budget, uploaded as an artifact and smoke-tested in headless Chrome, and the Playwright journeys with a cached Chromium (the report is uploaded only when a test fails). Dependabot proposes npm and Actions updates weekly, grouped, against `dev`.
 
@@ -217,6 +227,33 @@ worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'
 The full threat model (what is stored where, what leaves the device, attackers and mitigations) is in [docs/security.md](docs/security.md).
 
 ## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Browser["Your browser (everything runs here)"]
+    UI["React screens"] --> DB[("IndexedDB: pets, records")]
+    UI --> TRI["Symptom triage: warning-sign rules + text classifier"]
+    UI --> RET["BM25 search: care notes, app help"]
+    UI --> ORT["onnxruntime-web: breed and skin models"]
+    ORT --> MC[("Cache Storage: saved models")]
+    SW["Service worker"] --> SC[("Cache Storage: app shell")]
+  end
+  CF["Cloudflare Workers: static files only"] --> SW
+  CF --> MC
+  UI -. "map links, only when you tap one" .-> MAPS["Google Maps / OpenStreetMap"]
+```
+
+### AI map
+
+| Feature | Kind | What actually runs | Online/offline | Result (linked to its report) |
+|---|---|---|---|---|
+| Emergency warning signs | Rules | Word list in `lib/symptomModel.ts`; any match forces *Emergency* | Offline | 92 of 92 emergency descriptions caught ([triage report](ml/reports/triage_eval.md)) |
+| Symptom urgency | Ours | char n-gram classifier trained in `ml/train_symptoms.py`, scored in TypeScript | Offline | 89.3% right urgency on 159 descriptions ([triage report](ml/reports/triage_eval.md)) |
+| Breed from a photo | Ours on a pretrained backbone | DINOv2 ViT-S/14 (pretrained) + a linear head we trained, int8 ONNX in onnxruntime-web | Offline after a one-time download | 94.6% vs 2.7% always-the-commonest ([breed report](ml/reports/breeds.md), [metrics](ml/metrics.json)) |
+| Skin photo check | Ours on a pretrained backbone | DINOv2 + a head trained on a small public set | Offline after a one-time download | 72.9% on 48 photos vs 18.8% commonest ([skin report](ml/reports/skin.md)) |
+| Vet assistant | Retrieval | BM25 over `data/vetKnowledge.ts` | Offline | right note shown for 95.5% of 88 questions ([assistant report](ml/reports/assistant_eval.md)) |
+| Help with PetGuide | Retrieval | BM25 over `data/appHelp.ts` | Offline | 20/20 tuning questions, 9/10 held-out, 0/6 off-topic answered (`node scripts/eval_help.ts`, [questions](ml/eval/help_questions.json)) |
+| Gemini or any hosted model | Not used | Nothing is sent to an online AI service | n/a | n/a |
 
 ![PetGuide AI architecture: React screens, symptom and photo checks, IndexedDB, Cache Storage and the service worker run in the browser; Cloudflare Workers serves the static files and joins the split model files; map links open Google Maps or OpenStreetMap](docs/architecture.svg)
 
@@ -388,7 +425,7 @@ writes its config and metrics to `ml/reports/runs/`.
 - Emergency detection is a word list (see [Measured, not claimed](#measured-not-claimed)).
 - Oxford-IIIT Pet's official split has 21 test/train near-duplicate pairs.
 
-## Limitations and future work
+## Limitations and roadmap
 
 - Reminders and notifications only work while the app is open; there is no server.
 - Data stays in one browser. Moving to another device means a backup file. Anyone using the same browser sees the same pets.
@@ -396,6 +433,16 @@ writes its config and metrics to `ml/reports/runs/`.
 - Photo checks cover 37 cat and dog breeds and four groups of skin problem.
 - The obvious next step for the symptom checker is an urgency model trained on real owner descriptions, in place of the
   word list. The skin model needs more photos.
+- Roadmap: descriptions in Hindi and Telugu for the symptom checker (today it reads English only), more skin photos,
+  and a re-run of the training pipeline on current Python so the pinned training libraries can be updated.
+
+## Security
+
+The live site sends a Content Security Policy (in the page, plus `frame-ancestors 'none'` as a header), HSTS,
+`X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, a `Permissions-Policy` that allows only the camera
+and location for this site, and cross-origin isolation headers (`cloudflare/prepare.mjs`). There is no server API and no
+account. Report a vulnerability privately as described in [SECURITY.md](SECURITY.md); the threat model is in
+[docs/security.md](docs/security.md).
 
 ## Privacy details
 
@@ -430,6 +477,10 @@ The screenshots in `docs/screenshots/` are of this app with made-up sample pets.
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) and the [changelog](CHANGELOG.md). Please also read the [Code of Conduct](CODE_OF_CONDUCT.md), and report security issues as described in [SECURITY.md](SECURITY.md).
+
+## Citation
+
+See [CITATION.cff](CITATION.cff) (Nikshith Nooka, Malla Reddy University).
 
 ## License
 

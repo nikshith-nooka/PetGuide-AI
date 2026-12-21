@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" role="img" aria-labelledby="t d">
+  <title id="t">PetGuide AI</title>
+  <desc id="d">PetGuide AI: your pet's care in one place, on your device, offline after the first visit.</desc>
+  <rect width="1200" height="300" fill="#F7F7F5"/>
+  <rect x="0" y="292" width="1200" height="8" fill="#B5530D"/>
+  <g transform="translate(90 70) scale(0.31)" fill="#B5530D">
+    <ellipse cx="256" cy="318" rx="92" ry="78"/>
+    <ellipse cx="152" cy="222" rx="38" ry="48"/>
+    <ellipse cx="360" cy="222" rx="38" ry="48"/>
+    <ellipse cx="212" cy="150" rx="36" ry="46"/>
+    <ellipse cx="300" cy="150" rx="36" ry="46"/>
+  </g>
+  <text x="290" y="150" font-family="'IBM Plex Sans', 'Helvetica Neue', Arial, sans-serif" font-size="76" font-weight="700" fill="#1C1C1A" >PetGuide AI</text>
+  <text x="292" y="205" font-family="'IBM Plex Sans', 'Helvetica Neue', Arial, sans-serif" font-size="28" fill="#4A4A46">Your pet&apos;s care in one place, kept on your device.</text>
+</svg>
