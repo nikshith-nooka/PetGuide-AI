@@ -1,0 +1,135 @@
+{
+  "about": "Questions about PetGuide itself for the help assistant in Settings, written by hand on 2026-12-21 before tuning, each labelled with the passage in data/appHelp.ts that answers it. 'off_topic' are questions the help assistant must not answer (nothing in the app's own text covers them). Scored by scripts/eval_help.ts. 'questions' scored 17/20 before keyword tuning and were then used to tune data/appHelp.ts keywords; 'holdout' was written after tuning and never tuned on.",
+  "questions": [
+    [
+      "Do I need to make an account?",
+      "Accounts and sign-in"
+    ],
+    [
+      "how do i log in on my other phone",
+      "Accounts and sign-in"
+    ],
+    [
+      "Is my pet's info sent to a server?",
+      "Where my data is kept"
+    ],
+    [
+      "How can I export everything I entered?",
+      "Back up or export my data"
+    ],
+    [
+      "I got a new laptop, how do I move my pets over",
+      "Back up or export my data"
+    ],
+    [
+      "how to load my backup file",
+      "Restore a backup"
+    ],
+    [
+      "I want to wipe all my data",
+      "Delete all my data"
+    ],
+    [
+      "my cat passed away, how do I take her off",
+      "Remove one pet"
+    ],
+    [
+      "Can I have two dogs in the app?",
+      "Add another pet"
+    ],
+    [
+      "Does it work without wifi?",
+      "Working offline"
+    ],
+    [
+      "can I put it on my home screen",
+      "Install as an app"
+    ],
+    [
+      "how big are the photo model downloads",
+      "Photo checks download"
+    ],
+    [
+      "How accurate is the breed recognition from a picture?",
+      "Breed from a photo"
+    ],
+    [
+      "my iPhone photo won't upload",
+      "Photos that do not work"
+    ],
+    [
+      "can the symptom checker tell if it's an emergency",
+      "Symptom checker"
+    ],
+    [
+      "where does the vet assistant get its answers",
+      "Vet assistant"
+    ],
+    [
+      "will reminders notify me when the tab is closed",
+      "Reminders and notifications"
+    ],
+    [
+      "how do I find a vet near me",
+      "Finding a vet"
+    ],
+    [
+      "how do I turn on dark mode",
+      "Dark mode and theme"
+    ],
+    [
+      "how do I report a bug",
+      "Report a problem"
+    ]
+  ],
+  "off_topic": [
+    "what's the weather tomorrow",
+    "who won the cricket match",
+    "write me a poem about the sea",
+    "what is the capital of France",
+    "book me a flight to Delhi",
+    "translate hello into Spanish"
+  ],
+  "holdout": [
+    [
+      "is there a password I need to remember",
+      "Accounts and sign-in"
+    ],
+    [
+      "does PetGuide upload my photos anywhere",
+      "Where my data is kept"
+    ],
+    [
+      "how do I save a copy of my records",
+      "Back up or export my data"
+    ],
+    [
+      "clear everything and start over",
+      "Delete all my data"
+    ],
+    [
+      "will the app work on a plane with no internet",
+      "Working offline"
+    ],
+    [
+      "what file types can I use for photos",
+      "Photos that do not work"
+    ],
+    [
+      "how do I make a missing pet poster",
+      "Lost pet poster"
+    ],
+    [
+      "the breed guess was wrong, can I fix it",
+      "Correcting a wrong prediction"
+    ],
+    [
+      "does this use ChatGPT",
+      "Is it free, and is there AI from the internet"
+    ],
+    [
+      "how much does it cost",
+      "Is it free, and is there AI from the internet"
+    ]
+  ]
+}

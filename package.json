@@ -11,7 +11,7 @@
     "lint": "tsc --noEmit",
     "test": "node scripts/check.ts",
     "check": "node scripts/check.ts",
-    "eval": "node scripts/eval_triage.ts && node scripts/eval_retrieval.ts",
+    "eval": "node scripts/eval_triage.ts && node scripts/eval_retrieval.ts && node scripts/eval_help.ts",
     "check:size": "node scripts/check-size.ts",
     "smoke": "node scripts/smoke.mjs",
     "e2e": "playwright test"
@@ -27,6 +27,7 @@
     "react-dom": "^19.1.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.66.0",
     "@types/node": "^22.14.0",
     "@types/react": "^19.3.4",

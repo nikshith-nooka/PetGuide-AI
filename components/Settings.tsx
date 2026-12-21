@@ -1,9 +1,12 @@
-// Settings: theme, notifications, offline downloads, and links to Your data and Data and models.
+// Settings: theme, notifications, offline downloads, help about the app, and links to Your data and Data and models.
 import React, { useState } from 'react';
 import type { View } from '../lib/routes';
 import { useTheme, type ThemePref } from './Shell';
 import { OfflineSettings } from './Offline';
-import { Button, Card, PageHeader } from './ui';
+import { Button, Card, Chips, PageHeader } from './ui';
+import { searchHelp } from '../lib/retrieval';
+import { findRedFlags } from '../lib/symptomModel';
+import { ShieldAlertIcon } from './icons/InfoIcons';
 import { SettingsIcon, SunIcon, MoonIcon, ChevronRightIcon, BellIcon } from './icons/ShellIcons';
 
 const Section: React.FC<{ id: string; title: string; children: React.ReactNode }> = ({ id, title, children }) => (
@@ -12,6 +15,37 @@ const Section: React.FC<{ id: string; title: string; children: React.ReactNode }
     {children}
   </Card>
 );
+
+/** Questions about PetGuide itself, answered from data/appHelp.ts on this device (works offline). No match, no answer. */
+const HelpAssistant: React.FC = () => {
+  const [q, setQ] = useState('');
+  const [asked, setAsked] = useState<string | null>(null);
+  const ask = (text: string) => { setQ(text); setAsked(text.trim() || null); };
+  const hit = asked ? searchHelp(asked) : undefined;
+  const emergency = asked ? findRedFlags(asked) : [];
+  return (
+    <div className="space-y-3 text-sm">
+      <form className="flex gap-2" onSubmit={e => { e.preventDefault(); ask(q); }}>
+        <input name="help-question" value={q} onChange={e => setQ(e.target.value)} maxLength={300} aria-label="Question about PetGuide"
+          placeholder="e.g. How do I back up my data?" className="flex-1 min-w-0 h-11 px-4 rounded-2xl bg-slate-100 border border-transparent text-slate-800 placeholder:text-slate-500 focus:outline-none focus:border-brand-400 focus:bg-surface" />
+        <Button type="submit" disabled={!q.trim()}>Ask</Button>
+      </form>
+      {!asked && <Chips items={['Does it work offline?', 'How do I back up my data?', 'Do I need an account?']} onPick={ask} />}
+      <div aria-live="polite" className="space-y-3">
+        {emergency.length > 0 && (
+          <p className="flex gap-2 p-3 rounded-2xl bg-red-50 border border-red-200 text-red-800">
+            <ShieldAlertIcon className="w-5 h-5 shrink-0" aria-hidden="true" />
+            <span><strong>This sounds like an emergency.</strong> Contact a vet or emergency clinic now. The symptom checker is under Health checks.</span>
+          </p>
+        )}
+        {asked && (hit
+          ? <article className="rounded-2xl border border-slate-200 bg-raised px-4 py-3"><p className="text-xs font-semibold text-brand-700">{hit.topic}</p><p className="mt-1 text-slate-700">{hit.text}</p></article>
+          : <p className="rounded-2xl bg-raised px-4 py-3 text-slate-700">I can only answer questions about PetGuide itself, and nothing in its help covers that. For pet care questions, try the vet assistant.</p>)}
+      </div>
+      <a href="https://github.com/nikshith-nooka/PetGuide-AI/issues/new" target="_blank" rel="noopener noreferrer" className="inline-block font-semibold text-brand-700 underline underline-offset-2">Report a problem</a>
+    </div>
+  );
+};
 
 const permissionNow = (): NotificationPermission | 'unsupported' => ('Notification' in window ? Notification.permission : 'unsupported');
 
@@ -60,6 +94,10 @@ export const Settings: React.FC<{ navigate: (v: View) => void }> = ({ navigate }
 
       <Section id="s-offline" title="Offline and storage">
         <OfflineSettings />
+      </Section>
+
+      <Section id="s-help" title="Help with PetGuide">
+        <HelpAssistant />
       </Section>
 
       <Section id="s-data" title="Your data">
