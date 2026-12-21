@@ -692,7 +692,12 @@ const mapStorage = (m: Map<string, string>) => ({
   assert.equal(decoded, 0, 'a refused type is never decoded');
   await assert.rejects(decodePhoto(new Blob(['x'], { type: 'image/png' })), /too large to open/);
   assert.equal(closed, 1, 'an oversized bitmap is released');
+  // a damaged file: the owner sees plain words, never the browser's "source image could not be decoded"
+  g.createImageBitmap = async () => { throw new Error('The source image could not be decoded.'); };
+  await assert.rejects(decodePhoto(new Blob(['x'], { type: 'image/jpeg' })), /^Error: That photo is damaged or not really an image/);
   delete g.createImageBitmap;
+  assert.match(photoProblem({ type: 'image/heic', size: 10, name: 'IMG_1.HEIC' })!, /HEIC photos/);
+  assert.match(photoProblem({ type: '', size: 10, name: 'IMG_1.heif' })!, /HEIC photos/);
   // network: the only requests in the app are GETs/HEADs for the model files on this origin (the CSP enforces it too)
   for (const [f, src] of APP_SOURCES) {
     assert.ok(!/XMLHttpRequest|sendBeacon|new WebSocket|new EventSource|navigator\.share\(\{[^}]*url/.test(src), `${f}: network API`);

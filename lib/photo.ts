@@ -11,7 +11,9 @@ export const MAX_PHOTO_PIXELS = 50_000_000;
 export function photoProblem(f: { type: string; size: number; name?: string }): string | undefined {
   // Some systems give no type (e.g. a camera roll export); fall back to the file name.
   const typeOk = f.type ? PHOTO_TYPES.includes(f.type) : /\.(jpe?g|png|webp|gif|bmp)$/i.test(f.name ?? '');
-  if (!typeOk) return 'That file isn\'t a photo PetGuide can read. Choose a JPEG, PNG, WebP, GIF or BMP image.';
+  if (!typeOk) return /hei[cf]/i.test(`${f.type} ${f.name ?? ''}`)
+    ? 'HEIC photos (the iPhone default) can\'t be read in this browser. Choose a JPEG, PNG or WebP copy instead.'
+    : 'That file isn\'t a photo PetGuide can read. Choose a JPEG, PNG, WebP, GIF or BMP image.';
   if (f.size === 0) return 'That photo is empty. Choose another one.';
   if (f.size > MAX_PHOTO_BYTES) return `That photo is too large (over ${MAX_PHOTO_BYTES / 1e6} MB). Choose a smaller one.`;
   return undefined;
@@ -21,7 +23,8 @@ export function photoProblem(f: { type: string; size: number; name?: string }): 
 export async function decodePhoto(file: Blob): Promise<ImageBitmap> {
   const problem = photoProblem({ type: file.type, size: file.size, name: (file as File).name });
   if (problem) throw new Error(problem);
-  const bmp = await createImageBitmap(file);
+  // The browser's own decode error ("The source image could not be decoded.") means nothing to an owner.
+  const bmp = await createImageBitmap(file).catch(() => { throw new Error('That photo is damaged or not really an image. Choose another one.'); });
   if (bmp.width > MAX_PHOTO_SIDE || bmp.height > MAX_PHOTO_SIDE || bmp.width * bmp.height > MAX_PHOTO_PIXELS) {
     bmp.close();
     throw new Error('That photo is too large to open. Choose a smaller one.');
