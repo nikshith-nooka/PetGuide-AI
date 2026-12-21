@@ -383,6 +383,14 @@ assert.equal(viewFromPath('/PetGuide-AI/health-log', '/PetGuide-AI'), 'health_lo
 assert.equal(viewFromPath('/PetGuide-AI/', '/PetGuide-AI'), null, 'the base itself is the start page');
 assert.equal(viewFromPath('/PetGuide-AI', '/PetGuide-AI'), null);
 assert.equal(viewFromPath('/PetGuide-AIx/health-log', '/PetGuide-AI'), null, 'only a whole path segment is the base');
+// --- live security headers (cloudflare/prepare.mjs writes them for every response)
+{
+  const prep = readFileSync(new URL('../cloudflare/prepare.mjs', import.meta.url), 'utf8');
+  for (const h of ['X-Content-Type-Options', 'Strict-Transport-Security', 'Referrer-Policy', 'Content-Security-Policy', 'Permissions-Policy'])
+    assert.ok(prep.includes(`'${h}':`), `prepare.mjs sends ${h}`);
+  assert.match(prep, /frame-ancestors 'none'/);
+}
+
 // --- 404s: only the app's own addresses are pages; the worker answers the rest with a 404
 for (const p of ['/', '/dashboard', '/reminders/', '/create-profile']) assert.ok(isAppPath(p), p);
 for (const p of ['/admin', '/login', '/no-such-page', '/dashboard/x']) assert.ok(!isAppPath(p), p);
