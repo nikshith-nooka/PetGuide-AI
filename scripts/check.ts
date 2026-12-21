@@ -386,7 +386,7 @@ assert.equal(viewFromPath('/PetGuide-AIx/health-log', '/PetGuide-AI'), null, 'on
 // --- live security headers (cloudflare/prepare.mjs writes them for every response)
 {
   const prep = readFileSync(new URL('../cloudflare/prepare.mjs', import.meta.url), 'utf8');
-  for (const h of ['X-Content-Type-Options', 'Strict-Transport-Security', 'Referrer-Policy', 'Content-Security-Policy', 'Permissions-Policy'])
+  for (const h of ['X-Content-Type-Options', 'Strict-Transport-Security', 'Referrer-Policy', 'Content-Security-Policy', 'Permissions-Policy', 'Cross-Origin-Resource-Policy'])
     assert.ok(prep.includes(`'${h}':`), `prepare.mjs sends ${h}`);
   assert.match(prep, /frame-ancestors 'none'/);
 }
