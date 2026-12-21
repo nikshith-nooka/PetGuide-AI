@@ -19,6 +19,9 @@ test('the intro plays, unchanged, then continues into the app', async ({ page, r
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('PetGuide AI');
   await expect(page.getByText('Your AI companion for pet wellness.')).toBeVisible();
   await expect(page.locator('.animate-fade-in')).toHaveCSS('animation-name', 'fade-in');
+  // The video has a fixed box (the whole screen) before it loads, so nothing shifts when its size arrives (CLS).
+  const vp = page.viewportSize()!;
+  expect(await video.boundingBox()).toEqual({ x: 0, y: 0, width: vp.width, height: vp.height });
 
   // It plays: time moves on and frames are decoded.
   const t0 = await video.evaluate((v: HTMLVideoElement) => v.currentTime);

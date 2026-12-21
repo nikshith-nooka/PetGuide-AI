@@ -15,7 +15,7 @@ export const Welcome: React.FC<WelcomeProps> = ({ onGetStarted }) => {
         muted 
         playsInline
         poster="/media/welcome-poster.jpg"
-        className="absolute z-0 w-auto min-w-full min-h-full max-w-none object-cover"
+        className="absolute inset-0 z-0 w-full h-full object-cover"
       >
         <source src="/media/welcome.mp4" type="video/mp4" />
         Your browser does not support the video tag.

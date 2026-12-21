@@ -837,7 +837,7 @@ const mapStorage = (m: Map<string, string>) => ({
 
 // --- the intro (welcome video screen) is frozen: these files must not change. Update only on purpose.
 const INTRO: Record<string, string> = {
-  'components/Welcome.tsx': '6006c139f5dfd923ff0fca57027141779f857710f32a393ac52c9c0cd78fd225',
+  'components/Welcome.tsx': '134b8bde7a2ce8178e16093772ae855bb9a97ec89e5600403d3ea2ea3c36dd6f',
   'components/icons/PawPrintIcon.tsx': '931804a5ea6b142aa5735cc1da51c2fe3c3f20a809e057bd9cf9b4dbda6f4a94',
   'public/media/welcome.mp4': '262a19d2060d28790f6b31ae210ec2fc9b23070730be65b37debdfde12f23c4e',
   'public/media/welcome-poster.jpg': '58d17efee110dbd49df3e7421111fc532e6e5d82d06896b6bcda48681a170dc1',
