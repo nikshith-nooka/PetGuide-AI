@@ -1,6 +1,6 @@
 # Training-time only; the app needs none of this at runtime. Pinned to the exact versions every reported
 # number was produced with (Python 3.9.6, macOS arm64, torch MPS backend). Install: pip install -r ml/requirements.txt
-torch==2.8.0
+torch==2.13.0
 torchvision==0.23.0
 timm==1.0.30
 safetensors==0.7.0
