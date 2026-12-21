@@ -223,6 +223,9 @@ export function triage(model: SymptomModel, text: string, ctx: TriageContext = {
   const possibleIssues = [...red.map(r => `Red flag: ${r}`), ...conditions].slice(0, 3);
 
   const recs: string[] = [];
+  // The model and the warning-sign list are English only: say so when a description has (almost) no English in it,
+  // e.g. Hindi or Telugu, rather than let "unclear" read as reassurance.
+  if (!red.length && (text.match(/[a-z]/gi) ?? []).length < 3) recs.push('PetGuide can only read descriptions written in English, so it could not check this one for emergency signs. Please describe it in English, or contact a vet.');
   if (red.length) recs.push(`EMERGENCY: ${red.join(', ')}. Contact a vet or emergency animal hospital now. If a toxin is involved, bring the packaging and call a pet poison helpline on the way.`);
   // With a red flag, skip home-care tips (e.g. a food break) that could delay getting to a vet.
   if (red.length) recs.push('- Don\'t give food, medicines or home remedies and don\'t induce vomiting unless a vet tells you to.\n- Keep your pet calm and still while you travel (for heatstroke, cool with tepid water on the way).');

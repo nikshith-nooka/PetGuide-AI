@@ -59,6 +59,14 @@ if (existsSync(V2)) {
   assert.equal(classify(v2, 'He keeps shaking his head and scratching his ear').at(0)?.label, 'Ear Infections');
 } else console.log('check: no symptoms_v2.json, v2 parity skipped');
 
+// --- a description with no English in it (Hindi, Telugu) is never quietly 'unclear': the result says it couldn't be read
+for (const t of ['उल्टी कर रहा है और सांस नहीं ले रहा', 'వాంతులు చేసుకుంటోంది']) {
+  const r = triage(model, t).result;
+  assert.match(r.recommendations, /can only read descriptions written in English/, t);
+  assert.notEqual(r.urgencyLevel, UrgencyLevel.HomeCare, t);
+}
+assert.doesNotMatch(triage(model, 'he keeps scratching his ear').result.recommendations, /only read descriptions written in English/);
+
 // --- red flags force Emergency regardless of the classifier
 for (const t of [
   'my dog ate a whole bar of dark chocolate',
