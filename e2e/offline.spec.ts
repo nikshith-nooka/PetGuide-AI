@@ -7,6 +7,7 @@ import { test, expect, addPet } from './fixtures';
 const base = `/${(process.env.BASE_PATH ?? '/').replace(/^\/+|\/+$/g, '')}/`.replace('//', '/');
 
 test('deep links and data work offline after the first visit', async ({ page, context, allowErrors }, info) => {
+  test.skip(info.project.name === 'firefox', "Playwright's Firefox runs with service workers turned off, so there is no offline cache to test");
   test.setTimeout(120_000);
   const port = 4700 + info.parallelIndex + (info.project.name === 'mobile' ? 50 : 0);
   const url = `http://localhost:${port}${base}`;

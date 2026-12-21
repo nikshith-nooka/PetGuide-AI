@@ -14,7 +14,8 @@ test('breed from a photo, or the honest download-needed state', async ({ page, c
   await page.getByRole('button', { name: /Find it from a photo/ }).click();
 
   // Offline before the model was ever saved.
-  allowErrors(/^Failed to load resource: net::ERR_(FAILED|INTERNET_DISCONNECTED)$|^Breed model failed: TypeError: Failed to fetch/);
+  // Firefox logs the same error object as "JSHandle@object".
+  allowErrors(/^Failed to load resource: net::ERR_(FAILED|INTERNET_DISCONNECTED)$|^Breed model failed: (TypeError: Failed to fetch|JSHandle@object)/);
   await context.setOffline(true);
   await page.locator('#pet-analyzer-upload').setInputFiles(photo);
   await page.getByRole('button', { name: 'Find the breed' }).click();
