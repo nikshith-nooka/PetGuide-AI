@@ -163,3 +163,29 @@ jobs:
             playwright-report
             test-results
           retention-days: 7
+
+  # The same journeys in Firefox (desktop), so every push is checked in a second engine.
+  e2e-firefox:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      PW_FIREFOX: '1'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Install Firefox
+        run: npx playwright install --with-deps firefox
+      - name: End-to-end tests in Firefox
+        run: npx playwright test --project=firefox
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: e2e-firefox-junit
+          path: reports/junit-e2e.xml
+          retention-days: 14

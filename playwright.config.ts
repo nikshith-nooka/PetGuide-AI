@@ -26,6 +26,8 @@ export default defineConfig({
     { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } },
     // Every journey again on a phone: bottom tab bar, touch, a 412 px screen.
     { name: 'mobile', use: { ...devices['Pixel 7'] } },
+    // Firefox runs in CI only (the e2e-firefox job): the local Playwright Firefox can't start on the dev Mac.
+    ...(process.env.PW_FIREFOX ? [{ name: 'firefox', use: { ...devices['Desktop Firefox'], viewport: { width: 1440, height: 900 } } }] : []),
   ],
   webServer: {
     command: `npm run build && node node_modules/vite/bin/vite.js preview --port ${port} --strictPort`,

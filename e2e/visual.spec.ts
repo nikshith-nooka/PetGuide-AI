@@ -4,6 +4,7 @@
 import { test, expect, guestWithPet } from './fixtures';
 
 test.skip(process.platform !== 'linux', 'baselines are rendered on Linux');
+test.skip(({ browserName }) => browserName !== 'chromium', 'baselines are Chromium renders');
 
 for (const path of ['/add-pet', '/breeds', '/care-guides', '/your-data', '/no-such-page']) {
   test(`looks the same: ${path}`, async ({ page }) => {
