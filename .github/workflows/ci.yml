@@ -46,9 +46,15 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      # Includes the legacy-data checks and the intro guard.
-      - name: Unit tests
-        run: npm test
+      # Includes the legacy-data checks and the intro guard. Line coverage of every module the checks load, plus JUnit XML.
+      - name: Unit tests with coverage
+        run: npm run test:ci
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: unit-junit-and-coverage
+          path: reports
+          retention-days: 14
       - name: Dependency audit
         run: npm audit --omit=dev --audit-level=high
 
@@ -143,6 +149,12 @@ jobs:
         run: npx playwright install-deps chromium
       - name: End-to-end tests
         run: npm run e2e
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: e2e-junit
+          path: reports/junit-e2e.xml
+          retention-days: 14
       - uses: actions/upload-artifact@v7
         if: failure()
         with:

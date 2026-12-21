@@ -11,6 +11,7 @@
     "lint": "tsc --noEmit",
     "test": "node scripts/check.ts",
     "check": "node scripts/check.ts",
+    "test:ci": "mkdir -p reports && node --test --experimental-test-coverage --test-coverage-exclude='scripts/**' --test-coverage-exclude='node_modules/**' --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=reports/junit-unit.xml --test-reporter=lcov --test-reporter-destination=reports/lcov.info scripts/check.ts",
     "eval": "node scripts/eval_triage.ts && node scripts/eval_retrieval.ts && node scripts/eval_help.ts",
     "check:size": "node scripts/check-size.ts",
     "smoke": "node scripts/smoke.mjs",
